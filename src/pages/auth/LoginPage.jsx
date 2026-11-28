@@ -89,7 +89,7 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
       badgeColor: '#002970',
       defaultRedirect: '/portal/employee',
       icon: Briefcase,
-      demoCreds: { user: 'DILEEPMAHOLIYA91@GMAIL.COM', pass: 'admin123' },
+      demoCreds: { user: 'admin@digitaludyogseva.com', pass: 'admin123' },
       autoLoginLabel: '⚡ 1-Click Auto Login (स्टाफ लॉगिन)',
       secondaryAction: {
         text: 'Facing login issues?',

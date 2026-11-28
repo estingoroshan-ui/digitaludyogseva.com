@@ -56,15 +56,15 @@ export const PortalSelectionPage = () => {
         }
       },
       employee: {
-        username: 'DILEEPMAHOLIYA91@GMAIL.COM',
+        username: 'admin@digitaludyogseva.com',
         password: 'admin123',
         redirect: '/portal/employee',
         label: 'Staff Advisor',
         fallbackUser: {
           id: 14,
-          name: 'Dileep Maholiya',
-          email: 'DILEEPMAHOLIYA91@GMAIL.COM',
-          mobile: '9112345678',
+          name: 'CA Rajesh Verma',
+          email: 'rajesh.verma@digitaludyogseva.com',
+          mobile: '9829011223',
           user_type: 'staff',
           role_id: 2,
           role_key: 'senior_advisor',
@@ -74,7 +74,7 @@ export const PortalSelectionPage = () => {
         fallbackEntity: {
           id: 14,
           employee_code: 'EMP-014',
-          name: 'Dileep Maholiya',
+          name: 'CA Rajesh Verma',
           department: 'Loan Advisory & DPR'
         }
       },
