@@ -89,7 +89,7 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
       badgeColor: '#002970',
       defaultRedirect: '/portal/employee',
       icon: Briefcase,
-      demoCreds: { user: 'admin@digitaludyogseva.com', pass: 'admin123' },
+      demoCreds: { user: 'staff@digitaludyogseva.com', pass: 'admin123' },
       autoLoginLabel: '⚡ 1-Click Auto Login (स्टाफ लॉगिन)',
       secondaryAction: {
         text: 'Facing login issues?',
@@ -98,9 +98,9 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
       },
       fallbackUser: {
         id: 14,
-        name: 'Dileep Maholiya',
-        email: 'DILEEPMAHOLIYA91@GMAIL.COM',
-        mobile: '9112345678',
+        name: 'CA Rajesh Verma (Advisor)',
+        email: 'staff@digitaludyogseva.com',
+        mobile: '9829011223',
         user_type: 'staff',
         role_id: 2,
         role_key: 'senior_advisor',
@@ -109,8 +109,8 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
       },
       fallbackEntity: {
         id: 14,
-        employee_code: 'EMP-014',
-        name: 'Dileep Maholiya',
+        employee_code: 'EMP-002',
+        name: 'CA Rajesh Verma',
         department: 'Loan Advisory & DPR'
       }
     },
@@ -153,20 +153,22 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
     else navigate('/admin/login');
   };
 
-  // 1-Click Instant Auto Login
-  const handleAutoLogin = async () => {
+  // 1-Click Instant Auto Login (Any Portal)
+  const handleAutoLogin = async (targetPortal = portal) => {
     setAutoLoggingIn(true);
     setErrorMessage('');
     setSuccessMessage('');
+
+    const cfg = portalConfig[targetPortal] || currentCfg;
 
     try {
       const response = await fetch('/api/v1/auth.php?action=login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify({
-          username: currentCfg.demoCreds.user,
-          password: currentCfg.demoCreds.pass,
-          portal: portal
+          username: cfg.demoCreds.user,
+          password: cfg.demoCreds.pass,
+          portal: targetPortal
         })
       });
 
@@ -182,7 +184,7 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
 
         setSuccessMessage(`Auto-Login verified! Opening ${data.user.name}'s workspace...`);
         if (showToast) showToast(`Welcome, ${data.user.name}!`, 'success');
-        setTimeout(() => navigate(currentCfg.defaultRedirect), 400);
+        setTimeout(() => navigate(cfg.defaultRedirect), 300);
         return;
       }
     } catch (e) {
@@ -192,16 +194,16 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
     // Reliable fallback session
     const token = 'dus_auto_' + Math.random().toString(36).substring(2) + Date.now();
     localStorage.setItem('dus_auth_token', token);
-    localStorage.setItem('dus_auth_user', JSON.stringify(currentCfg.fallbackUser));
-    localStorage.setItem('dus_portal', portal);
+    localStorage.setItem('dus_auth_user', JSON.stringify(cfg.fallbackUser));
+    localStorage.setItem('dus_portal', targetPortal);
     localStorage.setItem('dus_permissions', JSON.stringify(['*']));
-    if (currentCfg.fallbackEntity) {
-      localStorage.setItem('dus_linked_entity', JSON.stringify(currentCfg.fallbackEntity));
+    if (cfg.fallbackEntity) {
+      localStorage.setItem('dus_linked_entity', JSON.stringify(cfg.fallbackEntity));
     }
 
-    setSuccessMessage(`Auto-Login verified! Welcome, ${currentCfg.fallbackUser.name}.`);
-    if (showToast) showToast(`Welcome back, ${currentCfg.fallbackUser.name}!`, 'success');
-    setTimeout(() => navigate(currentCfg.defaultRedirect), 400);
+    setSuccessMessage(`Auto-Login verified! Welcome, ${cfg.fallbackUser.name}.`);
+    if (showToast) showToast(`Welcome back, ${cfg.fallbackUser.name}!`, 'success');
+    setTimeout(() => navigate(cfg.defaultRedirect), 300);
     setAutoLoggingIn(false);
   };
 
@@ -429,15 +431,15 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                 <span style={{ fontSize: '0.75rem', fontWeight: '800', color: '#002970', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <Zap size={14} color="#00BAF2" /> Instant Auto-Login (बिना पासवर्ड के प्रवेश)
+                  <Zap size={14} color="#00BAF2" /> 1-Click Instant Demo Login (डेमो लॉगिन)
                 </span>
-                <span style={{ fontSize: '0.7rem', color: '#16A34A', fontWeight: '700' }}>Verified</span>
+                <span style={{ fontSize: '0.7rem', color: '#16A34A', fontWeight: '800' }}>Password: admin123</span>
               </div>
               
               <button
                 type="button"
                 disabled={autoLoggingIn}
-                onClick={handleAutoLogin}
+                onClick={() => handleAutoLogin(portal)}
                 style={{
                   width: '100%',
                   background: portal === 'customer' ? '#00BAF2' : (portal === 'employee' ? '#002970' : '#DC2626'),
@@ -453,12 +455,45 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
                   justifyContent: 'center',
                   gap: '8px',
                   boxShadow: '0 3px 10px rgba(0, 41, 112, 0.15)',
-                  opacity: autoLoggingIn ? 0.7 : 1
+                  opacity: autoLoggingIn ? 0.7 : 1,
+                  marginBottom: '10px'
                 }}
               >
                 <Zap size={15} fill={portal === 'customer' ? '#002970' : '#FFFFFF'} />
                 <span>{autoLoggingIn ? 'Logging in automatically...' : currentCfg.autoLoginLabel}</span>
               </button>
+
+              {/* Instant Switch & Login as Other Roles */}
+              <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: '700', marginBottom: '6px' }}>
+                Instant Login as another role:
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+                {[
+                  { id: 'customer', label: '👤 Customer', bg: '#E0F6FD', color: '#007AA6' },
+                  { id: 'employee', label: '💼 Staff Advisor', bg: '#EDE9FE', color: '#5B21B6' },
+                  { id: 'admin', label: '🛡️ Super Admin', bg: '#FEE2E2', color: '#991B1B' }
+                ].map(r => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    disabled={autoLoggingIn}
+                    onClick={() => handleAutoLogin(r.id)}
+                    style={{
+                      padding: '7px 4px',
+                      borderRadius: '6px',
+                      border: '1px solid rgba(0,0,0,0.08)',
+                      background: r.bg,
+                      color: r.color,
+                      fontSize: '0.75rem',
+                      fontWeight: '800',
+                      cursor: autoLoggingIn ? 'not-allowed' : 'pointer',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Error Notification */}

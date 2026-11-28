@@ -559,7 +559,31 @@ export const Navbar = ({ onOpenApplyModal }) => {
                 )}
               </div>
             ) : (
-              <div ref={loginDropdownRef} style={{ position: 'relative' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => navigate('/login')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '7px 12px',
+                    borderRadius: '7px',
+                    background: '#E0F6FD',
+                    border: '1px solid #BAE6FD',
+                    color: '#007AA6',
+                    fontSize: '0.82rem',
+                    fontWeight: '800',
+                    cursor: 'pointer'
+                  }}
+                  title="Instant 1-Click Demo Login for All Roles"
+                  className="hidden-mobile"
+                >
+                  <Zap size={14} color="#00BAF2" />
+                  <span>Demo Login</span>
+                </button>
+
+                <div ref={loginDropdownRef} style={{ position: 'relative' }}>
                 <button
                   type="button"
                   onClick={() => setLoginDropdownOpen(!loginDropdownOpen)}
@@ -724,6 +748,7 @@ export const Navbar = ({ onOpenApplyModal }) => {
                     </div>
                   </div>
                 )}
+                </div>
               </div>
             )}
 

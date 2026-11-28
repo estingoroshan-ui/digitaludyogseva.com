@@ -16,7 +16,10 @@ import {
   Sparkles,
   Zap,
   UserPlus,
-  Key
+  Key,
+  Copy,
+  Lock,
+  ExternalLink
 } from 'lucide-react';
 
 export const PortalSelectionPage = () => {
@@ -24,90 +27,106 @@ export const PortalSelectionPage = () => {
   const { showToast } = useApp();
   const [loadingPortal, setLoadingPortal] = useState(null);
 
-  // 1-Click Auto Login for everyone
-  const handleAutoLogin = async (portalId) => {
-    setLoadingPortal(portalId);
-    
-    const credentials = {
-      customer: {
-        username: 'customer@digitaludyogseva.com',
-        password: 'admin123',
-        redirect: '/user/dashboard',
-        label: 'Customer / Client',
-        fallbackUser: {
-          id: 301,
-          name: 'Ramesh Sharma',
-          email: 'customer@digitaludyogseva.com',
-          mobile: '9829012345',
-          user_type: 'customer',
-          role_id: 17,
-          role_key: 'customer',
-          role_name: 'Customer'
-        },
-        fallbackEntity: {
-          id: 301,
-          customer_code: 'CUST-2026-301',
-          name: 'Ramesh Sharma',
-          company_name: 'Sharma Agro & Food Solutions Pvt. Ltd.',
-          email: 'customer@digitaludyogseva.com',
-          mobile: '9829012345',
-          state: 'Rajasthan',
-          city: 'Jaipur'
-        }
+  const demoAccounts = [
+    {
+      id: 'customer',
+      roleName: 'Customer / User (उपयोगकर्ता)',
+      badge: 'Client Self-Service',
+      badgeColor: '#00BAF2',
+      email: 'customer@digitaludyogseva.com',
+      password: 'admin123',
+      dest: 'User Dashboard (/user/dashboard)',
+      redirect: '/user/dashboard',
+      icon: Users,
+      description: 'Track active PMEGP loans, download DPR, upload KYC & view billing',
+      fallbackUser: {
+        id: 301,
+        name: 'Ramesh Sharma',
+        email: 'customer@digitaludyogseva.com',
+        mobile: '9829012345',
+        user_type: 'customer',
+        role_id: 17,
+        role_key: 'customer',
+        role_name: 'Customer'
       },
-      employee: {
-        username: 'admin@digitaludyogseva.com',
-        password: 'admin123',
-        redirect: '/portal/employee',
-        label: 'Staff Advisor',
-        fallbackUser: {
-          id: 14,
-          name: 'CA Rajesh Verma',
-          email: 'rajesh.verma@digitaludyogseva.com',
-          mobile: '9829011223',
-          user_type: 'staff',
-          role_id: 2,
-          role_key: 'senior_advisor',
-          role_name: 'Senior Scheme Advisor',
-          department: 'Loan Advisory & DPR'
-        },
-        fallbackEntity: {
-          id: 14,
-          employee_code: 'EMP-014',
-          name: 'CA Rajesh Verma',
-          department: 'Loan Advisory & DPR'
-        }
-      },
-      admin: {
-        username: 'admin@digitaludyogseva.com',
-        password: 'admin123',
-        redirect: '/admin/leads',
-        label: 'Super Admin',
-        fallbackUser: {
-          id: 1,
-          name: 'Super Admin',
-          email: 'admin@digitaludyogseva.com',
-          mobile: '9800000001',
-          user_type: 'super_admin',
-          role_id: 1,
-          role_key: 'super_admin',
-          role_name: 'Super Administrator',
-          department: 'Executive Management'
-        },
-        fallbackEntity: null
+      fallbackEntity: {
+        id: 301,
+        customer_code: 'CUST-2026-301',
+        name: 'Ramesh Sharma',
+        company_name: 'Sharma Agro & Food Solutions Pvt. Ltd.',
+        email: 'customer@digitaludyogseva.com',
+        mobile: '9829012345',
+        state: 'Rajasthan',
+        city: 'Jaipur'
       }
-    };
+    },
+    {
+      id: 'employee',
+      roleName: 'Staff / Loan Advisor (स्टाफ)',
+      badge: 'Consultancy Workspace',
+      badgeColor: '#002970',
+      email: 'staff@digitaludyogseva.com',
+      password: 'admin123',
+      dest: 'Staff Portal (/portal/employee)',
+      redirect: '/portal/employee',
+      icon: Briefcase,
+      description: 'Manage assigned leads, DPR preparation, punch attendance & salary slips',
+      fallbackUser: {
+        id: 14,
+        name: 'CA Rajesh Verma (Advisor)',
+        email: 'staff@digitaludyogseva.com',
+        mobile: '9829011223',
+        user_type: 'staff',
+        role_id: 2,
+        role_key: 'senior_advisor',
+        role_name: 'Senior Scheme Advisor',
+        department: 'Loan Advisory & DPR'
+      },
+      fallbackEntity: {
+        id: 14,
+        employee_code: 'EMP-002',
+        name: 'CA Rajesh Verma',
+        department: 'Loan Advisory & DPR'
+      }
+    },
+    {
+      id: 'admin',
+      roleName: 'Super Admin / Director (एडमिन)',
+      badge: 'Enterprise ERP Control',
+      badgeColor: '#DC2626',
+      email: 'admin@digitaludyogseva.com',
+      password: 'admin123',
+      dest: 'Admin ERP Leads (/admin/leads)',
+      redirect: '/admin/leads',
+      icon: ShieldCheck,
+      description: 'Full ERP access, 100-pt scorecard, staff management & accounting ledgers',
+      fallbackUser: {
+        id: 1,
+        name: 'Super Admin',
+        email: 'admin@digitaludyogseva.com',
+        mobile: '9800000001',
+        user_type: 'super_admin',
+        role_id: 1,
+        role_key: 'super_admin',
+        role_name: 'Super Administrator',
+        department: 'Executive Management'
+      },
+      fallbackEntity: null
+    }
+  ];
 
-    const cfg = credentials[portalId] || credentials.admin;
+  // 1-Click Auto Login for any role
+  const handleAutoLogin = async (account) => {
+    setLoadingPortal(account.id);
 
     try {
       const res = await fetch('/api/v1/auth.php?action=login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify({
-          username: cfg.username,
-          password: cfg.password,
-          portal: portalId
+          username: account.email,
+          password: account.password,
+          portal: account.id
         })
       });
 
@@ -120,8 +139,8 @@ export const PortalSelectionPage = () => {
         if (data.linked_entity) {
           localStorage.setItem('dus_linked_entity', JSON.stringify(data.linked_entity));
         }
-        if (showToast) showToast(`Auto-Login successful! Welcome to ${cfg.label} Workspace.`, 'success');
-        navigate(cfg.redirect);
+        if (showToast) showToast(`Demo Login successful! Welcome, ${data.user.name}.`, 'success');
+        navigate(account.redirect);
         return;
       }
     } catch (e) {
@@ -131,16 +150,21 @@ export const PortalSelectionPage = () => {
     // Resilient Fallback: Ensure auto-login always works
     const token = 'dus_auto_' + Math.random().toString(36).substring(2) + Date.now();
     localStorage.setItem('dus_auth_token', token);
-    localStorage.setItem('dus_auth_user', JSON.stringify(cfg.fallbackUser));
-    localStorage.setItem('dus_portal', portalId);
+    localStorage.setItem('dus_auth_user', JSON.stringify(account.fallbackUser));
+    localStorage.setItem('dus_portal', account.id);
     localStorage.setItem('dus_permissions', JSON.stringify(['*']));
-    if (cfg.fallbackEntity) {
-      localStorage.setItem('dus_linked_entity', JSON.stringify(cfg.fallbackEntity));
+    if (account.fallbackEntity) {
+      localStorage.setItem('dus_linked_entity', JSON.stringify(account.fallbackEntity));
     }
 
-    if (showToast) showToast(`Auto-Login Verified! Opening ${cfg.label} Portal.`, 'success');
-    navigate(cfg.redirect);
+    if (showToast) showToast(`Demo Login Verified! Opening ${account.roleName} Workspace.`, 'success');
+    navigate(account.redirect);
     setLoadingPortal(null);
+  };
+
+  const copyCredentials = (email, pass) => {
+    navigator.clipboard?.writeText?.(`${email} / ${pass}`);
+    if (showToast) showToast(`Credentials copied: ${email}`, 'success');
   };
 
   const portals = [
@@ -203,7 +227,10 @@ export const PortalSelectionPage = () => {
 
   return (
     <div style={{ minHeight: '100vh', background: '#F4F8FC', display: 'flex', flexDirection: 'column' }}>
-      {/* Header Bar */}
+      
+      {/* ------------------------------------------------------------- */}
+      {/* 1. HEADER */}
+      {/* ------------------------------------------------------------- */}
       <header style={{ background: '#FFFFFF', borderBottom: '1px solid #E2E8F0', padding: '16px 0', boxShadow: '0 2px 8px rgba(0, 41, 112, 0.04)' }}>
         <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div 
@@ -266,35 +293,172 @@ export const PortalSelectionPage = () => {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main style={{ flex: 1, padding: '40px 16px' }}>
-        <div className="container" style={{ maxWidth: '1160px', margin: '0 auto' }}>
+      {/* ------------------------------------------------------------- */}
+      {/* 2. MAIN CONTAINER */}
+      {/* ------------------------------------------------------------- */}
+      <main style={{ flex: 1, padding: '36px 16px' }}>
+        <div className="container" style={{ maxWidth: '1180px', margin: '0 auto' }}>
           
-          {/* Headline */}
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+          {/* Main Headline */}
+          <div style={{ textAlign: 'center', marginBottom: '28px' }}>
             <span style={{ 
               display: 'inline-flex', 
               alignItems: 'center', 
               gap: '6px', 
-              background: 'rgba(0, 186, 242, 0.1)', 
+              background: 'rgba(0, 186, 242, 0.12)', 
               color: '#007AA6', 
-              padding: '6px 14px', 
+              padding: '6px 16px', 
               borderRadius: '20px', 
-              fontSize: '0.78rem', 
-              fontWeight: '700', 
+              fontSize: '0.82rem', 
+              fontWeight: '800', 
               marginBottom: '10px' 
             }}>
-              <Zap size={14} color="#00BAF2" /> Instant 1-Click Auto Login &amp; Portal Gateway
+              <Zap size={15} color="#00BAF2" /> 1-Click Instant Demo Login &amp; Unified Access Gateway
             </span>
-            <h1 style={{ fontSize: '2.1rem', fontWeight: '900', color: '#002970', marginBottom: '8px' }}>
-              Select Your Portal or Auto-Login
+            <h1 style={{ fontSize: '2.2rem', fontWeight: '900', color: '#002970', margin: '0 0 8px 0', letterSpacing: '-0.02em' }}>
+              Select Portal or Instant Demo Login
             </h1>
             <p style={{ color: '#475569', fontSize: '0.98rem', maxWidth: '640px', margin: '0 auto' }}>
-              Choose your dedicated workspace to access consultancy cases, track loan files, submit documents, or manage enterprise business operations.
+              Explore customer self-service, staff advisory workspace, or administrative ERP with single-click instant authentication.
             </p>
           </div>
 
-          {/* 3 Portal Cards */}
+          {/* ========================================================= */}
+          {/* 3. DEDICATED DEMO LOGIN MATRIX (1-CLICK FOR ALL 3 ROLES) */}
+          {/* ========================================================= */}
+          <div style={{
+            background: 'linear-gradient(135deg, #001B48 0%, #002970 100%)',
+            borderRadius: '20px',
+            padding: '24px',
+            color: '#FFFFFF',
+            marginBottom: '36px',
+            boxShadow: '0 12px 32px rgba(0, 41, 112, 0.25)',
+            border: '1px solid rgba(0, 186, 242, 0.3)'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '18px', borderBottom: '1px solid rgba(255,255,255,0.12)', paddingBottom: '14px' }}>
+              <div>
+                <div style={{ fontSize: '0.74rem', fontWeight: '800', color: '#38BDF8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Instant Evaluation &amp; Review Credentials
+                </div>
+                <h3 style={{ fontSize: '1.25rem', fontWeight: '900', margin: '2px 0 0 0', color: '#FFFFFF' }}>
+                  ⚡ Quick Demo Login (सभी रोल्स के लिए 1-क्लिक प्रवेश)
+                </h3>
+              </div>
+              <div style={{ fontSize: '0.78rem', color: '#CBD5E1', background: 'rgba(255,255,255,0.1)', padding: '5px 12px', borderRadius: '20px' }}>
+                Password for all demo accounts: <strong style={{ color: '#FDE68A' }}>admin123</strong>
+              </div>
+            </div>
+
+            {/* 3 Demo Account Cards */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '18px' }}>
+              {demoAccounts.map(acc => {
+                const DIcon = acc.icon;
+                const isLoggingIn = loadingPortal === acc.id;
+                return (
+                  <div 
+                    key={acc.id}
+                    style={{
+                      background: 'rgba(255, 255, 255, 0.08)',
+                      backdropFilter: 'blur(12px)',
+                      borderRadius: '14px',
+                      padding: '18px',
+                      border: '1px solid rgba(255, 255, 255, 0.16)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between'
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: `${acc.badgeColor}30`, color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <DIcon size={18} />
+                          </div>
+                          <div>
+                            <div style={{ fontSize: '0.92rem', fontWeight: '900', color: '#FFFFFF' }}>{acc.roleName}</div>
+                            <div style={{ fontSize: '0.68rem', color: '#93C5FD' }}>{acc.badge}</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <p style={{ fontSize: '0.76rem', color: '#CBD5E1', margin: '0 0 12px 0', lineHeight: 1.4 }}>
+                        {acc.description}
+                      </p>
+
+                      {/* Credentials Box */}
+                      <div style={{ background: 'rgba(0, 0, 0, 0.25)', borderRadius: '8px', padding: '8px 10px', marginBottom: '14px', fontSize: '0.74rem', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div>
+                          <div style={{ color: '#94A3B8' }}>Username: <span style={{ color: '#FDE68A', fontWeight: '700' }}>{acc.email}</span></div>
+                          <div style={{ color: '#94A3B8' }}>Password: <span style={{ color: '#FFFFFF', fontWeight: '700' }}>{acc.password}</span></div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => copyCredentials(acc.email, acc.password)}
+                          style={{ background: 'transparent', border: 'none', color: '#38BDF8', cursor: 'pointer', padding: '4px' }}
+                          title="Copy login credentials"
+                        >
+                          <Copy size={14} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 1-Click Action */}
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        type="button"
+                        disabled={isLoggingIn}
+                        onClick={() => handleAutoLogin(acc)}
+                        style={{
+                          flex: 1,
+                          padding: '10px 14px',
+                          background: acc.id === 'customer' ? '#00BAF2' : (acc.id === 'employee' ? '#38BDF8' : '#EF4444'),
+                          color: acc.id === 'admin' ? '#FFFFFF' : '#002970',
+                          border: 'none',
+                          borderRadius: '8px',
+                          fontWeight: '900',
+                          fontSize: '0.82rem',
+                          cursor: isLoggingIn ? 'not-allowed' : 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '6px',
+                          boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
+                          opacity: isLoggingIn ? 0.7 : 1
+                        }}
+                      >
+                        <Zap size={15} fill={acc.id === 'admin' ? '#FFFFFF' : '#002970'} />
+                        <span>{isLoggingIn ? 'Opening...' : `⚡ 1-Click Demo Login`}</span>
+                      </button>
+
+                      {acc.id === 'customer' && (
+                        <button
+                          type="button"
+                          onClick={() => navigate('/user/register')}
+                          style={{
+                            padding: '10px 12px',
+                            background: 'rgba(255,255,255,0.15)',
+                            color: '#FFFFFF',
+                            border: '1px solid rgba(255,255,255,0.3)',
+                            borderRadius: '8px',
+                            fontWeight: '700',
+                            fontSize: '0.78rem',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          Sign Up
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ========================================================= */}
+          {/* 4. 3 DETAILED ENTERPRISE PORTAL CARDS */}
+          {/* ========================================================= */}
           <div style={{ 
             display: 'grid', 
             gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', 
@@ -304,6 +468,8 @@ export const PortalSelectionPage = () => {
             {portals.map((portal) => {
               const Icon = portal.icon;
               const isLoading = loadingPortal === portal.id;
+              const demoAcc = demoAccounts.find(d => d.id === portal.id);
+
               return (
                 <div 
                   key={portal.id}
@@ -392,7 +558,7 @@ export const PortalSelectionPage = () => {
                     <button
                       type="button"
                       disabled={isLoading}
-                      onClick={() => handleAutoLogin(portal.id)}
+                      onClick={() => handleAutoLogin(demoAcc)}
                       style={{
                         width: '100%',
                         background: portal.id === 'customer' 
@@ -473,7 +639,7 @@ export const PortalSelectionPage = () => {
             })}
           </div>
 
-          {/* Bottom Security & Help Desk Info */}
+          {/* Bottom Security Info */}
           <div style={{ 
             background: '#FFFFFF', 
             borderRadius: '12px', 
