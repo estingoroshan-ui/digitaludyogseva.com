@@ -16,7 +16,7 @@ export const BottomNav = ({ onOpenApplyModal }) => {
     { id: 'schemes', path: '/schemes', label: 'Schemes', icon: Award },
     { id: 'apply', path: '#apply', label: 'Apply', icon: Sparkles, isAction: true },
     { id: 'track', path: '/track', label: 'Track', icon: Search },
-    { id: 'account', path: '/portal/customer', label: 'Account', icon: User },
+    { id: 'account', path: '/user/dashboard', label: 'Dashboard', icon: User },
   ];
 
   return (

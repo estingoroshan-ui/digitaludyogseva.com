@@ -25,7 +25,9 @@ import {
   TrendingUp,
   Percent,
   Layers,
-  Home
+  Home,
+  Zap,
+  UserPlus
 } from 'lucide-react';
 
 export const Navbar = ({ onOpenApplyModal }) => {
@@ -129,11 +131,11 @@ export const Navbar = ({ onOpenApplyModal }) => {
             </a>
             <span style={{ color: '#94A3B8' }}>|</span>
             <button
-              onClick={() => navigate('/portal/customer')}
+              onClick={() => navigate('/user/dashboard')}
               style={{ background: 'transparent', border: 'none', color: '#38BDF8', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.78rem', fontWeight: '700', padding: 0 }}
             >
               <User size={13} />
-              <span>Customer Portal</span>
+              <span>User Dashboard</span>
             </button>
           </div>
         </div>
@@ -503,7 +505,7 @@ export const Navbar = ({ onOpenApplyModal }) => {
                       onClick={() => {
                         setLoginDropdownOpen(false);
                         const portal = localStorage.getItem('dus_portal');
-                        if (portal === 'customer') navigate('/portal/customer');
+                        if (portal === 'customer') navigate('/user/dashboard');
                         else if (portal === 'employee') navigate('/portal/employee');
                         else navigate('/admin/leads');
                       }}
@@ -602,8 +604,8 @@ export const Navbar = ({ onOpenApplyModal }) => {
                     </div>
 
                     <a
-                      href="/customer/login"
-                      onClick={(e) => { e.preventDefault(); setLoginDropdownOpen(false); navigate('/customer/login'); }}
+                      href="/user/login"
+                      onClick={(e) => { e.preventDefault(); setLoginDropdownOpen(false); navigate('/user/login'); }}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -621,8 +623,34 @@ export const Navbar = ({ onOpenApplyModal }) => {
                         <Users size={16} />
                       </div>
                       <div>
-                        <div style={{ fontSize: '0.84rem', fontWeight: '800', color: '#002970' }}>Customer Login</div>
-                        <div style={{ fontSize: '0.72rem', color: '#64748B' }}>Track loans, subsidies &amp; docs</div>
+                        <div style={{ fontSize: '0.84rem', fontWeight: '800', color: '#002970' }}>User / Client Login</div>
+                        <div style={{ fontSize: '0.72rem', color: '#64748B' }}>उपयोगकर्ता लॉगिन • Track loans &amp; docs</div>
+                      </div>
+                    </a>
+
+                    <a
+                      href="/user/register"
+                      onClick={(e) => { e.preventDefault(); setLoginDropdownOpen(false); navigate('/user/register'); }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        padding: '10px',
+                        borderRadius: '8px',
+                        textDecoration: 'none',
+                        color: '#002970',
+                        background: '#F0F9FF',
+                        border: '1px solid #BAE6FD',
+                        margin: '4px 0',
+                        transition: 'background 0.15s'
+                      }}
+                    >
+                      <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#00BAF2', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#002970', flexShrink: 0 }}>
+                        <UserPlus size={16} />
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '0.84rem', fontWeight: '900', color: '#002970' }}>Create Account / Sign Up</div>
+                        <div style={{ fontSize: '0.72rem', color: '#007AA6' }}>नया खाता बनाएं • 1-Click Register</div>
                       </div>
                     </a>
 
@@ -843,16 +871,16 @@ export const Navbar = ({ onOpenApplyModal }) => {
                 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <button
-                    onClick={() => { setMobileMenuOpen(false); navigate('/customer/login'); }}
+                    onClick={() => { setMobileMenuOpen(false); navigate('/user/login'); }}
                     style={{
                       width: '100%',
                       padding: '10px 12px',
                       borderRadius: '8px',
-                      background: 'rgba(0, 186, 242, 0.1)',
+                      background: 'rgba(0, 186, 242, 0.12)',
                       color: '#007AA6',
                       border: '1px solid #BAE6FD',
-                      fontWeight: '700',
-                      fontSize: '0.82rem',
+                      fontWeight: '800',
+                      fontSize: '0.84rem',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '8px',
@@ -860,7 +888,28 @@ export const Navbar = ({ onOpenApplyModal }) => {
                     }}
                   >
                     <Users size={16} color="#00BAF2" />
-                    <span>Customer Portal Login</span>
+                    <span>User / Client Login (उपयोगकर्ता लॉगिन)</span>
+                  </button>
+
+                  <button
+                    onClick={() => { setMobileMenuOpen(false); navigate('/user/register'); }}
+                    style={{
+                      width: '100%',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      background: '#00BAF2',
+                      color: '#002970',
+                      border: 'none',
+                      fontWeight: '900',
+                      fontSize: '0.84rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <UserPlus size={16} color="#002970" />
+                    <span>Create Account (नया खाता बनाएं)</span>
                   </button>
 
                   <button

@@ -121,7 +121,7 @@ export const App = () => {
     );
   }
 
-  if (currentPath === '/customer/login') {
+  if (currentPath === '/customer/login' || currentPath === '/user/login') {
     return (
       <ErrorBoundary>
         <LoginPage initialPortal="customer" />
@@ -148,7 +148,7 @@ export const App = () => {
     );
   }
 
-  if (currentPath === '/customer/register') {
+  if (currentPath === '/customer/register' || currentPath === '/user/register') {
     return (
       <ErrorBoundary>
         <CustomerRegisterPage />
@@ -280,9 +280,14 @@ export const App = () => {
   }
 
   // -------------------------------------------------------------
-  // ROUTE BRANCH 2: CUSTOMER SELF-SERVICE PORTAL (/portal/customer/*)
+  // ROUTE BRANCH 2: CUSTOMER / USER SELF-SERVICE PORTAL
   // -------------------------------------------------------------
-  if (currentPath.startsWith('/portal/customer')) {
+  if (
+    currentPath.startsWith('/portal/customer') || 
+    currentPath.startsWith('/portal/user') || 
+    currentPath.startsWith('/user/dashboard') || 
+    currentPath.startsWith('/customer/dashboard')
+  ) {
     if (!authToken || !authUser) {
       return (
         <ErrorBoundary>
