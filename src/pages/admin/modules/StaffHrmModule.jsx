@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter, getApiUrl } from '../../../router/Router';
 import { useApp } from '../../../context/AppContext';
+import { RolesPermissionsManager } from '../components/RolesPermissionsManager';
 import { 
   Users, 
   UserCheck, 
@@ -578,6 +579,12 @@ export const StaffHrmModule = () => {
         })}
       </div>
 
+      {activeSubTab === 'roles' ? (
+        <div style={{ background: '#FFFFFF', borderRadius: '14px', border: '1px solid #E2E8F0', padding: '24px', marginBottom: '20px' }}>
+          <RolesPermissionsManager />
+        </div>
+      ) : (
+        <>
       {/* Filter Bar matching Image 2 */}
       <div style={{
         background: '#FFFFFF',
@@ -1013,6 +1020,8 @@ export const StaffHrmModule = () => {
           </div>
         </div>
       </div>
+        </>
+      )}
 
       {/* Employee 360° Profile Modal */}
       {selectedEmployeeForView && (

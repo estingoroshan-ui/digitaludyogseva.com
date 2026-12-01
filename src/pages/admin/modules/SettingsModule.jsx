@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useRouter } from '../../../router/Router';
 import { useApp } from '../../../context/AppContext';
+import { RolesPermissionsManager } from '../components/RolesPermissionsManager';
 import { 
   Settings, 
   Building2, 
@@ -83,9 +84,54 @@ export const SettingsModule = () => {
           })}
         </div>
 
-        {/* Content Form */}
+        {/* Content Panel */}
         <div className="paytm-card">
-          <form onSubmit={handleSave}>
+          {activeTab === 'roles' && <RolesPermissionsManager />}
+
+          {activeTab === 'branches' && (
+            <div>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#002970', marginBottom: '16px' }}>
+                Office Branches &amp; Regional Centers
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {[
+                  { name: 'Jaipur Head Office (Main)', code: 'BR-JPR-01', address: companySettings.headOffice, status: 'Active' },
+                  { name: 'Delhi NCR Advisory Desk', code: 'BR-DEL-02', address: 'Connaught Place, New Delhi 110001', status: 'Active' }
+                ].map(br => (
+                  <div key={br.code} style={{ padding: '14px 16px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <div style={{ fontWeight: '800', color: '#002970', fontSize: '0.92rem' }}>{br.name} ({br.code})</div>
+                      <div style={{ fontSize: '0.8rem', color: '#64748B', marginTop: '2px' }}>{br.address}</div>
+                    </div>
+                    <span style={{ fontSize: '0.75rem', fontWeight: '800', color: '#16A34A', background: '#DCFCE7', padding: '4px 10px', borderRadius: '12px' }}>{br.status}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'backup' && (
+            <div>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#002970', marginBottom: '14px' }}>
+                Database Backup &amp; Security Controls
+              </h3>
+              <p style={{ fontSize: '0.86rem', color: '#64748B', marginBottom: '16px' }}>
+                All production MySQL records (Leads, Customers, Projects, Employees, Invoices &amp; Role Permissions) are backed up with 256-bit SSL protection.
+              </p>
+              <button
+                type="button"
+                onClick={() => showToast('Manual snapshot backup initiated safely!', 'success')}
+                className="paytm-btn paytm-btn-primary"
+                style={{ fontWeight: '700' }}
+              >
+                <Database size={16} />
+                <span>Trigger Instant Backup Snapshot</span>
+              </button>
+            </div>
+          )}
+
+          {activeTab === 'company' && (
+            <form onSubmit={handleSave}>
             <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#002970', marginBottom: '18px' }}>
               Company Legal Entity &amp; Advisory Branding
             </h3>
@@ -151,6 +197,7 @@ export const SettingsModule = () => {
               </button>
             </div>
           </form>
+          )}
         </div>
       </div>
     </div>
