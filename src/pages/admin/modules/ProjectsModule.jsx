@@ -5,7 +5,7 @@ import {
   Briefcase, 
   Search, 
   Filter, 
-  Plus,
+  Plus, 
   CheckCircle2, 
   Clock, 
   AlertCircle, 
@@ -16,8 +16,90 @@ import {
   FileText,
   ShieldCheck,
   Send,
-  Upload
+  Upload,
+  UserCheck,
+  Landmark,
+  Layers
 } from 'lucide-react';
+
+// 4-Stage Consultancy Workflow Definitions (per client specification)
+const STAGE_OPTIONS = [
+  {
+    id: 1,
+    key: 'DUS_OFFICE',
+    label: '1. Digital Udyog Seva (Office Prep)',
+    shortLabel: 'Digital Udyog Seva',
+    color: '#007AA6',
+    subStatuses: [
+      'File Prep & DPR In Progress',
+      'Hold: Customer Documents Pending',
+      'Hold: Customer Payment Pending',
+      'Hold: Customer Not Responding / Support Pending',
+      'QA Approved — Ready for Dept Submission'
+    ]
+  },
+  {
+    id: 2,
+    key: 'GOVT_DEPT',
+    label: '2. Government Department',
+    shortLabel: 'Govt Department',
+    color: '#7C3AED',
+    subStatuses: [
+      'Submitted to Department',
+      'Department Query Raised',
+      'Department Objection Raised',
+      'Interview Scheduled / Pending',
+      'Rejected by Department',
+      'Approved & Forwarded to Bank'
+    ]
+  },
+  {
+    id: 3,
+    key: 'BANK_PROCESS',
+    label: '3. Bank Underwriting & Sanction',
+    shortLabel: 'Bank Processing',
+    color: '#D97706',
+    subStatuses: [
+      'Received by Bank Branch',
+      'Bank Visit / Field Inspection Pending',
+      'Bank Query Raised',
+      'Bank Objection Raised',
+      'Rejected in CIBIL',
+      'Rejected by Bank',
+      'Loan Sanctioned & Disbursed'
+    ]
+  },
+  {
+    id: 4,
+    key: 'SUBSIDY_CLAIM',
+    label: '4. Subsidy Claim & Closure',
+    shortLabel: 'Subsidy Claim',
+    color: '#16A34A',
+    subStatuses: [
+      'Subsidy Claim Submitted to Dept',
+      'Subsidy Claimed (Lock-in / TDR Active)',
+      'Subsidy Credited & Project Closed'
+    ]
+  }
+];
+
+const GOVT_DEPARTMENTS = [
+  'KVIC (Khadi & Village Industries)',
+  'KVIB (State Khadi Board)',
+  'DIC / Udyog Bhawan',
+  'Agriculture / Horticulture Dept',
+  'MoFPI (Food Processing)',
+  'SIDBI / CGTMSE',
+  'IT / Software / Custom Dept'
+];
+
+const PROJECT_TYPES = [
+  'Govt Loan & Subsidy',
+  'Software / IT Setup',
+  'Call Center / BPO Setup',
+  'Company & Tax Compliance',
+  'Website & Digital Services'
+];
 
 export const ProjectsModule = () => {
   const { currentPath, navigate, matchPath } = useRouter();
@@ -33,30 +115,40 @@ export const ProjectsModule = () => {
       code: 'PRJ-1024',
       name: 'Amit Enterprises - PMEGP Expansion',
       customer: 'Amit Enterprises',
+      projectType: 'Govt Loan & Subsidy',
       scheme: 'PMEGP Subsidy Loan',
+      govtDepartment: 'KVIC (Khadi & Village Industries)',
       loanAmount: 2500000,
       sanctioned: 0,
-      currentStage: 'Stage 16: Bank Query & Clarification',
-      stageIndex: 16,
-      progress: 68,
+      stageNum: 3,
+      currentStage: '3. Bank Underwriting & Sanction',
+      subStatus: 'Bank Query Raised',
+      progress: 70,
       status: 'In Progress',
-      assignedTo: 'Project Team',
+      internalDesk: 'Operations',
+      assignedTo: 'CA Rajesh Verma',
+      targetBank: 'State Bank of India (SBI)',
       startDate: '2026-10-15',
       deadline: '2026-12-15'
     },
     {
       id: 2,
       code: 'PRJ-1025',
-      name: 'Sharma Industries - MUDRA Tarun Working Capital',
+      name: 'Sharma Industries - IT & Call Center Setup',
       customer: 'Sharma Industries',
-      scheme: 'MUDRA Tarun Scheme',
+      projectType: 'Call Center / BPO Setup',
+      scheme: 'MUDRA Tarun + IT Setup',
+      govtDepartment: 'DIC / Udyog Bhawan',
       loanAmount: 1500000,
       sanctioned: 1500000,
-      currentStage: 'Stage 19: Pre-disbursement Documentation',
-      stageIndex: 19,
-      progress: 82,
+      stageNum: 4,
+      currentStage: '4. Subsidy Claim & Closure',
+      subStatus: 'Subsidy Claim Submitted to Dept',
+      progress: 90,
       status: 'Verification',
-      assignedTo: 'Credit Team',
+      internalDesk: 'Support',
+      assignedTo: 'Neha Sharma',
+      targetBank: 'Bank of Baroda',
       startDate: '2026-10-02',
       deadline: '2026-11-30'
     },
@@ -65,37 +157,48 @@ export const ProjectsModule = () => {
       code: 'PRJ-1026',
       name: 'ABC Manufacturing - State Subsidy & DPR',
       customer: 'ABC Manufacturing Pvt Ltd',
+      projectType: 'Govt Loan & Subsidy',
       scheme: 'RIPS State Industrial Subsidy',
+      govtDepartment: 'DIC / Udyog Bhawan',
       loanAmount: 4500000,
       sanctioned: 0,
-      currentStage: 'Stage 9: Detailed Project Report (DPR)',
-      stageIndex: 9,
-      progress: 40,
+      stageNum: 1,
+      currentStage: '1. Digital Udyog Seva (Office Prep)',
+      subStatus: 'Hold: Customer Documents Pending',
+      progress: 25,
       status: 'Pending',
-      assignedTo: 'Documentation',
+      internalDesk: 'Support',
+      assignedTo: 'Pooja Sharma (Support)',
+      targetBank: 'HDFC Bank',
       startDate: '2026-11-01',
       deadline: '2026-12-30'
     },
     {
       id: 4,
       code: 'PRJ-1027',
-      name: 'Goyal Agro - Food Processing Subsidy',
+      name: 'Goyal Agro - Food Processing (PMFME)',
       customer: 'Goyal Agro Tech',
-      scheme: 'PMEGP Agro Processing',
+      projectType: 'Govt Loan & Subsidy',
+      scheme: 'PMFME Agro Processing',
+      govtDepartment: 'MoFPI (Food Processing)',
       loanAmount: 2000000,
       sanctioned: 1800000,
-      currentStage: 'Stage 20: Loan Disbursement Verified',
-      stageIndex: 20,
-      progress: 90,
+      stageNum: 2,
+      currentStage: '2. Government Department',
+      subStatus: 'Interview Scheduled / Pending',
+      progress: 50,
       status: 'In Progress',
-      assignedTo: 'Project Team',
+      internalDesk: 'Operations',
+      assignedTo: 'Virendra Singh',
+      targetBank: 'Punjab National Bank',
       startDate: '2026-09-10',
       deadline: '2026-11-28'
     }
   ]);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
+  const [stageFilter, setStageFilter] = useState('All');
+  const [typeFilter, setTypeFilter] = useState('All');
 
   // -------------------------------------------------------------
   // VIEW: CREATE PROJECT (/admin/projects/create)
@@ -105,12 +208,12 @@ export const ProjectsModule = () => {
       <CreateProjectView 
         onCancel={() => navigate('/admin/projects')}
         onSave={(newProj) => {
+          const stageObj = STAGE_OPTIONS.find(s => s.id === Number(newProj.stageNum)) || STAGE_OPTIONS[0];
           const item = {
             id: Date.now(),
             code: `PRJ-${Date.now().toString().slice(-4)}`,
-            currentStage: 'Stage 1: Customer Onboarding',
-            stageIndex: 1,
-            progress: 5,
+            currentStage: stageObj.label,
+            progress: stageObj.id * 25,
             sanctioned: 0,
             status: 'In Progress',
             startDate: new Date().toISOString().split('T')[0],
@@ -135,7 +238,13 @@ export const ProjectsModule = () => {
         project={existing}
         onCancel={() => navigate(`/admin/projects/${editId}`)}
         onSave={(updated) => {
-          setProjectsList(prev => prev.map(p => String(p.id) === String(editId) ? { ...p, ...updated } : p));
+          const stageObj = STAGE_OPTIONS.find(s => s.id === Number(updated.stageNum)) || STAGE_OPTIONS[0];
+          setProjectsList(prev => prev.map(p => String(p.id) === String(editId) ? {
+            ...p,
+            ...updated,
+            currentStage: stageObj.label,
+            progress: updated.stageNum === 4 && updated.subStatus.includes('Closed') ? 100 : updated.stageNum * 22
+          } : p));
           showToast(`Project ${updated.name || existing.name} updated successfully`, 'success');
           navigate(`/admin/projects/${editId}`);
         }}
@@ -144,41 +253,33 @@ export const ProjectsModule = () => {
   }
 
   // -------------------------------------------------------------
-  // VIEW 1: PROJECT WORKSPACE DETAILS (/admin/projects/:id)
+  // VIEW: PROJECT WORKSPACE DETAILS (/admin/projects/:id)
   // -------------------------------------------------------------
   if (detailMatch) {
     const projId = detailMatch.params.id;
     const project = projectsList.find(p => String(p.id) === String(projId)) || projectsList[0];
+    const currentStageObj = STAGE_OPTIONS.find(s => s.id === project.stageNum) || STAGE_OPTIONS[0];
 
-    const stages = [
-      'Customer Onboarding',
-      'Initial Consultation',
-      'Government Scheme Selection',
-      'Eligibility Assessment',
-      'Internal Scorecard Underwriting',
-      'KYC & Document Collection',
-      'Document Verification',
-      'Business Plan Preparation',
-      'Detailed Project Report (DPR)',
-      'CMA Data & Financial Projections',
-      'Internal Quality Review',
-      'Customer Approval',
-      'Government Portal Application',
-      'Bank / Financial Institution Submission',
-      'Application Acknowledgement',
-      'Bank Query & Clarification',
-      'Verification / Site Inspection',
-      'Loan Sanction',
-      'Pre-disbursement Documentation',
-      'Loan Disbursement',
-      'Subsidy Application & Claim',
-      'Post-disbursement Compliance',
-      'Project Completion'
-    ];
+    const handleUpdateStageAndSub = (newStageNum, newSubStatus, newDept, newDesk, newAuth) => {
+      const stg = STAGE_OPTIONS.find(s => s.id === Number(newStageNum)) || STAGE_OPTIONS[0];
+      const newProgress = stg.id === 4 && newSubStatus.includes('Closed') ? 100 : Math.min(95, stg.id * 22 + 5);
+      setProjectsList(prev => prev.map(p => String(p.id) === String(project.id) ? {
+        ...p,
+        stageNum: stg.id,
+        currentStage: stg.label,
+        subStatus: newSubStatus,
+        govtDepartment: newDept || p.govtDepartment,
+        internalDesk: newDesk || p.internalDesk,
+        assignedTo: newAuth || p.assignedTo,
+        progress: newProgress,
+        status: newSubStatus.includes('Hold') ? 'Pending' : newSubStatus.includes('Rejected') ? 'On Hold / Rejected' : 'In Progress'
+      } : p));
+      showToast(`Updated: ${stg.shortLabel} → ${newSubStatus}`, 'success');
+    };
 
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <button 
               type="button"
@@ -193,7 +294,7 @@ export const ProjectsModule = () => {
                 {project.name}
               </h2>
               <span style={{ fontSize: '0.85rem', color: '#64748B' }}>
-                Project ID: {project.code} • Customer: {project.customer} • Scheme: {project.scheme}
+                {project.code} • {project.projectType} • Customer: <strong>{project.customer}</strong> • Dept: <strong>{project.govtDepartment}</strong>
               </span>
             </div>
           </div>
@@ -207,118 +308,148 @@ export const ProjectsModule = () => {
             >
               Edit Project
             </button>
-            <button 
-              type="button"
-              onClick={() => {
-                const nextStageIndex = Math.min((project.stageIndex || 1) + 1, 23);
-                const nextProgress = Math.round((nextStageIndex / 23) * 100);
-                const nextStageName = `Stage ${nextStageIndex}: ${stages[nextStageIndex - 1]}`;
-                const isSanctioned = nextStageIndex >= 18;
-                setProjectsList(prev => prev.map(p => String(p.id) === String(project.id) ? {
-                  ...p,
-                  stageIndex: nextStageIndex,
-                  currentStage: nextStageName,
-                  progress: nextProgress,
-                  sanctioned: isSanctioned ? (p.sanctioned || p.loanAmount) : p.sanctioned
-                } : p));
-                showToast(`Advanced to ${nextStageName} (${nextProgress}% complete)`, 'success');
-              }}
-              className="paytm-btn paytm-btn-primary paytm-btn-sm"
-            >
-              <CheckCircle2 size={16} />
-              <span>Advance to Next Stage</span>
-            </button>
           </div>
         </div>
 
         {/* Project KPI Summary */}
         <div className="paytm-card" style={{ padding: '20px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
             <div>
-              <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '600' }}>REQUESTED LOAN</div>
+              <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: '700' }}>PROJECT VALUE / LOAN</div>
               <div style={{ fontSize: '1.25rem', fontWeight: '800', color: '#002970', marginTop: '4px' }}>
                 ₹{project.loanAmount.toLocaleString('en-IN')}
               </div>
             </div>
 
             <div>
-              <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '600' }}>SANCTIONED AMOUNT</div>
-              <div style={{ fontSize: '1.25rem', fontWeight: '800', color: project.sanctioned > 0 ? '#16A34A' : '#64748B', marginTop: '4px' }}>
-                {project.sanctioned > 0 ? `₹${project.sanctioned.toLocaleString('en-IN')}` : 'Awaiting Sanction'}
-              </div>
-            </div>
-
-            <div>
-              <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '600' }}>CURRENT PROCESSING STAGE</div>
-              <div style={{ fontSize: '0.95rem', fontWeight: '700', color: '#008BCB', marginTop: '4px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: '700' }}>CURRENT STAGE</div>
+              <div style={{ fontSize: '0.95rem', fontWeight: '800', color: currentStageObj.color, marginTop: '4px' }}>
                 {project.currentStage}
               </div>
             </div>
 
             <div>
-              <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '600' }}>LIFECYCLE PROGRESS</div>
-              <div style={{ fontSize: '1.25rem', fontWeight: '800', color: '#002970', marginTop: '4px' }}>
-                {project.progress}% Completed
+              <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: '700' }}>LIVE STATUS / REASON</div>
+              <div style={{ fontSize: '0.92rem', fontWeight: '800', color: project.subStatus.includes('Hold') || project.subStatus.includes('Rejected') ? '#DC2626' : '#008BCB', marginTop: '4px' }}>
+                {project.subStatus}
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: '700' }}>RESPONSIBLE DESK &amp; PERSON</div>
+              <div style={{ fontSize: '0.92rem', fontWeight: '800', color: '#002970', marginTop: '4px' }}>
+                {project.internalDesk} • {project.assignedTo}
               </div>
             </div>
           </div>
         </div>
 
-        {/* 23-Stage Lifecycle Timeline */}
+        {/* 4-Stage Interactive Execution Controller */}
         <div className="paytm-card">
           <h3 style={{ fontSize: '1.1rem', fontWeight: '800', color: '#002970', marginBottom: '16px' }}>
-            23-Stage Government Scheme Lifecycle Execution Timeline
+            4-Stage Project Tracking &amp; Status Update (DUS ➔ Govt Dept ➔ Bank ➔ Subsidy)
           </h3>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            {stages.map((stg, idx) => {
-              const stageNum = idx + 1;
-              const isCompleted = stageNum < project.stageIndex;
-              const isCurrent = stageNum === project.stageIndex;
+          {/* 4 Stage Cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px', marginBottom: '22px' }}>
+            {STAGE_OPTIONS.map((stg) => {
+              const isCompleted = stg.id < project.stageNum;
+              const isCurrent = stg.id === project.stageNum;
 
               return (
                 <div 
-                  key={stageNum}
+                  key={stg.id}
+                  onClick={() => handleUpdateStageAndSub(stg.id, stg.subStatuses[0], project.govtDepartment, project.internalDesk, project.assignedTo)}
                   style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    padding: '10px 14px',
-                    borderRadius: '8px',
-                    background: isCurrent ? '#E0F6FD' : isCompleted ? '#F8FAFC' : '#FFFFFF',
-                    border: '1px solid',
-                    borderColor: isCurrent ? '#00BAF2' : isCompleted ? '#E2E8F0' : '#F1F5F9'
+                    padding: '16px',
+                    borderRadius: '12px',
+                    background: isCurrent ? '#E0F6FD' : isCompleted ? '#F0FDF4' : '#F8FAFC',
+                    border: '2px solid',
+                    borderColor: isCurrent ? '#00BAF2' : isCompleted ? '#86EFAC' : '#E2E8F0',
+                    cursor: 'pointer'
                   }}
                 >
-                  <div style={{
-                    width: '28px',
-                    height: '28px',
-                    borderRadius: '50%',
-                    background: isCurrent ? '#00BAF2' : isCompleted ? '#16A34A' : '#E2E8F0',
-                    color: isCurrent || isCompleted ? '#FFFFFF' : '#64748B',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '0.78rem',
-                    fontWeight: '800'
-                  }}>
-                    {isCompleted ? '✓' : stageNum}
-                  </div>
-
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: '0.85rem', fontWeight: isCurrent ? '700' : '500', color: isCurrent ? '#002970' : isCompleted ? '#334155' : '#94A3B8' }}>
-                      Stage {stageNum}: {stg}
-                    </div>
-                  </div>
-
-                  {isCurrent && (
-                    <span style={{ fontSize: '0.7rem', background: '#00BAF2', color: '#fff', padding: '2px 8px', borderRadius: '10px', fontWeight: '700' }}>
-                      In Progress
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: '800', color: isCurrent ? '#007AA6' : isCompleted ? '#16A34A' : '#64748B', textTransform: 'uppercase' }}>
+                      {isCompleted ? '✓ Completed' : isCurrent ? '● Active Stage' : `Stage ${stg.id}`}
                     </span>
+                  </div>
+                  <div style={{ fontSize: '0.95rem', fontWeight: '800', color: '#002970', marginBottom: '6px' }}>
+                    {stg.label}
+                  </div>
+                  {isCurrent && (
+                    <div style={{ fontSize: '0.78rem', fontWeight: '700', color: '#002970', background: '#FFFFFF', padding: '5px 8px', borderRadius: '6px', border: '1px solid #BAE6FD' }}>
+                      Status: {project.subStatus}
+                    </div>
                   )}
                 </div>
               );
             })}
+          </div>
+
+          {/* Sub-Status, Department & Authority Control Panel */}
+          <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '18px' }}>
+            <div style={{ fontSize: '0.86rem', fontWeight: '800', color: '#002970', marginBottom: '12px' }}>
+              Update Stage Sub-Status / Hold Reason / Authority Handover:
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                  Current Sub-Status / Reason
+                </label>
+                <select
+                  value={project.subStatus}
+                  onChange={(e) => handleUpdateStageAndSub(project.stageNum, e.target.value, project.govtDepartment, project.internalDesk, project.assignedTo)}
+                  style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
+                >
+                  {currentStageObj.subStatuses.map(sub => (
+                    <option key={sub} value={sub}>{sub}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                  Concerned Govt Department
+                </label>
+                <select
+                  value={project.govtDepartment}
+                  onChange={(e) => handleUpdateStageAndSub(project.stageNum, project.subStatus, e.target.value, project.internalDesk, project.assignedTo)}
+                  style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
+                >
+                  {GOVT_DEPARTMENTS.map(dept => (
+                    <option key={dept} value={dept}>{dept}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                  Internal Desk (Sales / Support / Operations)
+                </label>
+                <select
+                  value={project.internalDesk}
+                  onChange={(e) => handleUpdateStageAndSub(project.stageNum, project.subStatus, project.govtDepartment, e.target.value, project.assignedTo)}
+                  style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
+                >
+                  <option value="Sales">Sales Desk (Onboarding)</option>
+                  <option value="Support">Support Desk (Customer Follow-up)</option>
+                  <option value="Operations">Operations Desk (File &amp; Dept Execution)</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                  Authority Person
+                </label>
+                <input
+                  type="text"
+                  value={project.assignedTo}
+                  onChange={(e) => handleUpdateStageAndSub(project.stageNum, project.subStatus, project.govtDepartment, project.internalDesk, e.target.value)}
+                  style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -326,78 +457,98 @@ export const ProjectsModule = () => {
   }
 
   // -------------------------------------------------------------
-  // VIEW 2: ALL PROJECTS TABLE (/admin/projects)
+  // VIEW 2: MAIN PROJECTS LIST (/admin/projects)
   // -------------------------------------------------------------
   const filteredProjects = projectsList.filter(p => {
     const term = searchTerm.toLowerCase();
-    const nameMatch = p.name.toLowerCase().includes(term);
-    const codeMatch = p.code.toLowerCase().includes(term);
-    const custMatch = p.customer.toLowerCase().includes(term);
-    return nameMatch || codeMatch || custMatch;
+    const matchesSearch = p.name.toLowerCase().includes(term) || p.code.toLowerCase().includes(term) || p.customer.toLowerCase().includes(term);
+    const matchesStage = stageFilter === 'All' || String(p.stageNum) === stageFilter;
+    const matchesType = typeFilter === 'All' || p.projectType === typeFilter;
+    return matchesSearch && matchesStage && matchesType;
   });
 
   return (
     <div>
       <div className="paytm-page-header">
         <div>
-          <h1 className="paytm-page-title">Project Management &amp; Case Processing</h1>
+          <h1 className="paytm-page-title">Multi-Project Execution &amp; Lifecycle Tracker</h1>
           <p className="paytm-page-subtitle">
-            End-to-end 23-stage workflow tracking from DPR preparation to bank disbursement
+            Track Govt Loans, IT/Software, Call Center &amp; Compliance projects across DUS Office ➔ Govt Dept ➔ Bank ➔ Subsidy Claim
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <button 
-            type="button"
-            onClick={() => navigate('/admin/projects/create')}
-            className="paytm-btn paytm-btn-primary"
-            style={{ fontWeight: '700' }}
-          >
-            <Plus size={16} />
-            <span>+ Create Project</span>
-          </button>
-          <button 
-            type="button"
-            onClick={() => showToast('Workflow templates configured for PMEGP, MUDRA & CGTMSE', 'success')}
-            className="paytm-btn paytm-btn-outline"
-          >
-            Workflow Templates
-          </button>
-        </div>
+        <button 
+          type="button"
+          onClick={() => navigate('/admin/projects/create')}
+          className="paytm-btn paytm-btn-primary"
+          style={{ fontWeight: '700' }}
+        >
+          <Plus size={18} />
+          <span>New Project</span>
+        </button>
       </div>
 
-      {/* Filter and Search */}
+      {/* Stage KPI Cards */}
+      <div className="paytm-kpi-grid" style={{ marginBottom: '20px' }}>
+        {STAGE_OPTIONS.map(stg => (
+          <div
+            key={stg.id}
+            onClick={() => setStageFilter(stageFilter === String(stg.id) ? 'All' : String(stg.id))}
+            className="paytm-kpi-card"
+            style={{ cursor: 'pointer', borderColor: stageFilter === String(stg.id) ? '#00BAF2' : undefined }}
+          >
+            <span className="paytm-kpi-label">{stg.shortLabel}</span>
+            <div className="paytm-kpi-value" style={{ color: stg.color }}>
+              {projectsList.filter(p => p.stageNum === stg.id).length}
+            </div>
+            <span style={{ fontSize: '0.72rem', color: '#64748B' }}>Stage {stg.id} Active Files</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Search & Filter */}
       <div className="paytm-card" style={{ padding: '16px 20px', marginBottom: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: '#F1F5F9', padding: '8px 14px', borderRadius: '8px', width: '340px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: '#F1F5F9', padding: '8px 14px', borderRadius: '8px', width: '300px' }}>
             <Search size={16} color="#64748B" />
             <input 
               type="text" 
-              placeholder="Search projects by ID, customer, scheme..."
+              placeholder="Search project, ID, or customer..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               style={{ border: 'none', background: 'transparent', width: '100%', outline: 'none', fontSize: '0.88rem' }}
             />
           </div>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {['All', 'In Progress', 'Verification', 'Pending'].map(st => (
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '0.8rem', fontWeight: '600' }}
+            >
+              <option value="All">All Project Types</option>
+              {PROJECT_TYPES.map(pt => (
+                <option key={pt} value={pt}>{pt}</option>
+              ))}
+            </select>
+
+            {['All', '1', '2', '3', '4'].map(st => (
               <button
                 key={st}
                 type="button"
-                onClick={() => setStatusFilter(st)}
+                onClick={() => setStageFilter(st)}
                 style={{
-                  padding: '6px 14px',
+                  padding: '6px 12px',
                   borderRadius: '6px',
                   border: '1px solid',
-                  borderColor: statusFilter === st ? '#00BAF2' : '#E2E8F0',
-                  background: statusFilter === st ? '#E0F6FD' : '#FFFFFF',
-                  color: statusFilter === st ? '#002970' : '#475569',
-                  fontSize: '0.8rem',
-                  fontWeight: statusFilter === st ? '700' : '500',
+                  borderColor: stageFilter === st ? '#00BAF2' : '#E2E8F0',
+                  background: stageFilter === st ? '#E0F6FD' : '#FFFFFF',
+                  color: stageFilter === st ? '#002970' : '#475569',
+                  fontSize: '0.78rem',
+                  fontWeight: stageFilter === st ? '700' : '500',
                   cursor: 'pointer'
                 }}
               >
-                {st}
+                {st === 'All' ? 'All Stages' : `Stage ${st}`}
               </button>
             ))}
           </div>
@@ -411,12 +562,11 @@ export const ProjectsModule = () => {
             <thead>
               <tr>
                 <th>Project ID</th>
-                <th>Project / Enterprise Name</th>
-                <th>Government Scheme</th>
-                <th>Requested Loan</th>
-                <th>Current Processing Stage</th>
+                <th>Project &amp; Type</th>
+                <th>Govt Department</th>
+                <th>Stage &amp; Sub-Status</th>
+                <th>Desk / Authority</th>
                 <th>Progress</th>
-                <th>Assigned Desk</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
@@ -428,25 +578,26 @@ export const ProjectsModule = () => {
                   </td>
                   <td>
                     <div style={{ fontWeight: '700', color: '#002970' }}>{p.name}</div>
-                    <div style={{ fontSize: '0.78rem', color: '#64748B' }}>{p.customer}</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{p.customer} • <span style={{ color: '#007AA6', fontWeight: '600' }}>{p.projectType}</span></div>
                   </td>
-                  <td style={{ color: '#334155' }}>
-                    {p.scheme}
-                  </td>
-                  <td style={{ fontWeight: '700', color: '#16A34A' }}>
-                    ₹{p.loanAmount.toLocaleString('en-IN')}
-                  </td>
-                  <td style={{ fontSize: '0.82rem', color: '#008BCB', fontWeight: '600' }}>
-                    {p.currentStage}
+                  <td style={{ fontSize: '0.8rem', color: '#334155', fontWeight: '600' }}>
+                    {p.govtDepartment}
                   </td>
                   <td>
-                    <div style={{ width: '100px', height: '8px', background: '#E2E8F0', borderRadius: '4px', overflow: 'hidden', marginBottom: '4px' }}>
+                    <div style={{ fontSize: '0.8rem', color: '#002970', fontWeight: '700' }}>{p.currentStage}</div>
+                    <div style={{ fontSize: '0.74rem', fontWeight: '700', color: p.subStatus.includes('Hold') || p.subStatus.includes('Rejected') ? '#DC2626' : '#008BCB' }}>
+                      {p.subStatus}
+                    </div>
+                  </td>
+                  <td style={{ fontSize: '0.8rem', color: '#475569' }}>
+                    <div style={{ fontWeight: '700', color: '#002970' }}>{p.internalDesk}</div>
+                    <div style={{ fontSize: '0.72rem' }}>{p.assignedTo}</div>
+                  </td>
+                  <td>
+                    <div style={{ width: '90px', height: '8px', background: '#E2E8F0', borderRadius: '4px', overflow: 'hidden', marginBottom: '4px' }}>
                       <div style={{ width: `${p.progress}%`, height: '100%', background: '#00BAF2' }} />
                     </div>
                     <span style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: '700' }}>{p.progress}% Done</span>
-                  </td>
-                  <td style={{ fontSize: '0.82rem', color: '#475569' }}>
-                    {p.assignedTo}
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
@@ -464,7 +615,7 @@ export const ProjectsModule = () => {
                         className="paytm-btn paytm-btn-outline paytm-btn-sm"
                         style={{ color: '#008BCB', borderColor: '#00BAF2', padding: '4px 10px', fontSize: '0.78rem' }}
                       >
-                        <span>Workspace</span>
+                        <span>Manage Stage</span>
                         <ChevronRight size={14} />
                       </button>
                     </div>
@@ -486,12 +637,19 @@ const CreateProjectView = ({ onCancel, onSave }) => {
   const [formData, setFormData] = useState({
     name: '',
     customer: '',
+    projectType: PROJECT_TYPES[0],
     scheme: 'PMEGP Subsidy Loan',
+    govtDepartment: GOVT_DEPARTMENTS[0],
     loanAmount: 2500000,
-    assignedTo: 'Project Team',
+    stageNum: 1,
+    subStatus: STAGE_OPTIONS[0].subStatuses[0],
+    internalDesk: 'Sales',
+    assignedTo: 'CA Rajesh Verma',
     targetBank: 'State Bank of India (SBI)',
     deadline: '2026-12-31'
   });
+
+  const selectedStageObj = STAGE_OPTIONS.find(s => s.id === Number(formData.stageNum)) || STAGE_OPTIONS[0];
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -508,16 +666,16 @@ const CreateProjectView = ({ onCancel, onSave }) => {
         </button>
         <div>
           <h2 style={{ fontSize: '1.35rem', fontWeight: '800', color: '#002970', margin: 0 }}>
-            Create New Government Scheme Project
+            Create New Project (Multi-Project &amp; Scheme)
           </h2>
           <p style={{ margin: '2px 0 0', fontSize: '0.85rem', color: '#64748B' }}>
-            Initialize 23-stage project workflow for loan subsidy processing
+            Initialize 4-stage workflow (DUS Office ➔ Govt Dept ➔ Bank ➔ Subsidy Claim)
           </p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '18px', marginBottom: '20px' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Project / Enterprise Title *
@@ -527,7 +685,7 @@ const CreateProjectView = ({ onCancel, onSave }) => {
               required
               value={formData.name}
               onChange={e => setFormData({ ...formData, name: e.target.value })}
-              placeholder="e.g. Sharma Agro Processing Unit"
+              placeholder="e.g. Sharma Call Center / Agro Unit"
               style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}
             />
           </div>
@@ -548,28 +706,74 @@ const CreateProjectView = ({ onCancel, onSave }) => {
 
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
-              Government Scheme *
+              Project Category / Type *
             </label>
             <select 
-              value={formData.scheme}
-              onChange={e => setFormData({ ...formData, scheme: e.target.value })}
+              value={formData.projectType}
+              onChange={e => setFormData({ ...formData, projectType: e.target.value })}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
             >
-              <option value="PMEGP Subsidy Loan">PMEGP Subsidy Loan (Up to 35% Subsidy)</option>
-              <option value="MUDRA Tarun Scheme">MUDRA Tarun Scheme (₹10L to ₹20L)</option>
-              <option value="CGTMSE Collateral-Free">CGTMSE Collateral-Free Cover (Up to ₹5 Cr)</option>
-              <option value="Stand-Up India Scheme">Stand-Up India Scheme (SC/ST/Women)</option>
-              <option value="RIPS State Industrial Subsidy">State Industrial Investment Subsidy</option>
+              {PROJECT_TYPES.map(pt => (
+                <option key={pt} value={pt}>{pt}</option>
+              ))}
             </select>
           </div>
 
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
-              Requested Loan Amount (₹) *
+              Concerned Government Department
+            </label>
+            <select 
+              value={formData.govtDepartment}
+              onChange={e => setFormData({ ...formData, govtDepartment: e.target.value })}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
+            >
+              {GOVT_DEPARTMENTS.map(gd => (
+                <option key={gd} value={gd}>{gd}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
+              Initial Stage
+            </label>
+            <select 
+              value={formData.stageNum}
+              onChange={e => {
+                const stgNum = Number(e.target.value);
+                const stgObj = STAGE_OPTIONS.find(s => s.id === stgNum) || STAGE_OPTIONS[0];
+                setFormData({ ...formData, stageNum: stgNum, subStatus: stgObj.subStatuses[0] });
+              }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
+            >
+              {STAGE_OPTIONS.map(s => (
+                <option key={s.id} value={s.id}>{s.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
+              Sub-Status / Hold Reason
+            </label>
+            <select 
+              value={formData.subStatus}
+              onChange={e => setFormData({ ...formData, subStatus: e.target.value })}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
+            >
+              {selectedStageObj.subStatuses.map(sub => (
+                <option key={sub} value={sub}>{sub}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
+              Project Value / Loan Amount (₹)
             </label>
             <input 
               type="number" 
-              required
               value={formData.loanAmount}
               onChange={e => setFormData({ ...formData, loanAmount: Number(e.target.value) })}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}
@@ -578,37 +782,32 @@ const CreateProjectView = ({ onCancel, onSave }) => {
 
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
-              Target Financing Bank &amp; Branch
+              Internal Desk &amp; Authority Person
             </label>
-            <input 
-              type="text" 
-              value={formData.targetBank}
-              onChange={e => setFormData({ ...formData, targetBank: e.target.value })}
-              placeholder="e.g. State Bank of India, Jaipur"
-              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}
-            />
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
-              Assigned Consulting Team
-            </label>
-            <select 
-              value={formData.assignedTo}
-              onChange={e => setFormData({ ...formData, assignedTo: e.target.value })}
-              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
-            >
-              <option value="Project Team">Project Team</option>
-              <option value="Credit Team">Credit Team</option>
-              <option value="Documentation">Documentation Team</option>
-              <option value="CA Rajesh Verma">CA Rajesh Verma</option>
-            </select>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <select 
+                value={formData.internalDesk}
+                onChange={e => setFormData({ ...formData, internalDesk: e.target.value })}
+                style={{ width: '45%', padding: '10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.86rem', background: '#fff' }}
+              >
+                <option value="Sales">Sales</option>
+                <option value="Support">Support</option>
+                <option value="Operations">Operations</option>
+              </select>
+              <input 
+                type="text"
+                value={formData.assignedTo}
+                onChange={e => setFormData({ ...formData, assignedTo: e.target.value })}
+                placeholder="Authority Name"
+                style={{ width: '55%', padding: '10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.86rem' }}
+              />
+            </div>
           </div>
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', borderTop: '1px solid #E2E8F0', paddingTop: '16px' }}>
           <button type="button" onClick={onCancel} className="paytm-btn paytm-btn-outline">Cancel</button>
-          <button type="submit" className="paytm-btn paytm-btn-primary" style={{ padding: '10px 24px', fontWeight: '700' }}>Initialize Project Workflow</button>
+          <button type="submit" className="paytm-btn paytm-btn-primary" style={{ padding: '10px 24px', fontWeight: '700' }}>Create Project</button>
         </div>
       </form>
     </div>
@@ -622,12 +821,18 @@ const EditProjectView = ({ project, onCancel, onSave }) => {
   const [formData, setFormData] = useState({
     name: project.name || '',
     customer: project.customer || '',
+    projectType: project.projectType || PROJECT_TYPES[0],
     scheme: project.scheme || 'PMEGP Subsidy Loan',
+    govtDepartment: project.govtDepartment || GOVT_DEPARTMENTS[0],
     loanAmount: project.loanAmount || 2500000,
     sanctioned: project.sanctioned || 0,
-    status: project.status || 'In Progress',
-    assignedTo: project.assignedTo || 'Project Team'
+    stageNum: project.stageNum || 1,
+    subStatus: project.subStatus || STAGE_OPTIONS[0].subStatuses[0],
+    internalDesk: project.internalDesk || 'Operations',
+    assignedTo: project.assignedTo || 'CA Rajesh Verma'
   });
+
+  const selectedStageObj = STAGE_OPTIONS.find(s => s.id === Number(formData.stageNum)) || STAGE_OPTIONS[0];
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -643,19 +848,19 @@ const EditProjectView = ({ project, onCancel, onSave }) => {
         </button>
         <div>
           <h2 style={{ fontSize: '1.35rem', fontWeight: '800', color: '#002970', margin: 0 }}>
-            Edit Project: {project.code}
+            Edit Project: {project.name}
           </h2>
           <p style={{ margin: '2px 0 0', fontSize: '0.85rem', color: '#64748B' }}>
-            Modify loan amounts, status, scheme or assigned consultancy team
+            Update project stage, sub-status, department, or authority person
           </p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '18px', marginBottom: '20px' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
-              Project Name *
+              Project Title *
             </label>
             <input 
               type="text" 
@@ -668,70 +873,78 @@ const EditProjectView = ({ project, onCancel, onSave }) => {
 
           <div>
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
-              Associated Customer *
-            </label>
-            <input 
-              type="text" 
-              required
-              value={formData.customer}
-              onChange={e => setFormData({ ...formData, customer: e.target.value })}
-              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}
-            />
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
-              Government Scheme *
-            </label>
-            <input 
-              type="text" 
-              required
-              value={formData.scheme}
-              onChange={e => setFormData({ ...formData, scheme: e.target.value })}
-              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}
-            />
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
-              Requested Loan (₹) *
-            </label>
-            <input 
-              type="number" 
-              required
-              value={formData.loanAmount}
-              onChange={e => setFormData({ ...formData, loanAmount: Number(e.target.value) })}
-              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}
-            />
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
-              Sanctioned Loan (₹)
-            </label>
-            <input 
-              type="number" 
-              value={formData.sanctioned}
-              onChange={e => setFormData({ ...formData, sanctioned: Number(e.target.value) })}
-              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}
-            />
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
-              Status
+              Project Type
             </label>
             <select 
-              value={formData.status}
-              onChange={e => setFormData({ ...formData, status: e.target.value })}
+              value={formData.projectType}
+              onChange={e => setFormData({ ...formData, projectType: e.target.value })}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
             >
-              <option value="In Progress">In Progress</option>
-              <option value="Verification">Verification</option>
-              <option value="Sanctioned">Sanctioned</option>
-              <option value="Disbursed">Disbursed</option>
-              <option value="Pending">Pending</option>
+              {PROJECT_TYPES.map(pt => (
+                <option key={pt} value={pt}>{pt}</option>
+              ))}
             </select>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
+              Processing Stage
+            </label>
+            <select 
+              value={formData.stageNum}
+              onChange={e => {
+                const stgNum = Number(e.target.value);
+                const stgObj = STAGE_OPTIONS.find(s => s.id === stgNum) || STAGE_OPTIONS[0];
+                setFormData({ ...formData, stageNum: stgNum, subStatus: stgObj.subStatuses[0] });
+              }}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
+            >
+              {STAGE_OPTIONS.map(s => (
+                <option key={s.id} value={s.id}>{s.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
+              Sub-Status / Hold Reason
+            </label>
+            <select 
+              value={formData.subStatus}
+              onChange={e => setFormData({ ...formData, subStatus: e.target.value })}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
+            >
+              {selectedStageObj.subStatuses.map(sub => (
+                <option key={sub} value={sub}>{sub}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
+              Govt Department
+            </label>
+            <select 
+              value={formData.govtDepartment}
+              onChange={e => setFormData({ ...formData, govtDepartment: e.target.value })}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
+            >
+              {GOVT_DEPARTMENTS.map(gd => (
+                <option key={gd} value={gd}>{gd}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
+              Authority Person
+            </label>
+            <input 
+              type="text" 
+              value={formData.assignedTo}
+              onChange={e => setFormData({ ...formData, assignedTo: e.target.value })}
+              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}
+            />
           </div>
         </div>
 
