@@ -30,6 +30,7 @@ export const SchemesModule = () => {
       id: 1,
       name: 'Prime Minister Employment Generation Programme (PMEGP)',
       code: 'SCH-PMEGP-01',
+      group: 'Central Govt Capital Subsidies',
       type: 'Central Government',
       ministry: 'Ministry of MSME (KVIC)',
       maxLoan: '₹50,00,000 (Mfg) / ₹20,00,000 (Service)',
@@ -41,9 +42,25 @@ export const SchemesModule = () => {
       lastVerified: '2026-11-20'
     },
     {
+      id: 6,
+      name: 'PM Formalisation of Micro Food Processing Enterprises (PMFME)',
+      code: 'SCH-PMFME-06',
+      group: 'Food & Agro Processing Schemes',
+      type: 'Central Government',
+      ministry: 'Ministry of Food Processing Industries (MoFPI)',
+      maxLoan: 'Up to ₹1,00,00,000',
+      subsidy: '35% Credit-Linked Capital Subsidy (Max ₹10 Lakhs)',
+      ownContribution: '10%',
+      targetSector: 'Food Processing, Dairy, Spices, Cold Storage & Agro',
+      officialUrl: 'https://pmfme.mofpi.gov.in/',
+      status: 'Active & Verified',
+      lastVerified: '2026-11-22'
+    },
+    {
       id: 2,
       name: 'Pradhan Mantri MUDRA Yojana (PMMY) - Tarun',
       code: 'SCH-MUDRA-02',
+      group: 'MSME Credit & Collateral-Free Loans',
       type: 'Central Government',
       ministry: 'Ministry of Finance (SIDBI)',
       maxLoan: '₹10,00,000 to ₹20,00,000',
@@ -58,6 +75,7 @@ export const SchemesModule = () => {
       id: 3,
       name: 'Credit Guarantee Scheme for Micro & Small Enterprises (CGTMSE)',
       code: 'SCH-CGTMSE-03',
+      group: 'MSME Credit & Collateral-Free Loans',
       type: 'Central Government',
       ministry: 'Ministry of MSME & SIDBI',
       maxLoan: 'Up to ₹5,00,00,000',
@@ -72,6 +90,7 @@ export const SchemesModule = () => {
       id: 4,
       name: 'Stand-Up India Scheme',
       code: 'SCH-STANDUP-04',
+      group: 'Women & SC/ST Special Schemes',
       type: 'Central Government',
       ministry: 'Department of Financial Services (DFS)',
       maxLoan: '₹10,00,000 to ₹1,00,00,000',
@@ -86,6 +105,7 @@ export const SchemesModule = () => {
       id: 5,
       name: 'State Industrial Investment Promotion Scheme (RIPS)',
       code: 'SCH-STATE-RIPS',
+      group: 'State Industrial Subsidies',
       type: 'State Government',
       ministry: 'Department of Industries (State Govt)',
       maxLoan: 'Project Cost Linked',
@@ -464,9 +484,28 @@ export const SchemesModule = () => {
         </div>
       </div>
 
-      {/* Schemes Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(420px, 1fr))', gap: '20px' }}>
-        {filteredSchemes.map((s) => (
+      {/* Group-Wise Schemes Display */}
+      {Object.entries(
+        filteredSchemes.reduce((acc, scheme) => {
+          const grp = scheme.group || (scheme.type === 'State Government' ? 'State Industrial Subsidies' : 'Central Govt Capital Subsidies');
+          if (!acc[grp]) acc[grp] = [];
+          acc[grp].push(scheme);
+          return acc;
+        }, {})
+      ).map(([groupName, groupSchemes]) => (
+        <div key={groupName} style={{ marginBottom: '28px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', paddingBottom: '8px', borderBottom: '2px solid #E2E8F0' }}>
+            <h2 style={{ fontSize: '1.08rem', fontWeight: '800', color: '#002970', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Award size={18} color="#00BAF2" />
+              <span>{groupName}</span>
+            </h2>
+            <span style={{ fontSize: '0.76rem', fontWeight: '700', color: '#007AA6', background: '#E0F6FD', padding: '3px 10px', borderRadius: '12px' }}>
+              {groupSchemes.length} Schemes
+            </span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(420px, 1fr))', gap: '20px' }}>
+            {groupSchemes.map((s) => (
           <div key={s.id} className="paytm-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
@@ -531,8 +570,10 @@ export const SchemesModule = () => {
               </button>
             </div>
           </div>
-        ))}
-      </div>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 };

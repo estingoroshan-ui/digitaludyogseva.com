@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { useRouter } from '../../router/Router';
 import { ClientBillingManager } from './bookkeeping/ClientBillingManager';
 import { 
   X, Building2, ShieldCheck, User, Phone, Mail, MapPin, IndianRupee, 
@@ -12,6 +13,7 @@ import {
 
 export const Customer360Modal = () => {
   const { selectedCustomerFor360, setSelectedCustomerFor360, showToast, activeRole } = useApp();
+  const { navigate } = useRouter();
 
   // Active Tab: 
   // 'overview' | 'profile_rm' | 'statement_billing' | 'subscriptions' | 'documents_vault' | 'notes_voice' | 'projects_tasks' | 'reminders_support' | 'audit_security'
@@ -364,6 +366,7 @@ export const Customer360Modal = () => {
             { id: 'documents', label: 'Documents' },
             { id: 'eligibility', label: 'Eligibility' },
             { id: 'scorecard', label: 'Scorecard' },
+            { id: 'subscriptions', label: 'Subscriptions' },
             { id: 'invoices', label: 'Invoices' },
             { id: 'payments', label: 'Payments' },
             { id: 'ledger', label: 'Ledger' },
@@ -439,17 +442,21 @@ export const Customer360Modal = () => {
                   </div>
 
                   {/* Project 2: State Subsidy */}
-                  <div style={{ background: '#F8FAFC', borderRadius: '10px', padding: '16px', border: '1px solid #E2E8F0' }}>
+                  <div
+                    onClick={() => setActiveTab('eligibility')}
+                    style={{ background: '#F8FAFC', borderRadius: '10px', padding: '16px', border: '1px solid #E2E8F0', cursor: 'pointer', transition: 'border-color 0.15s' }}
+                    title="Click to open Eligibility Assessment"
+                  >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
                       <span style={{ fontSize: '0.94rem', fontWeight: '800', color: '#002970' }}>
                         State Subsidy Application
                       </span>
                       <span style={{ fontSize: '0.84rem', fontWeight: '800', color: '#00BAF2' }}>
-                        25%
+                        25% →
                       </span>
                     </div>
-                    <div style={{ fontSize: '0.78rem', color: '#64748B', marginBottom: '10px' }}>
-                      Eligibility Assessment
+                    <div style={{ fontSize: '0.78rem', color: '#007AA6', fontWeight: '700', marginBottom: '10px' }}>
+                      Eligibility Assessment (Click to Assess)
                     </div>
                     {/* Progress Bar */}
                     <div style={{ height: '7px', background: '#E2E8F0', borderRadius: '10px', overflow: 'hidden' }}>
@@ -943,13 +950,31 @@ export const Customer360Modal = () => {
           {/* ------------------------------------------------------ */}
           {activeTab === 'subscriptions' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '10px', padding: '16px' }}>
-                <strong style={{ color: '#9a3412', fontSize: '0.95rem' }}>
-                  Recurring Compliance Retainers (बार-बार किए जाने वाले कार्य)
-                </strong>
-                <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#7c2d12' }}>
-                  Automated monthly/annual billing schedules with integrated compliance reminders so client never misses a tax deadline.
-                </p>
+              <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '10px', padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                <div>
+                  <strong style={{ color: '#9a3412', fontSize: '0.95rem' }}>
+                    Subscription &amp; Compliance Retainer Plans (ऑफलाइन एवं ऑनलाइन सब्सक्रिप्शन प्लान)
+                  </strong>
+                  <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#7c2d12' }}>
+                    Manage offline cash/cheque/NEFT retainer plans &amp; online gateway subscriptions with automated renewal tracking.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => showToast('Offline Subscription Plan added for ' + custName + ' (Annual Retainer ₹12,000 • Mode: Offline Cash/NEFT)', 'success')}
+                  style={{
+                    padding: '8px 14px',
+                    background: '#002970',
+                    color: '#FFFFFF',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontSize: '0.8rem',
+                    fontWeight: '800',
+                    cursor: 'pointer'
+                  }}
+                >
+                  + Add Offline Subscription Plan
+                </button>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -1285,18 +1310,49 @@ export const Customer360Modal = () => {
           {(activeTab === 'eligibility' || activeTab === 'scorecard') && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div style={{ background: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '24px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
                   <div>
                     <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#002970', margin: 0 }}>
                       100-Point Government Scheme Eligibility Scorecard
                     </h3>
                     <p style={{ fontSize: '0.82rem', color: '#64748B', margin: '4px 0 0 0' }}>
-                      Automated appraisal for PMEGP, Mudra, CGTMSE and State Industrial Capital Subsidies
+                      Automated appraisal for PMEGP, PMFME (Food &amp; Agro), Mudra, CGTMSE and State Subsidies
                     </p>
                   </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <span style={{ fontSize: '1.8rem', fontWeight: '900', color: '#16A34A' }}>88 / 100</span>
-                    <span style={{ display: 'block', fontSize: '0.74rem', fontWeight: '700', color: '#16A34A' }}>High Approval Probability</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try {
+                          localStorage.setItem('dus_eligibility_preselect', JSON.stringify({
+                            id: cust.id,
+                            code: custCode,
+                            name: custName,
+                            mobile: cust.mobile || '',
+                            state: cust.state || 'Rajasthan',
+                            city: cust.city || 'Jaipur'
+                          }));
+                        } catch (e) {}
+                        setSelectedCustomerFor360(null);
+                        navigate('/admin/eligibility');
+                      }}
+                      style={{
+                        padding: '10px 18px',
+                        background: '#00BAF2',
+                        color: '#FFFFFF',
+                        border: 'none',
+                        borderRadius: '8px',
+                        fontWeight: '800',
+                        fontSize: '0.84rem',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Run Full Eligibility Assessment →
+                    </button>
+                    <div style={{ textAlign: 'right' }}>
+                      <span style={{ fontSize: '1.8rem', fontWeight: '900', color: '#16A34A' }}>88 / 100</span>
+                      <span style={{ display: 'block', fontSize: '0.74rem', fontWeight: '700', color: '#16A34A' }}>High Approval Probability</span>
+                    </div>
                   </div>
                 </div>
 

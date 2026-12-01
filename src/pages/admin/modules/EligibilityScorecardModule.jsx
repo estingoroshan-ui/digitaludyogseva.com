@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter, getApiUrl } from '../../../router/Router';
 import { useApp } from '../../../context/AppContext';
 import { 
@@ -37,17 +37,62 @@ export const EligibilityScorecardModule = () => {
   // COMPREHENSIVE 8-STAGE PARAMETERS STATE
   // -------------------------------------------------------------
   // Stage 1: Applicant Selection & Basic Info
+  const [customerList, setCustomerList] = useState([
+    { id: 1, customer_code: 'CUST-301', name: 'Sharma Agro Solutions Pvt. Ltd.', mobile: '9829011223', state: 'Rajasthan', district: 'Jaipur' },
+    { id: 2, customer_code: 'CUST-302', name: 'Amit Enterprises', mobile: '9829044556', state: 'Rajasthan', district: 'Jodhpur' },
+    { id: 3, customer_code: 'CUST-303', name: 'ABC Manufacturing Pvt Ltd', mobile: '9928112233', state: 'Gujarat', district: 'Ahmedabad' },
+    { id: 4, customer_code: 'CUST-304', name: 'Goyal Agro Tech', mobile: '9784556677', state: 'Madhya Pradesh', district: 'Indore' }
+  ]);
   const [customerName, setCustomerName] = useState('Sharma Agro Solutions Pvt. Ltd.');
   const [customerCode, setCustomerCode] = useState('CUST-301');
   const [applicantMobile, setApplicantMobile] = useState('9829011223');
   const [applicantState, setApplicantState] = useState('Rajasthan');
   const [applicantDistrict, setApplicantDistrict] = useState('Jaipur');
+  const [targetScheme, setTargetScheme] = useState('All Schemes (Multi-Scheme Assessment)');
 
-  // Stage 2: Social & Demographic Profile (Mandatory for PMEGP / Stand-Up India)
+  // Load real customers & preselected customer from Customer 360
+  useEffect(() => {
+    try {
+      const pre = localStorage.getItem('dus_eligibility_preselect');
+      if (pre) {
+        const parsed = JSON.parse(pre);
+        if (parsed.name) setCustomerName(parsed.name);
+        if (parsed.code) setCustomerCode(parsed.code);
+        if (parsed.mobile) setApplicantMobile(parsed.mobile);
+        if (parsed.state) setApplicantState(parsed.state);
+        if (parsed.city) setApplicantDistrict(parsed.city);
+        localStorage.removeItem('dus_eligibility_preselect');
+      }
+    } catch (e) {}
+
+    fetch(getApiUrl('api/v1/customers.php?action=list'))
+      .then(r => r.json())
+      .then(d => {
+        if (d.success && Array.isArray(d.customers) && d.customers.length > 0) {
+          setCustomerList(d.customers.slice(0, 50));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleCustomerSelect = (selectedName) => {
+    setCustomerName(selectedName);
+    const found = customerList.find(c => (c.company_name || c.name) === selectedName || c.name === selectedName);
+    if (found) {
+      setCustomerCode(found.customer_code || `CUST-${found.id}`);
+      if (found.mobile) setApplicantMobile(found.mobile);
+      if (found.state) setApplicantState(found.state);
+      if (found.district || found.city) setApplicantDistrict(found.district || found.city);
+    }
+  };
+
+  // Stage 2: Social, Demographic & Family Profile (Mandatory for PMEGP / Stand-Up India)
   const [applicantAge, setApplicantAge] = useState(34);
   const [applicantGender, setApplicantGender] = useState('Male'); // Male, Female, Transgender
   const [socialCategory, setSocialCategory] = useState('Special'); // General, Special (SC, ST, OBC, Minority, Women, Ex-Servicemen, Divyang, Hill Area)
-  const [educationLevel, setEducationLevel] = useState('Graduate / Degree Holder'); // Below 8th, 8th Pass, 10th Pass, 12th Pass, Graduate
+  const [educationLevel, setEducationLevel] = useState('Graduate / Degree Holder');
+  const [familyMembersCount, setFamilyMembersCount] = useState(4);
+  const [familyCibilStatus, setFamilyCibilStatus] = useState('All Co-Applicants 730+ (Clean)');
 
   // Stage 3: Enterprise & Industry Profile
   const [constitution, setConstitution] = useState('Private Limited'); // Proprietorship, Partnership, Private Limited, LLP, SHG
@@ -65,11 +110,12 @@ export const EligibilityScorecardModule = () => {
 
   // Stage 5: Credit & Banking Viability
   const [cibilScoreBand, setCibilScoreBand] = useState('750+ (Prime Grade)'); // 750+, 700-749, 650-699, <650
+  const [hasExistingLoan, setHasExistingLoan] = useState('No');
   const [existingLoanAmount, setExistingLoanAmount] = useState(0);
   const [preferredBank, setPreferredBank] = useState('Bank of Baroda');
   const [collateralOffered, setCollateralOffered] = useState('Collateral-Free via CGTMSE Guarantee');
 
-  // Stage 6: Document Readiness Checklist
+  // Stage 6: Document Readiness Checklist & Additional Custom Docs
   const [docReadiness, setDocReadiness] = useState({
     aadhaarPan: true,
     udyamRegistration: true,
@@ -79,6 +125,11 @@ export const EligibilityScorecardModule = () => {
     itrFinancials: true,
     landRecordsLease: true
   });
+  const [extraDocs, setExtraDocs] = useState([
+    { name: 'FSSAI Food License / Pollution NOC', checked: true },
+    { name: 'CA Net Worth Certificate', checked: true }
+  ]);
+  const [newExtraDoc, setNewExtraDoc] = useState('');
 
   // Calculations
   const totalProjectCost = Number(machineryCost || 0) + Number(buildingCost || 0) + Number(workingCapital || 0);
@@ -276,16 +327,42 @@ export const EligibilityScorecardModule = () => {
                   </label>
                   <select
                     value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
+                    onChange={(e) => handleCustomerSelect(e.target.value)}
                     style={{ width: '100%', padding: '10px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.88rem' }}
                   >
-                    <option value="Sharma Agro Solutions Pvt. Ltd.">Sharma Agro Solutions Pvt. Ltd. (CUST-301)</option>
-                    <option value="Amit Enterprises">Amit Enterprises (CUST-302)</option>
-                    <option value="ABC Manufacturing Pvt Ltd">ABC Manufacturing Pvt Ltd (CUST-303)</option>
-                    <option value="Goyal Agro Tech">Goyal Agro Tech (CUST-304)</option>
+                    {customerList.map(c => {
+                      const cName = c.company_name || c.name;
+                      const cCode = c.customer_code || `CUST-${c.id}`;
+                      return (
+                        <option key={c.id || cCode} value={cName}>
+                          {cName} ({cCode})
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
 
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                    Target Government Scheme / Program
+                  </label>
+                  <select
+                    value={targetScheme}
+                    onChange={(e) => setTargetScheme(e.target.value)}
+                    style={{ width: '100%', padding: '10px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.88rem' }}
+                  >
+                    <option value="All Schemes (Multi-Scheme Assessment)">All Schemes (Multi-Scheme Comparison)</option>
+                    <option value="PMEGP (15%-35% Margin Money)">PMEGP Business Loan (15%–35% Subsidy)</option>
+                    <option value="PMFME (Food & Agro Processing - 35%)">PMFME Food &amp; Agro Processing (35% up to ₹10L)</option>
+                    <option value="MUDRA (Shishu / Kishor / Tarun)">Pradhan Mantri MUDRA Yojana (up to ₹20L)</option>
+                    <option value="CGTMSE (Collateral-Free Term Loan)">CGTMSE Credit Guarantee (up to ₹5 Cr)</option>
+                    <option value="State Industrial Subsidy (RIPS)">State Capital &amp; Interest Subsidy (RIPS)</option>
+                    <option value="Stand-Up India (SC/ST/Women)">Stand-Up India Green-Field Loan</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '20px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
                     Registered Mobile Number
@@ -297,9 +374,6 @@ export const EligibilityScorecardModule = () => {
                     style={{ width: '100%', padding: '10px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.88rem' }}
                   />
                 </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
                     State / UT
@@ -401,6 +475,38 @@ export const EligibilityScorecardModule = () => {
                     <option value="12th Passed">12th Passed</option>
                     <option value="10th Passed">10th Passed</option>
                     <option value="8th Passed">8th Passed (Min requirement for PMEGP above ₹10L)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                    Family Members / Co-Applicants Count
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="15"
+                    value={familyMembersCount}
+                    onChange={(e) => setFamilyMembersCount(Number(e.target.value))}
+                    style={{ width: '100%', padding: '10px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.88rem' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                    Family / Partners CIBIL Status
+                  </label>
+                  <select
+                    value={familyCibilStatus}
+                    onChange={(e) => setFamilyCibilStatus(e.target.value)}
+                    style={{ width: '100%', padding: '10px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.88rem' }}
+                  >
+                    <option value="All Co-Applicants 730+ (Clean)">All Family / Co-Applicants 730+ (Clean)</option>
+                    <option value="Mixed (680-729) — Acceptable">Mixed (680–729) — Acceptable</option>
+                    <option value="1 Member Overdue / Settlement">1 Member Overdue / Needs Clarification</option>
+                    <option value="N/A (Sole Applicant)">N/A (Sole Proprietor Only)</option>
                   </select>
                 </div>
               </div>
@@ -511,7 +617,7 @@ export const EligibilityScorecardModule = () => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px', marginBottom: '16px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
-                    Plant &amp; Machinery (₹)
+                    Term Loan (TL) — Machinery (₹)
                   </label>
                   <input
                     type="number"
@@ -523,7 +629,7 @@ export const EligibilityScorecardModule = () => {
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
-                    Civil Works / Shed (₹)
+                    Term Loan (TL) — Shed / Civil (₹)
                   </label>
                   <input
                     type="number"
@@ -535,13 +641,48 @@ export const EligibilityScorecardModule = () => {
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
-                    Working Capital (₹)
+                    Working Capital (WC) / CC Limit (₹)
                   </label>
                   <input
                     type="number"
                     value={workingCapital}
                     onChange={(e) => setWorkingCapital(Number(e.target.value))}
                     style={{ width: '100%', padding: '10px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.88rem' }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ background: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: '700', color: '#002970' }}>
+                <span>Total Term Loan (TL): ₹{((machineryCost + buildingCost) / 100000).toFixed(2)} Lakhs</span>
+                <span>Working Capital (WC): ₹{(workingCapital / 100000).toFixed(2)} Lakhs</span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                    Existing Running Loan?
+                  </label>
+                  <select
+                    value={hasExistingLoan}
+                    onChange={(e) => setHasExistingLoan(e.target.value)}
+                    style={{ width: '100%', padding: '10px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.88rem' }}
+                  >
+                    <option value="No">No Existing Loan (Fresh Applicant)</option>
+                    <option value="Yes">Yes — Existing Business / Personal Loan Running</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                    Existing Loan Outstanding Amount (₹)
+                  </label>
+                  <input
+                    type="number"
+                    value={existingLoanAmount}
+                    onChange={(e) => setExistingLoanAmount(Number(e.target.value))}
+                    disabled={hasExistingLoan === 'No'}
+                    placeholder="0"
+                    style={{ width: '100%', padding: '10px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.88rem', background: hasExistingLoan === 'No' ? '#F8FAFC' : '#FFFFFF' }}
                   />
                 </div>
               </div>
@@ -604,7 +745,7 @@ export const EligibilityScorecardModule = () => {
                 Document Readiness &amp; KYC Verification Check
               </h3>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
                 {[
                   { key: 'aadhaarPan', label: 'Aadhaar & PAN Cards' },
                   { key: 'udyamRegistration', label: 'Udyam Registration Certificate' },
@@ -623,6 +764,42 @@ export const EligibilityScorecardModule = () => {
                     <span style={{ fontWeight: '600', color: '#1E293B' }}>{d.label}</span>
                   </label>
                 ))}
+                {extraDocs.map((ed, idx) => (
+                  <label key={`extra-${idx}`} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', background: '#F0F9FF', borderRadius: '8px', border: '1px solid #BAE6FD', cursor: 'pointer', fontSize: '0.86rem' }}>
+                    <input 
+                      type="checkbox"
+                      checked={ed.checked}
+                      onChange={(e) => {
+                        const updated = [...extraDocs];
+                        updated[idx].checked = e.target.checked;
+                        setExtraDocs(updated);
+                      }}
+                    />
+                    <span style={{ fontWeight: '600', color: '#002970' }}>{ed.name}</span>
+                  </label>
+                ))}
+              </div>
+
+              {/* Add Additional Document */}
+              <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
+                <input
+                  type="text"
+                  placeholder="Add additional required document (e.g. Mandi License, GST, Pollution NOC)..."
+                  value={newExtraDoc}
+                  onChange={(e) => setNewExtraDoc(e.target.value)}
+                  style={{ flex: 1, padding: '9px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!newExtraDoc.trim()) return;
+                    setExtraDocs([...extraDocs, { name: newExtraDoc.trim(), checked: true }]);
+                    setNewExtraDoc('');
+                  }}
+                  style={{ padding: '9px 14px', background: '#002970', color: '#FFFFFF', border: 'none', borderRadius: '8px', fontWeight: '700', fontSize: '0.82rem', cursor: 'pointer' }}
+                >
+                  + Add Document
+                </button>
               </div>
 
               <div style={{ display: 'flex', gap: '12px' }}>
@@ -720,7 +897,26 @@ export const EligibilityScorecardModule = () => {
               <button
                 type="button"
                 onClick={() => {
-                  showToast('Assessment attached to customer profile CUST-301', 'success');
+                  try {
+                    const key = `dus_customer_eligibility_${customerCode}`;
+                    localStorage.setItem(key, JSON.stringify({
+                      customerName,
+                      customerCode,
+                      targetScheme,
+                      totalProjectCost,
+                      termLoan: machineryCost + buildingCost,
+                      workingCapital,
+                      pmegpSubsidyPercent,
+                      pmegpSubsidyAmount,
+                      totalScorecardPoints,
+                      familyMembersCount,
+                      familyCibilStatus,
+                      hasExistingLoan,
+                      existingLoanAmount,
+                      updatedAt: new Date().toISOString()
+                    }));
+                  } catch (e) {}
+                  showToast(`Assessment (${totalScorecardPoints}/100) saved to ${customerName} (${customerCode})`, 'success');
                 }}
                 style={{
                   padding: '10px 16px',
