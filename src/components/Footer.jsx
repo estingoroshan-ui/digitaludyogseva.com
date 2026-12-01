@@ -178,7 +178,15 @@ export const Footer = () => {
         {/* Bottom Bar */}
         <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', fontSize: '0.78rem', color: '#94A3B8' }}>
           <div>
-            © {new Date().getFullYear()} Digital Udyog Seva. All Rights Reserved. • ISO 9001:2015 Certified
+            © {new Date().getFullYear()} Digital Udyog Seva. All Rights Reserved. • ISO 9001:2015 Certified • Managed By{' '}
+            <a
+              href="https://digitalvyaparseva.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: '#00BAF2', fontWeight: '700', textDecoration: 'underline' }}
+            >
+              Digital Vyapar Seva
+            </a>
           </div>
           <div style={{ display: 'flex', gap: '16px' }}>
             <a href="/about" onClick={(e) => { e.preventDefault(); navigate('/about'); }} style={{ color: '#CBD5E1', textDecoration: 'none' }}>About Us</a>
