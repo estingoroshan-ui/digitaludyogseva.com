@@ -197,8 +197,14 @@ export const ProjectsModule = () => {
   ]);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [stageFilter, setStageFilter] = useState('All');
+  const [statusFilter, setStageFilter] = useState('All');
   const [typeFilter, setTypeFilter] = useState('All');
+  const [stageRemark, setStageRemark] = useState('');
+  const [stageLogs, setStageLogs] = useState([
+    { time: 'Today, 11:30 AM', text: 'Bank Query Raised — Requested latest 6-month GST 3B summary', by: 'CA Rajesh Verma' },
+    { time: '25 Nov 2026', text: 'Forwarded from KVIC Department to SBI Commercial Branch', by: 'Operations Desk' }
+  ]);
+  const stageFilter = statusFilter;
 
   // -------------------------------------------------------------
   // VIEW: CREATE PROJECT (/admin/projects/create)
@@ -344,112 +350,188 @@ export const ProjectsModule = () => {
           </div>
         </div>
 
-        {/* 4-Stage Interactive Execution Controller */}
-        <div className="paytm-card">
-          <h3 style={{ fontSize: '1.1rem', fontWeight: '800', color: '#002970', marginBottom: '16px' }}>
-            4-Stage Project Tracking &amp; Status Update (DUS ➔ Govt Dept ➔ Bank ➔ Subsidy)
-          </h3>
+        {/* Clean Visual Stepper */}
+        <div className="paytm-card" style={{ padding: '22px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '10px' }}>
+            <div>
+              <h3 style={{ fontSize: '1.08rem', fontWeight: '800', color: '#002970', margin: 0 }}>
+                Project Progress Timeline
+              </h3>
+              <span style={{ fontSize: '0.8rem', color: '#64748B' }}>
+                Step 1: Office Prep ➔ Step 2: Govt Dept ➔ Step 3: Bank ➔ Step 4: Subsidy Claim
+              </span>
+            </div>
+            {project.stageNum < 4 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const nextStg = STAGE_OPTIONS.find(s => s.id === project.stageNum + 1);
+                  if (nextStg) handleUpdateStageAndSub(nextStg.id, nextStg.subStatuses[0], project.govtDepartment, project.internalDesk, project.assignedTo);
+                }}
+                className="paytm-btn paytm-btn-primary paytm-btn-sm"
+                style={{ fontWeight: '700' }}
+              >
+                Move to Step {project.stageNum + 1} →
+              </button>
+            )}
+          </div>
 
-          {/* 4 Stage Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px', marginBottom: '22px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', marginBottom: '22px' }}>
             {STAGE_OPTIONS.map((stg) => {
               const isCompleted = stg.id < project.stageNum;
               const isCurrent = stg.id === project.stageNum;
-
               return (
-                <div 
+                <div
                   key={stg.id}
-                  onClick={() => handleUpdateStageAndSub(stg.id, stg.subStatuses[0], project.govtDepartment, project.internalDesk, project.assignedTo)}
                   style={{
-                    padding: '16px',
-                    borderRadius: '12px',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
                     background: isCurrent ? '#E0F6FD' : isCompleted ? '#F0FDF4' : '#F8FAFC',
-                    border: '2px solid',
-                    borderColor: isCurrent ? '#00BAF2' : isCompleted ? '#86EFAC' : '#E2E8F0',
-                    cursor: 'pointer'
+                    border: '1px solid',
+                    borderColor: isCurrent ? '#00BAF2' : isCompleted ? '#86EFAC' : '#E2E8F0'
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: '800', color: isCurrent ? '#007AA6' : isCompleted ? '#16A34A' : '#64748B', textTransform: 'uppercase' }}>
-                      {isCompleted ? '✓ Completed' : isCurrent ? '● Active Stage' : `Stage ${stg.id}`}
-                    </span>
+                  <div style={{ fontSize: '0.72rem', fontWeight: '800', color: isCurrent ? '#007AA6' : isCompleted ? '#16A34A' : '#64748B' }}>
+                    {isCompleted ? '✓ Done' : isCurrent ? '● Current Step' : `Step ${stg.id}`}
                   </div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: '800', color: '#002970', marginBottom: '6px' }}>
-                    {stg.label}
+                  <div style={{ fontSize: '0.88rem', fontWeight: '800', color: '#002970', marginTop: '3px' }}>
+                    {stg.shortLabel}
                   </div>
-                  {isCurrent && (
-                    <div style={{ fontSize: '0.78rem', fontWeight: '700', color: '#002970', background: '#FFFFFF', padding: '5px 8px', borderRadius: '6px', border: '1px solid #BAE6FD' }}>
-                      Status: {project.subStatus}
-                    </div>
-                  )}
                 </div>
               );
             })}
           </div>
 
-          {/* Sub-Status, Department & Authority Control Panel */}
-          <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '18px' }}>
-            <div style={{ fontSize: '0.86rem', fontWeight: '800', color: '#002970', marginBottom: '12px' }}>
-              Update Stage Sub-Status / Hold Reason / Authority Handover:
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
-                  Current Sub-Status / Reason
-                </label>
-                <select
-                  value={project.subStatus}
-                  onChange={(e) => handleUpdateStageAndSub(project.stageNum, e.target.value, project.govtDepartment, project.internalDesk, project.assignedTo)}
-                  style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
-                >
-                  {currentStageObj.subStatuses.map(sub => (
-                    <option key={sub} value={sub}>{sub}</option>
-                  ))}
-                </select>
+          {/* Simple 2-Column Controls */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '18px' }}>
+            
+            {/* Left Box: File Location & Status */}
+            <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '18px' }}>
+              <div style={{ fontSize: '0.9rem', fontWeight: '800', color: '#002970', marginBottom: '12px' }}>
+                1. File Location &amp; Status (फाइल अभी कहाँ है?)
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
-                  Concerned Govt Department
-                </label>
-                <select
-                  value={project.govtDepartment}
-                  onChange={(e) => handleUpdateStageAndSub(project.stageNum, project.subStatus, e.target.value, project.internalDesk, project.assignedTo)}
-                  style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
-                >
-                  {GOVT_DEPARTMENTS.map(dept => (
-                    <option key={dept} value={dept}>{dept}</option>
-                  ))}
-                </select>
-              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                    Select Stage
+                  </label>
+                  <select
+                    value={project.stageNum}
+                    onChange={(e) => {
+                      const stg = STAGE_OPTIONS.find(s => s.id === Number(e.target.value)) || STAGE_OPTIONS[0];
+                      handleUpdateStageAndSub(stg.id, stg.subStatuses[0], project.govtDepartment, project.internalDesk, project.assignedTo);
+                    }}
+                    style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.85rem', background: '#FFFFFF' }}
+                  >
+                    {STAGE_OPTIONS.map(s => (
+                      <option key={s.id} value={s.id}>{s.label}</option>
+                    ))}
+                  </select>
+                </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
-                  Internal Desk (Sales / Support / Operations)
-                </label>
-                <select
-                  value={project.internalDesk}
-                  onChange={(e) => handleUpdateStageAndSub(project.stageNum, project.subStatus, project.govtDepartment, e.target.value, project.assignedTo)}
-                  style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
-                >
-                  <option value="Sales">Sales Desk (Onboarding)</option>
-                  <option value="Support">Support Desk (Customer Follow-up)</option>
-                  <option value="Operations">Operations Desk (File &amp; Dept Execution)</option>
-                </select>
-              </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                    Exact Reason / Sub-Status
+                  </label>
+                  <select
+                    value={project.subStatus}
+                    onChange={(e) => handleUpdateStageAndSub(project.stageNum, e.target.value, project.govtDepartment, project.internalDesk, project.assignedTo)}
+                    style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.85rem', background: '#FFFFFF' }}
+                  >
+                    {currentStageObj.subStatuses.map(sub => (
+                      <option key={sub} value={sub}>{sub}</option>
+                    ))}
+                  </select>
+                </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
-                  Authority Person
-                </label>
-                <input
-                  type="text"
-                  value={project.assignedTo}
-                  onChange={(e) => handleUpdateStageAndSub(project.stageNum, project.subStatus, project.govtDepartment, project.internalDesk, e.target.value)}
-                  style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#FFFFFF' }}
-                />
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                    Concerned Govt Department
+                  </label>
+                  <select
+                    value={project.govtDepartment}
+                    onChange={(e) => handleUpdateStageAndSub(project.stageNum, project.subStatus, e.target.value, project.internalDesk, project.assignedTo)}
+                    style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.85rem', background: '#FFFFFF' }}
+                  >
+                    {GOVT_DEPARTMENTS.map(dept => (
+                      <option key={dept} value={dept}>{dept}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
+
+            {/* Right Box: Responsible Team & Person */}
+            <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '18px' }}>
+              <div style={{ fontSize: '0.9rem', fontWeight: '800', color: '#002970', marginBottom: '12px' }}>
+                2. Assigned Team &amp; Officer (जिम्मेदार अधिकारी)
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                    Internal Desk
+                  </label>
+                  <select
+                    value={project.internalDesk}
+                    onChange={(e) => handleUpdateStageAndSub(project.stageNum, project.subStatus, project.govtDepartment, e.target.value, project.assignedTo)}
+                    style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.85rem', background: '#FFFFFF' }}
+                  >
+                    <option value="Sales">Sales Desk (Onboarding)</option>
+                    <option value="Operations">Operations Desk (File &amp; Dept Work)</option>
+                    <option value="Support">Support Desk (Customer Follow-up)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>
+                    Assigned Officer Name
+                  </label>
+                  <input
+                    type="text"
+                    value={project.assignedTo}
+                    onChange={(e) => handleUpdateStageAndSub(project.stageNum, project.subStatus, project.govtDepartment, project.internalDesk, e.target.value)}
+                    style={{ width: '100%', padding: '9px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.85rem', background: '#FFFFFF' }}
+                  />
+                </div>
+
+                <div style={{ padding: '10px 12px', background: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '0.78rem', color: '#64748B' }}>
+                  Target Bank: <strong style={{ color: '#002970' }}>{project.targetBank || 'State Bank of India (SBI)'}</strong>
+                </div>
+
+                {/* Quick Update Remark */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!stageRemark.trim()) return;
+                    setStageLogs([{ time: 'Just now', text: stageRemark.trim(), by: project.assignedTo }, ...stageLogs]);
+                    setStageRemark('');
+                    showToast('Update remark logged!', 'success');
+                  }}
+                  style={{ display: 'flex', gap: '8px', marginTop: '4px' }}
+                >
+                  <input
+                    type="text"
+                    placeholder="Add quick update note..."
+                    value={stageRemark}
+                    onChange={(e) => setStageRemark(e.target.value)}
+                    style={{ flex: 1, padding: '8px 10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.82rem' }}
+                  />
+                  <button type="submit" className="paytm-btn paytm-btn-primary paytm-btn-sm" style={{ whiteSpace: 'nowrap' }}>
+                    + Log
+                  </button>
+                </form>
+
+                {stageLogs.slice(0, 2).map((lg, idx) => (
+                  <div key={idx} style={{ padding: '8px 10px', background: '#FFFFFF', borderRadius: '6px', border: '1px solid #E2E8F0', fontSize: '0.76rem' }}>
+                    <div style={{ fontWeight: '600', color: '#002970' }}>{lg.text}</div>
+                    <div style={{ color: '#64748B', fontSize: '0.7rem' }}>{lg.by} • {lg.time}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
           </div>
         </div>
       </div>
