@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useRouter } from '../../../router/Router';
+import React, { useState, useEffect } from 'react';
+import { useRouter, getApiUrl } from '../../../router/Router';
 import { useApp } from '../../../context/AppContext';
 import { RolesPermissionsManager } from '../components/RolesPermissionsManager';
 import { 
@@ -12,7 +12,8 @@ import {
   Database, 
   CheckCircle2, 
   Save, 
-  ArrowLeft 
+  ArrowLeft,
+  CreditCard
 } from 'lucide-react';
 
 export const SettingsModule = () => {
@@ -51,6 +52,59 @@ export const SettingsModule = () => {
     auditLogging: true,
     lastBackup: 'Today, Automatic Daily Snapshot'
   });
+
+  const [phonepeConfig, setPhonepeConfig] = useState({
+    mode: 'production',
+    client_id: '',
+    client_secret: '',
+    client_version: '1',
+    merchant_id: '',
+    configured: false,
+    secretMasked: ''
+  });
+  const [savingPhonepe, setSavingPhonepe] = useState(false);
+
+  useEffect(() => {
+    fetch(getApiUrl('api/v1/phonepe.php?action=get_config'))
+      .then(r => r.json())
+      .then(d => {
+        if (d.success) {
+          setPhonepeConfig(prev => ({
+            ...prev,
+            mode: d.mode || 'production',
+            client_id: d.client_id || '',
+            client_version: d.client_version || '1',
+            merchant_id: d.merchant_id || '',
+            configured: Boolean(d.configured),
+            secretMasked: d.client_secret_masked || ''
+          }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSavePhonepe = async (e) => {
+    e.preventDefault();
+    setSavingPhonepe(true);
+    try {
+      const res = await fetch(getApiUrl('api/v1/phonepe.php?action=save_config'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(phonepeConfig)
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setPhonepeConfig(prev => ({ ...prev, configured: Boolean(data.configured), client_secret: '' }));
+        showToast('PhonePe v2 Gateway Credentials saved on server!', 'success');
+      } else {
+        throw new Error(data.message || 'Save failed');
+      }
+    } catch (err) {
+      showToast(err.message || 'Error saving PhonePe config', 'error');
+    } finally {
+      setSavingPhonepe(false);
+    }
+  };
 
   const handleSave = (e) => {
     e.preventDefault();
@@ -111,6 +165,7 @@ export const SettingsModule = () => {
           {[
             { id: 'company', label: 'Company Profile', icon: Building2 },
             { id: 'roles', label: 'Roles & Permissions', icon: ShieldCheck },
+            { id: 'phonepe', label: 'PhonePe Gateway', icon: CreditCard },
             { id: 'branches', label: 'Office Branches', icon: Users },
             { id: 'backup', label: 'Backup & Security', icon: Database }
           ].map(tab => {
@@ -144,6 +199,58 @@ export const SettingsModule = () => {
         {/* Content Panel */}
         <div className="paytm-card">
           {activeTab === 'roles' && <RolesPermissionsManager />}
+
+          {activeTab === 'phonepe' && (
+            <form onSubmit={handleSavePhonepe}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#002970', margin: 0 }}>
+                    PhonePe Payment Gateway v2 (OAuth2 Checkout)
+                  </h3>
+                  <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#64748B' }}>
+                    Paste your Client ID, Client Secret &amp; Client Version from PhonePe Merchant Dashboard ➔ Developer Settings.
+                  </p>
+                </div>
+                <span style={{ fontSize: '0.75rem', fontWeight: '800', padding: '4px 10px', borderRadius: '12px', background: phonepeConfig.configured ? '#DCFCE7' : '#FEF3C7', color: phonepeConfig.configured ? '#16A34A' : '#B45309' }}>
+                  {phonepeConfig.configured ? '✓ Gateway Configured' : 'Pending API Keys'}
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>Environment Mode</label>
+                  <select value={phonepeConfig.mode} onChange={e => setPhonepeConfig({ ...phonepeConfig, mode: e.target.value })} style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#fff' }}>
+                    <option value="production">Production (Live Payments)</option>
+                    <option value="sandbox">Sandbox / UAT Testing</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>Client Version</label>
+                  <input type="text" value={phonepeConfig.client_version} onChange={e => setPhonepeConfig({ ...phonepeConfig, client_version: e.target.value })} placeholder="1" style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>Client ID *</label>
+                  <input type="text" required value={phonepeConfig.client_id} onChange={e => setPhonepeConfig({ ...phonepeConfig, client_id: e.target.value })} placeholder="e.g. SU250..." style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
+                    Client Secret * {phonepeConfig.secretMasked && <span style={{ color: '#16A34A', fontSize: '0.75rem' }}>(Saved: {phonepeConfig.secretMasked})</span>}
+                  </label>
+                  <input type="password" value={phonepeConfig.client_secret} onChange={e => setPhonepeConfig({ ...phonepeConfig, client_secret: e.target.value })} placeholder="Enter Client Secret" style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1' }} />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button type="submit" disabled={savingPhonepe} className="paytm-btn paytm-btn-primary" style={{ fontWeight: '700', padding: '10px 22px' }}>
+                  <Save size={16} />
+                  <span>{savingPhonepe ? 'Saving...' : 'Save PhonePe v2 Credentials'}</span>
+                </button>
+              </div>
+            </form>
+          )}
 
           {activeTab === 'branches' && (
             <div>
