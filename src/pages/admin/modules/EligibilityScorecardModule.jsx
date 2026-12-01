@@ -131,8 +131,63 @@ export const EligibilityScorecardModule = () => {
   ]);
   const [newExtraDoc, setNewExtraDoc] = useState('');
 
+  // Auto-Priced Eligibility Fee + Document Preparation Add-ons + Invoice/PhonePe Link
+  const [docAddons, setDocAddons] = useState([
+    { id: 'dpr', name: 'Detailed Project Report (DPR)', rate: 5000, selected: false },
+    { id: 'cma', name: '5-Year CMA Financial Data', rate: 3500, selected: false },
+    { id: 'udyam', name: 'Udyam MSME Registration', rate: 999, selected: false },
+    { id: 'gst', name: 'GST Registration & Filing', rate: 1499, selected: false },
+    { id: 'networth', name: 'CA Net Worth Certificate', rate: 2500, selected: false },
+    { id: 'fssai', name: 'FSSAI Food License', rate: 2999, selected: false }
+  ]);
+  const [generatedInvoice, setGeneratedInvoice] = useState(null);
+  const [generatingLink, setGeneratingLink] = useState(false);
+
   // Calculations
   const totalProjectCost = Number(machineryCost || 0) + Number(buildingCost || 0) + Number(workingCapital || 0);
+  const eligibilityFee = totalProjectCost < 1000000 ? 2100 : 5100;
+  const docsFeeTotal = docAddons.filter(d => d.selected).reduce((sum, d) => sum + d.rate, 0);
+  const totalInvoiceAmount = eligibilityFee + docsFeeTotal;
+
+  const handleGenerateInvoiceAndLink = async () => {
+    setGeneratingLink(true);
+    const invId = `INV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 8999)}`;
+    const selectedDocs = docAddons.filter(d => d.selected);
+    const fallbackUrl = `${window.location.origin}/user/dashboard?pay_invoice=${invId}&amount=${totalInvoiceAmount}`;
+
+    let phonepeLink = fallbackUrl;
+    let isLivePhonepe = false;
+
+    try {
+      const res = await fetch(getApiUrl('api/v1/phonepe.php?action=create_payment'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: totalInvoiceAmount,
+          description: `${invId} - Eligibility (${customerCode}) + ${selectedDocs.length} Docs`,
+          redirect_url: `${window.location.origin}/user/dashboard?paid_invoice=${invId}`
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.redirect_url) {
+        phonepeLink = data.redirect_url;
+        isLivePhonepe = true;
+      }
+    } catch (e) {}
+
+    setGeneratedInvoice({
+      id: invId,
+      customerName,
+      customerCode,
+      eligibilityFee,
+      selectedDocs,
+      totalAmount: totalInvoiceAmount,
+      paymentUrl: phonepeLink,
+      isLivePhonepe
+    });
+    setGeneratingLink(false);
+    showToast(`Invoice ${invId} (₹${totalInvoiceAmount.toLocaleString('en-IN')}) & Payment Link generated!`, 'success');
+  };
 
   // PMEGP Subsidy Logic
   // General Category: 15% Urban, 25% Rural. Special Category (Women/SC/ST/OBC/Minority/Divyang/NER): 25% Urban, 35% Rural.
@@ -932,6 +987,133 @@ export const EligibilityScorecardModule = () => {
                 Save to Customer
               </button>
             </div>
+          </div>
+
+          {/* Auto-Calculated Eligibility Fee, Document Rates & PhonePe Payment Link */}
+          <div style={{ background: '#FFFFFF', borderRadius: '14px', border: '2px solid #BAE6FD', padding: '20px', boxShadow: '0 4px 16px rgba(0, 186, 242, 0.08)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <div>
+                <span style={{ fontSize: '0.72rem', fontWeight: '800', color: '#007AA6', textTransform: 'uppercase' }}>
+                  Automated Billing &amp; PhonePe Payment Link
+                </span>
+                <h4 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', margin: '2px 0 0' }}>
+                  Eligibility Fee &amp; Document Preparation Invoice
+                </h4>
+              </div>
+              <span style={{ fontSize: '1.35rem', fontWeight: '900', color: '#16A34A' }}>
+                ₹{totalInvoiceAmount.toLocaleString('en-IN')}
+              </span>
+            </div>
+
+            {/* Eligibility Fee Rule Display */}
+            <div style={{ background: '#F0F9FF', borderRadius: '8px', padding: '10px 12px', marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem' }}>
+              <div>
+                <strong style={{ color: '#002970' }}>Eligibility Check Fee</strong>
+                <div style={{ fontSize: '0.72rem', color: '#64748B' }}>
+                  {totalProjectCost < 1000000 ? 'Project < ₹10 Lakhs Slab (₹2,100)' : 'Project ≥ ₹10 Lakhs Slab (₹5,100)'}
+                </div>
+              </div>
+              <strong style={{ color: '#002970', fontSize: '0.95rem' }}>₹{eligibilityFee.toLocaleString('en-IN')}</strong>
+            </div>
+
+            {/* Document Add-on Rates */}
+            <div style={{ fontSize: '0.76rem', fontWeight: '800', color: '#475569', marginBottom: '6px' }}>
+              Optional Document Preparation Add-ons (Auto-added to Invoice):
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginBottom: '14px' }}>
+              {docAddons.map((d, idx) => (
+                <label
+                  key={d.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '6px 8px',
+                    borderRadius: '6px',
+                    background: d.selected ? '#E0F6FD' : '#F8FAFC',
+                    border: '1px solid',
+                    borderColor: d.selected ? '#00BAF2' : '#E2E8F0',
+                    cursor: 'pointer',
+                    fontSize: '0.76rem'
+                  }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: d.selected ? '700' : '500', color: '#002970' }}>
+                    <input
+                      type="checkbox"
+                      checked={d.selected}
+                      onChange={(e) => {
+                        const next = [...docAddons];
+                        next[idx].selected = e.target.checked;
+                        setDocAddons(next);
+                      }}
+                    />
+                    {d.name}
+                  </span>
+                  <strong style={{ color: '#007AA6' }}>₹{d.rate}</strong>
+                </label>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              disabled={generatingLink}
+              onClick={handleGenerateInvoiceAndLink}
+              style={{
+                width: '100%',
+                padding: '11px',
+                background: '#002970',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: '8px',
+                fontWeight: '800',
+                fontSize: '0.86rem',
+                cursor: generatingLink ? 'not-allowed' : 'pointer'
+              }}
+            >
+              {generatingLink ? 'Generating Invoice & PhonePe Link...' : `Generate Invoice & PhonePe Payment Link (₹${totalInvoiceAmount.toLocaleString('en-IN')})`}
+            </button>
+
+            {generatedInvoice && (
+              <div style={{ marginTop: '12px', padding: '12px', background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <strong style={{ color: '#166534', fontSize: '0.84rem' }}>Invoice: {generatedInvoice.id}</strong>
+                  <span style={{ fontSize: '0.72rem', fontWeight: '700', color: '#16A34A' }}>
+                    {generatedInvoice.isLivePhonepe ? '✓ Live PhonePe Link Ready' : '✓ Payment Link Ready'}
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.74rem', color: '#334155', wordBreak: 'break-all', background: '#FFFFFF', padding: '6px 8px', borderRadius: '6px', border: '1px solid #CBD5E1', marginBottom: '8px' }}>
+                  {generatedInvoice.paymentUrl}
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText?.(generatedInvoice.paymentUrl);
+                      showToast('Payment Link copied!', 'success');
+                    }}
+                    style={{ flex: 1, padding: '7px', borderRadius: '6px', border: '1px solid #16A34A', background: '#FFFFFF', color: '#166534', fontWeight: '700', fontSize: '0.76rem', cursor: 'pointer' }}
+                  >
+                    Copy Link
+                  </button>
+                  <a
+                    href={`https://wa.me/91${applicantMobile.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Namaste ${customerName}, your Digital Udyog Seva Invoice ${generatedInvoice.id} for ₹${generatedInvoice.totalAmount.toLocaleString('en-IN')} is ready. Pay securely via PhonePe: ${generatedInvoice.paymentUrl}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ flex: 1, padding: '7px', borderRadius: '6px', background: '#25D366', color: '#FFFFFF', fontWeight: '700', fontSize: '0.76rem', textAlign: 'center', textDecoration: 'none' }}
+                  >
+                    Send on WhatsApp
+                  </a>
+                  <a
+                    href={generatedInvoice.paymentUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ flex: 1, padding: '7px', borderRadius: '6px', background: '#5F259F', color: '#FFFFFF', fontWeight: '700', fontSize: '0.76rem', textAlign: 'center', textDecoration: 'none' }}
+                  >
+                    Pay via PhonePe
+                  </a>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Alternative Scheme Cards */}
