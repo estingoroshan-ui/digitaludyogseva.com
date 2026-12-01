@@ -386,14 +386,45 @@ export const CustomersModule = () => {
 const Customer360View = ({ customer, navigate, showToast }) => {
   const [activeTab, setActiveTab] = useState('Overview');
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
-
-  // Tab definitions matching Image 1
-  const tabsRow1 = ['Overview', 'Business Details', 'Projects', 'Documents', 'Eligibility', 'Scorecard'];
-  const tabsRow2 = ['Invoices', 'Payments', 'Ledger', 'Follow-ups', 'Notes', 'Activity History'];
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
 
   const displayCode = formatCustomerCode(customer);
   const displayLocation = formatLocation(customer.city, customer.state);
   const initials = getInitials(customer.company_name || customer.name);
+
+  // Interactive per-customer state
+  const [paymentsList, setPaymentsList] = useState([
+    { id: 'PAY-901', date: '2026-11-20', mode: 'UPI / PhonePe', ref: 'UTR498120311', amount: 15000, status: 'Cleared', remarks: 'DPR & Project Filing Advance' },
+    { id: 'PAY-842', date: '2026-11-12', mode: 'NEFT / Bank Transfer', ref: 'NEFT88210412', amount: 20000, status: 'Cleared', remarks: 'Consultancy Onboarding Fee' }
+  ]);
+  const [newPayment, setNewPayment] = useState({ amount: '', mode: 'UPI / PhonePe', ref: '', remarks: '' });
+
+  const [followupsList, setFollowupsList] = useState([
+    { id: 1, date: '2026-12-03', time: '11:00 AM', type: 'Phone Call', status: 'Scheduled', note: 'Verify SBI Bank Branch inspection date & CMA data' },
+    { id: 2, date: '2026-11-25', time: '04:30 PM', type: 'WhatsApp / Doc Check', status: 'Completed', note: 'Collected 12-month bank statement PDF' }
+  ]);
+  const [newFollowup, setNewFollowup] = useState({ date: '2026-12-05', time: '11:30 AM', type: 'Phone Call', note: '' });
+
+  const [notesList, setNotesList] = useState([
+    { id: 1, author: 'CA Rajesh Verma', date: '2026-11-22', text: 'Client eligible for 35% PMEGP subsidy under Rural Special Category. Plant & machinery quotation verified.' }
+  ]);
+  const [newNote, setNewNote] = useState('');
+
+  const [subscriptionsList, setSubscriptionsList] = useState([
+    { id: 'SUB-101', plan: 'Annual MSME Compliance & GST Retainer', mode: 'Offline (NEFT/Cash)', fee: 12000, cycle: 'Yearly', status: 'Active', validTill: '2027-11-15' }
+  ]);
+  const [newSubPlan, setNewSubPlan] = useState({ plan: '', fee: 12000, mode: 'Offline (Cash / NEFT)', cycle: 'Yearly' });
+
+  const [savedEligibility] = useState(() => {
+    try {
+      const s = localStorage.getItem(`dus_customer_eligibility_${displayCode}`);
+      return s ? JSON.parse(s) : null;
+    } catch (e) { return null; }
+  });
+
+  // Tab definitions matching Image 1 + Subscriptions
+  const tabsRow1 = ['Overview', 'Business Details', 'Projects', 'Documents', 'Eligibility', 'Scorecard'];
+  const tabsRow2 = ['Invoices', 'Payments', 'Ledger', 'Subscriptions', 'Follow-ups', 'Notes', 'Activity History'];
 
   return (
     <div>
@@ -473,7 +504,7 @@ const Customer360View = ({ customer, navigate, showToast }) => {
             <div style={{ display: 'flex', gap: '10px' }}>
               <button 
                 type="button"
-                onClick={() => showToast('Opening Payment Entry Desk...', 'info')}
+                onClick={() => setPaymentModalOpen(true)}
                 className="paytm-btn paytm-btn-outline paytm-btn-sm"
                 style={{ padding: '6px 14px', fontSize: '0.82rem', fontWeight: '600' }}
               >
@@ -858,15 +889,392 @@ const Customer360View = ({ customer, navigate, showToast }) => {
         </div>
       )}
 
-      {/* Other tabs fallback */}
-      {['Projects', 'Eligibility', 'Payments', 'Ledger', 'Follow-ups', 'Notes', 'Activity History'].includes(activeTab) && (
+      {/* Tab: Projects */}
+      {activeTab === 'Projects' && (
+        <div className="paytm-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+            <div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', margin: 0 }}>
+                Active Projects &amp; Scheme Files ({customer.company_name || customer.name})
+              </h3>
+              <span style={{ fontSize: '0.8rem', color: '#64748B' }}>Track 4-stage execution: DUS Office ➔ Govt Dept ➔ Bank ➔ Subsidy Claim</span>
+            </div>
+            <button type="button" onClick={() => navigate('/admin/projects/create')} className="paytm-btn paytm-btn-primary paytm-btn-sm">
+              + New Project
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {[
+              { id: 1, code: 'PRJ-1024', title: 'PMEGP Business Loan & 35% Subsidy', stage: '3. Bank Underwriting & Sanction', sub: 'Bank Query Raised', pct: 65 },
+              { id: 2, code: 'PRJ-1026', title: 'State Industrial Subsidy (RIPS)', stage: '2. Government Department (DIC)', sub: 'Eligibility & Scrutiny', pct: 35 }
+            ].map(pr => (
+              <div key={pr.id} style={{ padding: '14px 16px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                <div style={{ flex: 1, minWidth: '220px' }}>
+                  <div style={{ fontWeight: '800', color: '#002970', fontSize: '0.94rem' }}>{pr.title} ({pr.code})</div>
+                  <div style={{ fontSize: '0.78rem', color: '#007AA6', fontWeight: '700', marginTop: '2px' }}>{pr.stage} • {pr.sub}</div>
+                  <div style={{ height: '6px', background: '#E2E8F0', borderRadius: '4px', marginTop: '8px', maxWidth: '300px', overflow: 'hidden' }}>
+                    <div style={{ width: `${pr.pct}%`, height: '100%', background: '#00BAF2' }} />
+                  </div>
+                </div>
+                <button type="button" onClick={() => navigate(`/admin/projects/${pr.id}`)} className="paytm-btn paytm-btn-outline paytm-btn-sm">
+                  Open Workspace →
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Eligibility */}
+      {activeTab === 'Eligibility' && (
+        <div className="paytm-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '18px' }}>
+            <div>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: '800', color: '#002970', margin: 0 }}>
+                Multi-Scheme Eligibility Assessment ({displayCode})
+              </h3>
+              <span style={{ fontSize: '0.82rem', color: '#64748B' }}>
+                PMEGP, PMFME (Food &amp; Agro), MUDRA, CGTMSE &amp; State Industrial Subsidies
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  localStorage.setItem('dus_eligibility_preselect', JSON.stringify({
+                    id: customer.id,
+                    code: displayCode,
+                    name: customer.company_name || customer.name,
+                    mobile: customer.mobile || '',
+                    state: customer.state || 'Rajasthan',
+                    city: customer.city || 'Jaipur'
+                  }));
+                } catch (e) {}
+                navigate('/admin/eligibility');
+              }}
+              className="paytm-btn paytm-btn-primary paytm-btn-sm"
+              style={{ fontWeight: '700' }}
+            >
+              Run Full Eligibility Assessment →
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '14px' }}>
+            <div style={{ background: '#F0F9FF', padding: '14px', borderRadius: '10px', border: '1px solid #BAE6FD' }}>
+              <div style={{ fontSize: '0.75rem', color: '#007AA6', fontWeight: '700' }}>Target Scheme</div>
+              <div style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginTop: '4px' }}>
+                {savedEligibility?.targetScheme || 'PMEGP & PMFME Agro (35% Grant)'}
+              </div>
+            </div>
+            <div style={{ background: '#F8FAFC', padding: '14px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+              <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: '700' }}>Term Loan (TL) + Working Capital (WC)</div>
+              <div style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginTop: '4px' }}>
+                TL: ₹{((savedEligibility?.termLoan || 2200000) / 100000).toFixed(2)}L • WC: ₹{((savedEligibility?.workingCapital || 300000) / 100000).toFixed(2)}L
+              </div>
+            </div>
+            <div style={{ background: '#F0FDF4', padding: '14px', borderRadius: '10px', border: '1px solid #86EFAC' }}>
+              <div style={{ fontSize: '0.75rem', color: '#16A34A', fontWeight: '700' }}>Viability Score &amp; Family CIBIL</div>
+              <div style={{ fontSize: '1.05rem', fontWeight: '800', color: '#16A34A', marginTop: '4px' }}>
+                {savedEligibility?.totalScorecardPoints || 88} / 100 • {savedEligibility?.familyCibilStatus || '730+ Clean'}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Payments */}
+      {activeTab === 'Payments' && (
+        <div className="paytm-card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', margin: 0 }}>
+              Payment Receipts &amp; Collections ({paymentsList.length})
+            </h3>
+            <button type="button" onClick={() => setPaymentModalOpen(true)} className="paytm-btn paytm-btn-primary paytm-btn-sm">
+              + Record Payment
+            </button>
+          </div>
+          <div className="paytm-table-responsive">
+            <table className="paytm-table">
+              <thead>
+                <tr>
+                  <th>Receipt ID</th>
+                  <th>Date</th>
+                  <th>Payment Mode</th>
+                  <th>Ref / UTR</th>
+                  <th>Remarks</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paymentsList.map(p => (
+                  <tr key={p.id}>
+                    <td style={{ fontWeight: '700', color: '#002970' }}>{p.id}</td>
+                    <td>{p.date}</td>
+                    <td>{p.mode}</td>
+                    <td style={{ fontFamily: 'monospace' }}>{p.ref}</td>
+                    <td>{p.remarks}</td>
+                    <td style={{ fontWeight: '800', color: '#16A34A' }}>₹{Number(p.amount).toLocaleString('en-IN')}</td>
+                    <td><span className="paytm-badge paytm-badge-success">{p.status}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Ledger */}
+      {activeTab === 'Ledger' && (
+        <div className="paytm-card">
+          <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginBottom: '14px' }}>
+            Customer Financial Ledger (Debit / Credit Statement)
+          </h3>
+          <div className="paytm-table-responsive">
+            <table className="paytm-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Particulars</th>
+                  <th>Debit (Billed)</th>
+                  <th>Credit (Received)</th>
+                  <th>Balance</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>2026-11-12</td>
+                  <td>Invoice INV-2026-089 (Onboarding &amp; DPR)</td>
+                  <td style={{ color: '#DC2626', fontWeight: '700' }}>₹25,000</td>
+                  <td>—</td>
+                  <td style={{ fontWeight: '700' }}>₹25,000 Dr</td>
+                </tr>
+                <tr>
+                  <td>2026-11-12</td>
+                  <td>Receipt PAY-842 (NEFT Transfer)</td>
+                  <td>—</td>
+                  <td style={{ color: '#16A34A', fontWeight: '700' }}>₹20,000</td>
+                  <td style={{ fontWeight: '700' }}>₹5,000 Dr</td>
+                </tr>
+                <tr>
+                  <td>2026-11-20</td>
+                  <td>Invoice INV-2026-112 (Bank Liaison &amp; CMA)</td>
+                  <td style={{ color: '#DC2626', fontWeight: '700' }}>₹20,000</td>
+                  <td>—</td>
+                  <td style={{ fontWeight: '700' }}>₹25,000 Dr</td>
+                </tr>
+                {paymentsList.filter(p => p.id !== 'PAY-842').map(p => (
+                  <tr key={p.id}>
+                    <td>{p.date}</td>
+                    <td>Receipt {p.id} ({p.mode})</td>
+                    <td>—</td>
+                    <td style={{ color: '#16A34A', fontWeight: '700' }}>₹{Number(p.amount).toLocaleString('en-IN')}</td>
+                    <td style={{ fontWeight: '700' }}>Adjusted</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Subscriptions (Offline & Online Retainers) */}
+      {activeTab === 'Subscriptions' && (
         <div className="paytm-card">
           <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginBottom: '12px' }}>
-            {activeTab} Management Desk
+            Offline &amp; Online Subscription Plans (सब्सक्रिप्शन प्लान)
           </h3>
-          <p style={{ fontSize: '0.88rem', color: '#64748B' }}>
-            Displaying active records and live audit logs linked to {customer.company_name || customer.name}.
-          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '18px' }}>
+            {subscriptionsList.map(sub => (
+              <div key={sub.id} style={{ padding: '14px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <div style={{ fontWeight: '800', color: '#002970' }}>{sub.plan}</div>
+                  <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Mode: <strong>{sub.mode}</strong> • Cycle: {sub.cycle} • Valid Till: {sub.validTill}</div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontWeight: '900', color: '#002970', fontSize: '1.05rem' }}>₹{Number(sub.fee).toLocaleString('en-IN')}</div>
+                  <span className="paytm-badge paytm-badge-success">{sub.status}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newSubPlan.plan.trim()) return;
+              setSubscriptionsList([...subscriptionsList, {
+                id: `SUB-${Date.now().toString().slice(-3)}`,
+                plan: newSubPlan.plan.trim(),
+                mode: newSubPlan.mode,
+                fee: Number(newSubPlan.fee) || 12000,
+                cycle: newSubPlan.cycle,
+                status: 'Active',
+                validTill: '2027-12-01'
+              }]);
+              setNewSubPlan({ plan: '', fee: 12000, mode: 'Offline (Cash / NEFT)', cycle: 'Yearly' });
+              showToast('Offline Subscription Plan added!', 'success');
+            }}
+            style={{ background: '#F0F9FF', padding: '14px', borderRadius: '10px', border: '1px solid #BAE6FD', display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr auto', gap: '10px', alignItems: 'center' }}
+          >
+            <input type="text" required placeholder="Plan Name (e.g. Monthly GST Retainer)" value={newSubPlan.plan} onChange={e => setNewSubPlan({ ...newSubPlan, plan: e.target.value })} style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '0.84rem' }} />
+            <input type="number" placeholder="Fee (₹)" value={newSubPlan.fee} onChange={e => setNewSubPlan({ ...newSubPlan, fee: e.target.value })} style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '0.84rem' }} />
+            <select value={newSubPlan.mode} onChange={e => setNewSubPlan({ ...newSubPlan, mode: e.target.value })} style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '0.84rem', background: '#fff' }}>
+              <option value="Offline (Cash / NEFT)">Offline (Cash / NEFT)</option>
+              <option value="Offline (Cheque)">Offline (Cheque)</option>
+              <option value="Online Gateway (UPI/PhonePe)">Online Gateway</option>
+            </select>
+            <button type="submit" className="paytm-btn paytm-btn-primary paytm-btn-sm">+ Add Plan</button>
+          </form>
+        </div>
+      )}
+
+      {/* Tab: Follow-ups */}
+      {activeTab === 'Follow-ups' && (
+        <div className="paytm-card">
+          <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginBottom: '14px' }}>
+            Client Follow-ups &amp; Task Schedule
+          </h3>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newFollowup.note.trim()) return;
+              setFollowupsList([{ id: Date.now(), ...newFollowup, status: 'Scheduled' }, ...followupsList]);
+              setNewFollowup({ ...newFollowup, note: '' });
+              showToast('Follow-up scheduled!', 'success');
+            }}
+            style={{ display: 'grid', gridTemplateColumns: '140px 120px 1fr auto', gap: '10px', marginBottom: '16px', background: '#F8FAFC', padding: '12px', borderRadius: '8px', border: '1px solid #E2E8F0' }}
+          >
+            <input type="date" value={newFollowup.date} onChange={e => setNewFollowup({ ...newFollowup, date: e.target.value })} style={{ padding: '8px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '0.82rem' }} />
+            <select value={newFollowup.type} onChange={e => setNewFollowup({ ...newFollowup, type: e.target.value })} style={{ padding: '8px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '0.82rem', background: '#fff' }}>
+              <option value="Phone Call">Phone Call</option>
+              <option value="WhatsApp">WhatsApp</option>
+              <option value="Bank Visit">Bank Visit</option>
+            </select>
+            <input type="text" required placeholder="Follow-up agenda / remarks..." value={newFollowup.note} onChange={e => setNewFollowup({ ...newFollowup, note: e.target.value })} style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', fontSize: '0.84rem' }} />
+            <button type="submit" className="paytm-btn paytm-btn-primary paytm-btn-sm">+ Schedule</button>
+          </form>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {followupsList.map(f => (
+              <div key={f.id} style={{ padding: '12px', background: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontWeight: '700', color: '#002970', fontSize: '0.88rem' }}>{f.note}</div>
+                  <div style={{ fontSize: '0.76rem', color: '#64748B' }}>{f.date} • {f.time} • {f.type}</div>
+                </div>
+                <span className={`paytm-badge ${f.status === 'Completed' ? 'paytm-badge-success' : 'paytm-badge-sky'}`}>{f.status}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Notes */}
+      {activeTab === 'Notes' && (
+        <div className="paytm-card">
+          <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginBottom: '12px' }}>
+            Internal Case Notes &amp; Remarks
+          </h3>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newNote.trim()) return;
+              setNotesList([{ id: Date.now(), author: 'Admin / Advisor', date: new Date().toISOString().split('T')[0], text: newNote.trim() }, ...notesList]);
+              setNewNote('');
+              showToast('Note saved to customer profile', 'success');
+            }}
+            style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}
+          >
+            <input type="text" required placeholder="Write an internal note about this customer or file..." value={newNote} onChange={e => setNewNote(e.target.value)} style={{ flex: 1, padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.86rem' }} />
+            <button type="submit" className="paytm-btn paytm-btn-primary paytm-btn-sm">Save Note</button>
+          </form>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {notesList.map(n => (
+              <div key={n.id} style={{ padding: '12px 14px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+                <div style={{ fontSize: '0.86rem', color: '#1E293B', fontWeight: '500' }}>{n.text}</div>
+                <div style={{ fontSize: '0.74rem', color: '#64748B', marginTop: '4px' }}>By {n.author} • {n.date}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Activity History */}
+      {activeTab === 'Activity History' && (
+        <div className="paytm-card">
+          <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginBottom: '14px' }}>
+            Complete Audit &amp; Activity History
+          </h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {[
+              ...paymentsList.map(p => ({ title: `Payment Received: ₹${Number(p.amount).toLocaleString('en-IN')} (${p.mode})`, sub: `${p.id} • ${p.date}` })),
+              ...followupsList.map(f => ({ title: `Follow-up (${f.type}): ${f.note}`, sub: `${f.date} • ${f.status}` })),
+              { title: 'KYC & Udyam Documents Verified', sub: 'Compliance Desk • 2026-11-15' }
+            ].map((act, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', paddingBottom: '10px', borderBottom: '1px solid #F1F5F9' }}>
+                <div style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#00BAF2', marginTop: '6px', flexShrink: 0 }} />
+                <div>
+                  <div style={{ fontSize: '0.86rem', fontWeight: '700', color: '#002970' }}>{act.title}</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{act.sub}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Record Payment Modal */}
+      {paymentModalOpen && (
+        <div className="paytm-modal-backdrop" onClick={() => setPaymentModalOpen(false)}>
+          <div className="paytm-modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+            <div className="paytm-modal-header">
+              <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#002970', fontWeight: '800' }}>Record Client Payment</h3>
+              <button type="button" onClick={() => setPaymentModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newPayment.amount) return;
+                setPaymentsList([{
+                  id: `PAY-${Math.floor(100 + Math.random() * 899)}`,
+                  date: new Date().toISOString().split('T')[0],
+                  mode: newPayment.mode,
+                  ref: newPayment.ref || `TXN${Date.now().toString().slice(-6)}`,
+                  amount: Number(newPayment.amount),
+                  status: 'Cleared',
+                  remarks: newPayment.remarks || 'Consultancy Fee Payment'
+                }, ...paymentsList]);
+                setNewPayment({ amount: '', mode: 'UPI / PhonePe', ref: '', remarks: '' });
+                setPaymentModalOpen(false);
+                setActiveTab('Payments');
+                showToast('Payment recorded & added to Ledger!', 'success');
+              }}
+              style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}
+            >
+              <div>
+                <label className="paytm-form-label">Amount Received (₹) *</label>
+                <input type="number" required placeholder="e.g. 10000" value={newPayment.amount} onChange={e => setNewPayment({ ...newPayment, amount: e.target.value })} className="paytm-form-control" />
+              </div>
+              <div>
+                <label className="paytm-form-label">Payment Mode</label>
+                <select value={newPayment.mode} onChange={e => setNewPayment({ ...newPayment, mode: e.target.value })} className="paytm-form-control">
+                  <option value="UPI / PhonePe">UPI / PhonePe</option>
+                  <option value="NEFT / Bank Transfer">NEFT / Bank Transfer</option>
+                  <option value="Cash (Offline)">Cash (Offline)</option>
+                  <option value="Cheque">Cheque</option>
+                </select>
+              </div>
+              <div>
+                <label className="paytm-form-label">Transaction / UTR Reference</label>
+                <input type="text" placeholder="Optional UTR / Cheque No" value={newPayment.ref} onChange={e => setNewPayment({ ...newPayment, ref: e.target.value })} className="paytm-form-control" />
+              </div>
+              <div>
+                <label className="paytm-form-label">Remarks</label>
+                <input type="text" placeholder="e.g. Balance Consultancy Fee" value={newPayment.remarks} onChange={e => setNewPayment({ ...newPayment, remarks: e.target.value })} className="paytm-form-control" />
+              </div>
+              <button type="submit" className="paytm-btn paytm-btn-primary" style={{ width: '100%', padding: '10px', fontWeight: '800' }}>
+                Save Payment Receipt
+              </button>
+            </form>
+          </div>
         </div>
       )}
 

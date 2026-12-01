@@ -21,20 +21,77 @@ export const SettingsModule = () => {
 
   const [activeTab, setActiveTab] = useState('company');
 
-  const [companySettings, setCompanySettings] = useState({
-    companyName: 'Digital Udyog Seva Consultancy Services',
-    brandName: 'ConsultancyERP',
-    supportPhone: '+91 800-889-4422',
-    supportEmail: 'contact@digitaludyogseva.com',
-    headOffice: 'Plot 42, Malviya Nagar Industrial Area, Jaipur, Rajasthan 302017',
-    gstin: '08AABCA1234A1Z5',
-    pan: 'AABCA1234A',
-    isoCertified: 'ISO 9001:2015 Certified'
+  const [companySettings, setCompanySettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('dus_company_settings');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return {
+      companyName: 'Digital Udyog Seva Consultancy Services',
+      brandName: 'ConsultancyERP',
+      supportPhone: '+91 800-889-4422',
+      supportEmail: 'contact@digitaludyogseva.com',
+      headOffice: 'Plot 42, Malviya Nagar Industrial Area, Jaipur, Rajasthan 302017',
+      gstin: '08AABCA1234A1Z5',
+      pan: 'AABCA1234A',
+      isoCertified: 'ISO 9001:2015 Certified'
+    };
+  });
+
+  const [branches, setBranches] = useState([
+    { id: 1, name: 'Jaipur Head Office (Main)', code: 'BR-JPR-01', address: 'Plot 42, Malviya Nagar Industrial Area, Jaipur, Rajasthan 302017', status: 'Active' },
+    { id: 2, name: 'Delhi NCR Advisory Desk', code: 'BR-DEL-02', address: 'Connaught Place, New Delhi 110001', status: 'Active' }
+  ]);
+  const [newBranchName, setNewBranchName] = useState('');
+  const [newBranchAddress, setNewBranchAddress] = useState('');
+
+  const [securityConfig, setSecurityConfig] = useState({
+    enforce2FA: true,
+    sessionTimeoutMins: 120,
+    auditLogging: true,
+    lastBackup: 'Today, Automatic Daily Snapshot'
   });
 
   const handleSave = (e) => {
     e.preventDefault();
-    showToast('Enterprise settings updated successfully', 'success');
+    try {
+      localStorage.setItem('dus_company_settings', JSON.stringify(companySettings));
+    } catch (err) {}
+    showToast('Enterprise settings saved successfully', 'success');
+  };
+
+  const handleAddBranch = (e) => {
+    e.preventDefault();
+    if (!newBranchName.trim()) return;
+    const br = {
+      id: Date.now(),
+      name: newBranchName.trim(),
+      code: `BR-${Math.floor(100 + Math.random() * 900)}`,
+      address: newBranchAddress.trim() || 'Regional Office',
+      status: 'Active'
+    };
+    setBranches([...branches, br]);
+    setNewBranchName('');
+    setNewBranchAddress('');
+    showToast(`Branch "${br.name}" added!`, 'success');
+  };
+
+  const handleDownloadBackup = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      companySettings,
+      branches,
+      securityConfig
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dus_settings_backup_${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setSecurityConfig(prev => ({ ...prev, lastBackup: new Date().toLocaleString() }));
+    showToast('System backup JSON downloaded & snapshot timestamp updated!', 'success');
   };
 
   return (
@@ -91,22 +148,63 @@ export const SettingsModule = () => {
           {activeTab === 'branches' && (
             <div>
               <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#002970', marginBottom: '16px' }}>
-                Office Branches &amp; Regional Centers
+                Office Branches &amp; Regional Centers ({branches.length})
               </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {[
-                  { name: 'Jaipur Head Office (Main)', code: 'BR-JPR-01', address: companySettings.headOffice, status: 'Active' },
-                  { name: 'Delhi NCR Advisory Desk', code: 'BR-DEL-02', address: 'Connaught Place, New Delhi 110001', status: 'Active' }
-                ].map(br => (
-                  <div key={br.code} style={{ padding: '14px 16px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '20px' }}>
+                {branches.map(br => (
+                  <div key={br.id} style={{ padding: '14px 16px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                     <div>
                       <div style={{ fontWeight: '800', color: '#002970', fontSize: '0.92rem' }}>{br.name} ({br.code})</div>
                       <div style={{ fontSize: '0.8rem', color: '#64748B', marginTop: '2px' }}>{br.address}</div>
                     </div>
-                    <span style={{ fontSize: '0.75rem', fontWeight: '800', color: '#16A34A', background: '#DCFCE7', padding: '4px 10px', borderRadius: '12px' }}>{br.status}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBranches(prev => prev.map(b => b.id === br.id ? { ...b, status: b.status === 'Active' ? 'Inactive' : 'Active' } : b));
+                        showToast(`Updated status for ${br.name}`, 'info');
+                      }}
+                      style={{
+                        fontSize: '0.75rem',
+                        fontWeight: '800',
+                        color: br.status === 'Active' ? '#16A34A' : '#DC2626',
+                        background: br.status === 'Active' ? '#DCFCE7' : '#FEE2E2',
+                        padding: '5px 12px',
+                        borderRadius: '12px',
+                        border: 'none',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {br.status} (Click to Toggle)
+                    </button>
                   </div>
                 ))}
               </div>
+
+              <form onSubmit={handleAddBranch} style={{ background: '#F0F9FF', padding: '16px', borderRadius: '10px', border: '1px solid #BAE6FD' }}>
+                <div style={{ fontSize: '0.84rem', fontWeight: '800', color: '#002970', marginBottom: '10px' }}>
+                  + Add New Branch Office
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.5fr auto', gap: '10px', alignItems: 'center' }}>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Branch Name (e.g. Udaipur Branch)"
+                    value={newBranchName}
+                    onChange={e => setNewBranchName(e.target.value)}
+                    style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.84rem' }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Full Address"
+                    value={newBranchAddress}
+                    onChange={e => setNewBranchAddress(e.target.value)}
+                    style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.84rem' }}
+                  />
+                  <button type="submit" className="paytm-btn paytm-btn-primary" style={{ padding: '9px 16px', fontWeight: '700' }}>
+                    Add Branch
+                  </button>
+                </div>
+              </form>
             </div>
           )}
 
@@ -116,17 +214,46 @@ export const SettingsModule = () => {
                 Database Backup &amp; Security Controls
               </h3>
               <p style={{ fontSize: '0.86rem', color: '#64748B', marginBottom: '16px' }}>
-                All production MySQL records (Leads, Customers, Projects, Employees, Invoices &amp; Role Permissions) are backed up with 256-bit SSL protection.
+                All production MySQL records (Leads, Customers, Projects, Employees, Invoices &amp; Role Permissions) are backed up with 256-bit SSL protection. Last Snapshot: <strong>{securityConfig.lastBackup}</strong>
               </p>
-              <button
-                type="button"
-                onClick={() => showToast('Manual snapshot backup initiated safely!', 'success')}
-                className="paytm-btn paytm-btn-primary"
-                style={{ fontWeight: '700' }}
-              >
-                <Database size={16} />
-                <span>Trigger Instant Backup Snapshot</span>
-              </button>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '18px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0', cursor: 'pointer', fontSize: '0.86rem', fontWeight: '600' }}>
+                  <input
+                    type="checkbox"
+                    checked={securityConfig.enforce2FA}
+                    onChange={e => {
+                      setSecurityConfig({ ...securityConfig, enforce2FA: e.target.checked });
+                      showToast('Security policy updated', 'success');
+                    }}
+                  />
+                  <span>Enforce Session Token Verification &amp; Role-Based Access Control (RBAC)</span>
+                </label>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0', cursor: 'pointer', fontSize: '0.86rem', fontWeight: '600' }}>
+                  <input
+                    type="checkbox"
+                    checked={securityConfig.auditLogging}
+                    onChange={e => {
+                      setSecurityConfig({ ...securityConfig, auditLogging: e.target.checked });
+                      showToast('Audit logging updated', 'success');
+                    }}
+                  />
+                  <span>Record All Login Attempts &amp; Permission Changes in Audit Trail</span>
+                </label>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button
+                  type="button"
+                  onClick={handleDownloadBackup}
+                  className="paytm-btn paytm-btn-primary"
+                  style={{ fontWeight: '700' }}
+                >
+                  <Database size={16} />
+                  <span>Download Snapshot &amp; Trigger Backup</span>
+                </button>
+              </div>
             </div>
           )}
 

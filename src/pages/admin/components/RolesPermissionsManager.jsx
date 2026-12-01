@@ -87,20 +87,44 @@ const PERMISSION_MODULES = [
   }
 ];
 
+const DEPARTMENTS = [
+  'All Departments',
+  'Management & Admin',
+  'Sales & Telecalling',
+  'Support & Relationship',
+  'Operations & Banking',
+  'Accounts & Billing',
+  'HR & Payroll',
+  'Customer Portal'
+];
+
+const inferDepartment = (role) => {
+  if (role.department) return role.department;
+  const k = `${role.role_key || ''} ${role.role_name || ''} ${role.description || ''}`.toLowerCase();
+  if (k.includes('sales') || k.includes('telecaller')) return 'Sales & Telecalling';
+  if (k.includes('relationship') || k.includes('support') || k.includes('consultant')) return 'Support & Relationship';
+  if (k.includes('operation') || k.includes('dpr') || k.includes('credit') || k.includes('bank') || k.includes('document') || k.includes('eligibility') || k.includes('project')) return 'Operations & Banking';
+  if (k.includes('account') || k.includes('billing') || k.includes('audit')) return 'Accounts & Billing';
+  if (k.includes('hr') || k.includes('employee')) return 'HR & Payroll';
+  if (k.includes('customer')) return 'Customer Portal';
+  return 'Management & Admin';
+};
+
 const ALL_PERMISSION_KEYS = PERMISSION_MODULES.flatMap(m => m.keys.map(k => k.key));
 
 const FALLBACK_ROLES = [
-  { id: 1, role_key: 'super_admin', role_name: 'Super Admin', description: 'Full unrestricted ERP control', permissions: ALL_PERMISSION_KEYS },
-  { id: 2, role_key: 'case_manager', role_name: 'Operations / Case Manager', description: 'Projects, Govt Dept & Bank execution', permissions: ['leads.view', 'customers.view', 'customers.manage', 'projects.view', 'projects.create', 'projects.manage', 'documents.view', 'documents.upload', 'documents.verify', 'schemes.view', 'eligibility.assess', 'attendance.punch'] },
-  { id: 3, role_key: 'sales_executive', role_name: 'Sales & Telecaller Executive', description: 'Lead generation, follow-ups & onboarding', permissions: ['leads.view', 'leads.create', 'leads.edit', 'customers.view', 'customers.create', 'schemes.view', 'eligibility.assess', 'attendance.punch'] },
-  { id: 4, role_key: 'accounts_executive', role_name: 'Accounts & Billing Executive', description: 'Invoices, payments, ledger & payroll', permissions: ['customers.view', 'billing.view', 'billing.create', 'billing.record_payment', 'payroll.view', 'payroll.process', 'reports.view', 'attendance.punch'] },
-  { id: 5, role_key: 'customer', role_name: 'Customer / Public User', description: 'Self-service portal (own cases, docs & invoices)', permissions: ['projects.view', 'documents.view', 'documents.upload', 'billing.view'] }
+  { id: 1, role_key: 'super_admin', role_name: 'Super Admin', department: 'Management & Admin', description: 'Full unrestricted ERP control', permissions: ALL_PERMISSION_KEYS },
+  { id: 2, role_key: 'case_manager', role_name: 'Operations / Case Manager', department: 'Operations & Banking', description: 'Projects, Govt Dept & Bank execution', permissions: ['leads.view', 'customers.view', 'customers.manage', 'projects.view', 'projects.create', 'projects.manage', 'documents.view', 'documents.upload', 'documents.verify', 'schemes.view', 'eligibility.assess', 'attendance.punch'] },
+  { id: 3, role_key: 'sales_executive', role_name: 'Sales & Telecaller Executive', department: 'Sales & Telecalling', description: 'Lead generation, follow-ups & onboarding', permissions: ['leads.view', 'leads.create', 'leads.edit', 'customers.view', 'customers.create', 'schemes.view', 'eligibility.assess', 'attendance.punch'] },
+  { id: 4, role_key: 'accounts_executive', role_name: 'Accounts & Billing Executive', department: 'Accounts & Billing', description: 'Invoices, payments, ledger & payroll', permissions: ['customers.view', 'billing.view', 'billing.create', 'billing.record_payment', 'payroll.view', 'payroll.process', 'reports.view', 'attendance.punch'] },
+  { id: 5, role_key: 'customer', role_name: 'Customer / Public User', department: 'Customer Portal', description: 'Self-service portal (own cases, docs & invoices)', permissions: ['projects.view', 'documents.view', 'documents.upload', 'billing.view'] }
 ];
 
 export const RolesPermissionsManager = () => {
   const { showToast } = useApp();
 
   const [roles, setRoles] = useState(FALLBACK_ROLES);
+  const [deptFilter, setDeptFilter] = useState('All Departments');
   const [selectedRoleId, setSelectedRoleId] = useState(1);
   const [checkedPerms, setCheckedPerms] = useState(new Set(ALL_PERMISSION_KEYS));
   const [loading, setLoading] = useState(false);
@@ -108,6 +132,7 @@ export const RolesPermissionsManager = () => {
 
   const [showNewRoleModal, setShowNewRoleModal] = useState(false);
   const [newRoleName, setNewRoleName] = useState('');
+  const [newRoleDept, setNewRoleDept] = useState('Sales & Telecalling');
   const [newRoleDesc, setNewRoleDesc] = useState('');
 
   const loadRoles = async () => {
@@ -199,14 +224,15 @@ export const RolesPermissionsManager = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           role_name: newRoleName.trim(),
-          description: newRoleDesc.trim()
+          description: `[${newRoleDept}] ${newRoleDesc.trim()}`
         })
       });
       const data = await res.json();
       if (res.ok && data.success && data.role) {
-        setRoles(prev => [...prev, data.role]);
-        handleSelectRole(data.role);
-        showToast(`New role "${data.role.role_name}" created!`, 'success');
+        const createdRole = { ...data.role, department: newRoleDept };
+        setRoles(prev => [...prev, createdRole]);
+        handleSelectRole(createdRole);
+        showToast(`New role "${createdRole.role_name}" created in ${newRoleDept}!`, 'success');
       } else {
         throw new Error(data.message);
       }
@@ -215,18 +241,24 @@ export const RolesPermissionsManager = () => {
         id: Date.now(),
         role_key: newRoleName.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
         role_name: newRoleName.trim(),
-        description: newRoleDesc.trim() || 'Custom Staff Role',
+        department: newRoleDept,
+        description: newRoleDesc.trim() || `${newRoleDept} Role`,
         permissions: []
       };
       setRoles(prev => [...prev, fallbackNew]);
       handleSelectRole(fallbackNew);
-      showToast(`Role "${fallbackNew.role_name}" added!`, 'success');
+      showToast(`Role "${fallbackNew.role_name}" added in ${newRoleDept}!`, 'success');
     }
 
     setNewRoleName('');
     setNewRoleDesc('');
     setShowNewRoleModal(false);
   };
+
+  const filteredRoles = roles.filter(r => {
+    if (deptFilter === 'All Departments') return true;
+    return inferDepartment(r) === deptFilter;
+  });
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -287,18 +319,46 @@ export const RolesPermissionsManager = () => {
         </div>
       </div>
 
+      {/* Department-Wise Filter Tabs */}
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+        {DEPARTMENTS.map(d => {
+          const active = deptFilter === d;
+          return (
+            <button
+              key={d}
+              type="button"
+              onClick={() => setDeptFilter(d)}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '6px',
+                border: '1px solid',
+                borderColor: active ? '#00BAF2' : '#CBD5E1',
+                background: active ? '#002970' : '#FFFFFF',
+                color: active ? '#FFFFFF' : '#475569',
+                fontSize: '0.78rem',
+                fontWeight: active ? '800' : '600',
+                cursor: 'pointer'
+              }}
+            >
+              {d}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Main Split Grid: Roles List (Left) + Permissions Matrix (Right) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: '20px', alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '290px 1fr', gap: '20px', alignItems: 'start' }}>
         
         {/* Left: Roles Selector */}
         <div style={{ background: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '12px' }}>
           <div style={{ fontSize: '0.75rem', fontWeight: '800', color: '#64748B', textTransform: 'uppercase', padding: '4px 8px 10px', borderBottom: '1px solid #F1F5F9', marginBottom: '8px' }}>
-            System Roles ({roles.length})
+            {deptFilter === 'All Departments' ? 'All Roles' : deptFilter} ({filteredRoles.length})
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '540px', overflowY: 'auto' }}>
-            {roles.map(role => {
+            {filteredRoles.map(role => {
               const isSelected = role.id === selectedRole?.id;
+              const roleDept = inferDepartment(role);
               return (
                 <button
                   key={role.id}
@@ -324,8 +384,11 @@ export const RolesPermissionsManager = () => {
                       {(role.permissions || []).length}
                     </span>
                   </div>
+                  <div style={{ fontSize: '0.68rem', fontWeight: '700', color: '#007AA6', marginTop: '3px' }}>
+                    {roleDept}
+                  </div>
                   {role.description && (
-                    <div style={{ fontSize: '0.72rem', color: '#64748B', marginTop: '3px', lineHeight: 1.3 }}>
+                    <div style={{ fontSize: '0.71rem', color: '#64748B', marginTop: '2px', lineHeight: 1.3 }}>
                       {role.description}
                     </div>
                   )}
@@ -455,6 +518,18 @@ export const RolesPermissionsManager = () => {
           <div style={{ background: '#FFFFFF', borderRadius: '14px', maxWidth: '420px', width: '100%', padding: '24px', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' }}>
             <h4 style={{ margin: '0 0 14px', fontSize: '1.1rem', fontWeight: '900', color: '#002970' }}>Create New Access Role</h4>
             <form onSubmit={handleCreateRole}>
+              <div style={{ marginBottom: '12px' }}>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>Department *</label>
+                <select
+                  value={newRoleDept}
+                  onChange={e => setNewRoleDept(e.target.value)}
+                  style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.86rem', background: '#FFFFFF' }}
+                >
+                  {DEPARTMENTS.filter(d => d !== 'All Departments').map(d => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
               <div style={{ marginBottom: '12px' }}>
                 <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>Role Name *</label>
                 <input

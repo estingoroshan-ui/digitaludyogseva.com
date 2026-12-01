@@ -34,7 +34,7 @@ try {
     // -------------------------------------------------------------
     if ($action === 'list') {
         $roles = $pdo->query("SELECT id, role_key, role_name, description FROM roles ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
-        $permissions = $pdo->query("SELECT id, permission_key, module_name, description FROM permissions ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+        $permissions = $pdo->query("SELECT id, permission_key, module, description FROM permissions ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
         $rpRows = $pdo->query("
             SELECT rp.role_id, p.permission_key
             FROM role_permissions rp
@@ -92,7 +92,7 @@ try {
                 }
 
                 // Auto-insert any new permission keys that aren't in permissions table yet
-                $stmtInsertPerm = $pdo->prepare("INSERT IGNORE INTO permissions (permission_key, module_name, description) VALUES (?, ?, ?)");
+                $stmtInsertPerm = $pdo->prepare("INSERT IGNORE INTO permissions (permission_key, module, description) VALUES (?, ?, ?)");
                 foreach ($permKeys as $pk) {
                     if (!isset($foundMap[$pk])) {
                         $parts = explode('.', str_replace('_', '.', $pk));
