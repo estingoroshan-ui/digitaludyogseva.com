@@ -319,6 +319,11 @@ export const App = () => {
     return (
       <ErrorBoundary>
         <EmployeePortal />
+        <Lead360Modal />
+        <Customer360Modal />
+        <ProjectDetailModal />
+        <LoanCaseDetailModal />
+        <NewLoanCaseModal />
         <Toast />
       </ErrorBoundary>
     );

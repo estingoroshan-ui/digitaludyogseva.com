@@ -74,13 +74,52 @@ export const CustomerPortal = () => {
   const [supportCategory, setSupportCategory] = useState('Loan Application');
   const [supportMessage, setSupportMessage] = useState('');
 
-  // Initial user loading
+  // Initial user loading + live /me sync
   useEffect(() => {
+    const syncProfile = (uObj, cObj) => {
+      setProfileData(prev => ({
+        ...prev,
+        businessName: cObj?.company_name || cObj?.business_name || uObj?.company_name || prev.businessName,
+        contactPerson: uObj?.name || cObj?.contact_person || prev.contactPerson,
+        customerCode: cObj?.customer_code || prev.customerCode,
+        mobile: uObj?.mobile || cObj?.mobile || prev.mobile,
+        email: uObj?.email || cObj?.email || prev.email,
+        udyamNo: cObj?.udyam_no || prev.udyamNo,
+        gstin: cObj?.gstin || prev.gstin,
+        city: cObj?.city || prev.city,
+        state: cObj?.state || prev.state,
+        pincode: cObj?.pincode || prev.pincode
+      }));
+    };
+
     try {
-      const u = localStorage.getItem('dus_auth_user');
-      const c = localStorage.getItem('dus_linked_entity');
-      if (u) setAuthUser(JSON.parse(u));
-      if (c) setCustomerEntity(JSON.parse(c));
+      const uRaw = localStorage.getItem('dus_auth_user');
+      const cRaw = localStorage.getItem('dus_linked_entity');
+      const uObj = uRaw ? JSON.parse(uRaw) : null;
+      const cObj = cRaw ? JSON.parse(cRaw) : null;
+      if (uObj) setAuthUser(uObj);
+      if (cObj) setCustomerEntity(cObj);
+      if (uObj || cObj) syncProfile(uObj, cObj);
+
+      const token = localStorage.getItem('dus_auth_token');
+      if (token) {
+        fetch('/api/v1/auth.php?action=me', {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+          .then(r => (r.ok ? r.json() : null))
+          .then(res => {
+            if (res && res.success && res.user) {
+              setAuthUser(res.user);
+              localStorage.setItem('dus_auth_user', JSON.stringify(res.user));
+              if (res.linked_entity) {
+                setCustomerEntity(res.linked_entity);
+                localStorage.setItem('dus_linked_entity', JSON.stringify(res.linked_entity));
+              }
+              syncProfile(res.user, res.linked_entity || cObj);
+            }
+          })
+          .catch(() => {});
+      }
     } catch (e) {
       console.error(e);
     }
