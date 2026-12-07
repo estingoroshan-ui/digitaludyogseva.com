@@ -490,3 +490,59 @@
   }
 }
 
+/* Enterprise Form Controls */
+.paytm-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.paytm-form-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #1E293B;
+  letter-spacing: 0.01em;
+}
+
+.paytm-form-control {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 13px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #0F172A;
+  background-color: #FFFFFF;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  font-family: inherit;
+}
+
+.paytm-form-control::placeholder {
+  color: #94A3B8;
+  font-weight: 400;
+}
+
+.paytm-form-control:focus {
+  border-color: #00BAF2;
+  box-shadow: 0 0 0 3px rgba(0, 186, 242, 0.15);
+}
+
+select.paytm-form-control {
+  cursor: pointer;
+}
+
+textarea.paytm-form-control {
+  resize: vertical;
+  min-height: 84px;
+}
+
+@media (max-width: 640px) {
+  .paytm-card form > div[style*="grid-template-columns: 1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
