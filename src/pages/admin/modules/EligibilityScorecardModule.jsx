@@ -25,6 +25,7 @@ import {
   Layers,
   ArrowLeft
 } from 'lucide-react';
+import { BankPresentationModal } from '../components/BankPresentationModal';
 
 export const EligibilityScorecardModule = () => {
   const { currentPath, navigate } = useRouter();
@@ -142,6 +143,43 @@ export const EligibilityScorecardModule = () => {
   ]);
   const [generatedInvoice, setGeneratedInvoice] = useState(null);
   const [generatingLink, setGeneratingLink] = useState(false);
+
+  // Bank Presentation & Score Card Physical Form Intake State
+  const [showBankPresentation, setShowBankPresentation] = useState(false);
+  const [firmName, setFirmName] = useState('Sharma Agro Solutions Pvt. Ltd.');
+  const [guardianName, setGuardianName] = useState('');
+  const [applicantEmail, setApplicantEmail] = useState('contact@sharmaagro.in');
+  const [exactCibilScore, setExactCibilScore] = useState('748');
+  const [anyDpdSettlement, setAnyDpdSettlement] = useState('No');
+  const [premisesType, setPremisesType] = useState('Own');
+  const [existingInvestment, setExistingInvestment] = useState(1500000);
+  const [projectNature, setProjectNature] = useState('Existing Expansion');
+  const [proposedProjectTitle, setProposedProjectTitle] = useState('Agro Processing & Machinery Expansion Unit');
+  const [bankAccountDetails, setBankAccountDetails] = useState('SBI Current A/c & HDFC Saving');
+  const [loanRepaymentStatus, setLoanRepaymentStatus] = useState('Regular');
+  const [currentMonthlyEmi, setCurrentMonthlyEmi] = useState(0);
+  const [itrYearsFiled, setItrYearsFiled] = useState('3 Years');
+  const [gstFiledStatus, setGstFiledStatus] = useState('Yes (Regular)');
+  const [latestTurnover, setLatestTurnover] = useState(4500000);
+  const [collateralValue, setCollateralValue] = useState(3500000);
+  const [collateralDetails, setCollateralDetails] = useState('Residential / Commercial Plot');
+  const [fdRdValue, setFdRdValue] = useState(500000);
+  const [fdInsuranceDetails, setFdInsuranceDetails] = useState('SBI FD / LIC Policy');
+  const [landPropertyValue, setLandPropertyValue] = useState(3500000);
+  const [machineryAssetValue, setMachineryAssetValue] = useState(800000);
+  const [otherAssetValue, setOtherAssetValue] = useState(250000);
+  const [totalLiabilities, setTotalLiabilities] = useState(0);
+  const [netWorthValue, setNetWorthValue] = useState(5050000);
+  const [locationAdvantage, setLocationAdvantage] = useState('Prime Highway / Industrial Hub with strong local B2B & mandi connectivity');
+  const [marketTieups, setMarketTieups] = useState('Yes');
+  const [marketTieupDetails, setMarketTieupDetails] = useState('Existing wholesale supply contracts with regional distributors');
+  const [monthlySelfIncome, setMonthlySelfIncome] = useState(50000);
+  const [businessAnnualIncome, setBusinessAnnualIncome] = useState(800000);
+  const [familyOtherIncome, setFamilyOtherIncome] = useState(30000);
+  const [familyIncomeSource, setFamilyIncomeSource] = useState('Family / Rental / Agriculture');
+  const [dependentsCount, setDependentsCount] = useState(3);
+  const [pastExperienceYears, setPastExperienceYears] = useState('10 Years Business Experience');
+  const [consultantNotes, setConsultantNotes] = useState('');
 
   // Calculations
   const totalProjectCost = Number(machineryCost || 0) + Number(buildingCost || 0) + Number(workingCapital || 0);
@@ -262,6 +300,28 @@ export const EligibilityScorecardModule = () => {
             <span>{assessmentStep === 8 ? 'Back to Parameters' : 'View 100-Point Scorecard'}</span>
           </button>
 
+          <button
+            type="button"
+            onClick={() => setShowBankPresentation(true)}
+            style={{
+              padding: '10px 18px',
+              background: '#002970',
+              color: '#FFFFFF',
+              border: 'none',
+              borderRadius: '8px',
+              fontWeight: '700',
+              fontSize: '0.88rem',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              boxShadow: '0 4px 12px rgba(0,41,112,0.2)'
+            }}
+          >
+            <FileText size={16} />
+            <span>Bank Presentation Brief (11-Chapter PDF)</span>
+          </button>
+
           <a
             href={getApiUrl('api/v1/generate_pdf.php?type=scorecard&id=101&mode=download')}
             download="Eligibility_Assessment_Report_Sharma_Agro.pdf"
@@ -342,7 +402,8 @@ export const EligibilityScorecardModule = () => {
               { num: 2, label: 'Social & Area' },
               { num: 3, label: 'Enterprise' },
               { num: 4, label: 'Financials' },
-              { num: 5, label: 'Documents' }
+              { num: 5, label: 'Documents' },
+              { num: 6, label: 'Bank Profile & Assets' }
             ].map(st => {
               const active = assessmentStep === st.num;
               return (
@@ -867,12 +928,180 @@ export const EligibilityScorecardModule = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    showToast('Assessment recalculation complete!', 'success');
-                  }}
-                  style={{ padding: '10px 22px', background: '#16A34A', color: '#FFFFFF', border: 'none', borderRadius: '8px', fontWeight: '800', cursor: 'pointer' }}
+                  onClick={() => setAssessmentStep(6)}
+                  style={{ padding: '10px 22px', background: '#00BAF2', color: '#FFFFFF', border: 'none', borderRadius: '8px', fontWeight: '800', cursor: 'pointer' }}
                 >
-                  ✓ Re-calculate Viability Matrix
+                  Continue to Bank Profile &amp; Assets →
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 6: BANK PROFILE, ASSETS, BUSINESS POSITIONING & PERSONAL BACKGROUND */}
+          {assessmentStep === 6 && (
+            <div>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: '800', color: '#002970', marginBottom: '6px' }}>
+                Bank Presentation Intake (Assets, Positioning &amp; Family Profile)
+              </h3>
+              <p style={{ fontSize: '0.82rem', color: '#64748B', marginBottom: '16px' }}>
+                Fill client details collected on the Score Card form to generate the 11-Chapter Bank Presentation &amp; Eligibility Brief.
+              </p>
+
+              {/* Group A: Credit, Banking & Existing Business */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Firm / Business Name</label>
+                  <input type="text" value={firmName} onChange={e => setFirmName(e.target.value)} style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Father / Husband Name</label>
+                  <input type="text" placeholder="S/o or W/o..." value={guardianName} onChange={e => setGuardianName(e.target.value)} style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Exact CIBIL Score</label>
+                  <input type="text" value={exactCibilScore} onChange={e => setExactCibilScore(e.target.value)} style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Any DPD / Settlement?</label>
+                  <select value={anyDpdSettlement} onChange={e => setAnyDpdSettlement(e.target.value)} style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }}>
+                    <option value="No">No (Clean Track)</option>
+                    <option value="Yes">Yes (Explain in Notes)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Bank Accounts (Saving / Current / Salary)</label>
+                  <input type="text" value={bankAccountDetails} onChange={e => setBankAccountDetails(e.target.value)} style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Premises &amp; Project Nature</label>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <select value={premisesType} onChange={e => setPremisesType(e.target.value)} style={{ flex: 1, padding: '8px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.82rem' }}>
+                      <option value="Own">Own</option>
+                      <option value="Rental">Rental</option>
+                    </select>
+                    <select value={projectNature} onChange={e => setProjectNature(e.target.value)} style={{ flex: 1, padding: '8px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.82rem' }}>
+                      <option value="Existing Expansion">Expansion</option>
+                      <option value="New Startup">New Startup</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Existing Working Investment (₹)</label>
+                  <input type="number" value={existingInvestment} onChange={e => setExistingInvestment(e.target.value)} style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Latest Turnover (₹)</label>
+                  <input type="number" value={latestTurnover} onChange={e => setLatestTurnover(e.target.value)} style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>ITR Filed (Years)</label>
+                  <input type="text" placeholder="e.g. 3 Years / No" value={itrYearsFiled} onChange={e => setItrYearsFiled(e.target.value)} style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>GST Filing Status</label>
+                  <select value={gstFiledStatus} onChange={e => setGstFiledStatus(e.target.value)} style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }}>
+                    <option value="Yes (Regular)">Yes (Regular)</option>
+                    <option value="Yes (Composition)">Yes (Composition)</option>
+                    <option value="No">No GST</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Group B: Assets & Collateral (With Proof) */}
+              <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '12px', marginBottom: '14px' }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: '800', color: '#002970', marginBottom: '10px' }}>Assets, Collateral &amp; Liabilities (₹)</div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: '600', color: '#475569' }}>Land / Property (₹)</label>
+                    <input type="number" value={landPropertyValue} onChange={e => setLandPropertyValue(e.target.value)} style={{ width: '100%', padding: '7px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '0.82rem' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: '600', color: '#475569' }}>Machinery (₹)</label>
+                    <input type="number" value={machineryAssetValue} onChange={e => setMachineryAssetValue(e.target.value)} style={{ width: '100%', padding: '7px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '0.82rem' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: '600', color: '#475569' }}>Furniture/Comp/Other (₹)</label>
+                    <input type="number" value={otherAssetValue} onChange={e => setOtherAssetValue(e.target.value)} style={{ width: '100%', padding: '7px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '0.82rem' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: '600', color: '#475569' }}>FD / RD / Insurance (₹)</label>
+                    <input type="number" value={fdRdValue} onChange={e => setFdRdValue(e.target.value)} style={{ width: '100%', padding: '7px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '0.82rem' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: '600', color: '#475569' }}>Liabilities / Karz (₹)</label>
+                    <input type="number" value={totalLiabilities} onChange={e => setTotalLiabilities(e.target.value)} style={{ width: '100%', padding: '7px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '0.82rem' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: '600', color: '#475569' }}>Total Net Worth (₹)</label>
+                    <input type="number" value={netWorthValue} onChange={e => setNetWorthValue(e.target.value)} style={{ width: '100%', padding: '7px', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '0.82rem' }} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Group C: Business Positioning, Income Proof & Personal Background */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Location Advantage (Why this city/area?)</label>
+                  <input type="text" value={locationAdvantage} onChange={e => setLocationAdvantage(e.target.value)} style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Market Tie-ups / Agency Contracts</label>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <select value={marketTieups} onChange={e => setMarketTieups(e.target.value)} style={{ width: '80px', padding: '8px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.82rem' }}>
+                      <option value="Yes">Yes</option>
+                      <option value="No">No</option>
+                    </select>
+                    <input type="text" placeholder="Agency / Tie-up details" value={marketTieupDetails} onChange={e => setMarketTieupDetails(e.target.value)} style={{ flex: 1, padding: '8px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.82rem' }} />
+                  </div>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Monthly Self Income (₹)</label>
+                  <input type="number" value={monthlySelfIncome} onChange={e => setMonthlySelfIncome(e.target.value)} style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Annual Business Income (₹)</label>
+                  <input type="number" value={businessAnnualIncome} onChange={e => setBusinessAnnualIncome(e.target.value)} style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Family / Other Monthly Income (₹)</label>
+                  <input type="number" value={familyOtherIncome} onChange={e => setFamilyOtherIncome(e.target.value)} style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>Dependents &amp; Past Experience</label>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input type="number" placeholder="Dependents" value={dependentsCount} onChange={e => setDependentsCount(e.target.value)} style={{ width: '80px', padding: '8px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.82rem' }} />
+                    <input type="text" placeholder="e.g. 10 Years Exp / New" value={pastExperienceYears} onChange={e => setPastExperienceYears(e.target.value)} style={{ flex: 1, padding: '8px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.82rem' }} />
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: '18px' }}>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#334155', marginBottom: '4px' }}>
+                  Consultant Field Notes (e.g. Pehle koi loan nahi liya, Zameen dadaji ke naam pe hai...)
+                </label>
+                <textarea
+                  rows={2}
+                  value={consultantNotes}
+                  onChange={e => setConsultantNotes(e.target.value)}
+                  placeholder="Enter key observations for the Bank Presentation..."
+                  style={{ width: '100%', padding: '8px 10px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.84rem' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => setAssessmentStep(5)}
+                  style={{ padding: '10px 18px', background: '#F1F5F9', color: '#475569', border: '1px solid #CBD5E1', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' }}
+                >
+                  ← Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowBankPresentation(true)}
+                  style={{ padding: '10px 22px', background: '#002970', color: '#FFFFFF', border: 'none', borderRadius: '8px', fontWeight: '800', cursor: 'pointer' }}
+                >
+                  Generate 11-Chapter Bank Presentation Report →
                 </button>
               </div>
             </div>
@@ -1161,6 +1390,80 @@ export const EligibilityScorecardModule = () => {
         </div>
 
       </div>
+
+      {/* 11-Chapter Bank Presentation & Loan Eligibility Report Modal */}
+      <BankPresentationModal
+        isOpen={showBankPresentation}
+        onClose={() => setShowBankPresentation(false)}
+        data={{
+          customerName,
+          firmName,
+          guardianName,
+          applicantMobile,
+          applicantEmail,
+          applicantAge,
+          applicantGender,
+          socialCategory,
+          educationLevel,
+          familyMembersCount,
+          dependentsCount,
+          pastExperienceYears,
+          applicantDistrict,
+          applicantState,
+          locationType,
+          constitution,
+          activityType,
+          industrySector,
+          premisesType,
+          existingInvestment,
+          projectNature,
+          proposedProjectTitle,
+          machineryCost,
+          buildingCost,
+          workingCapital,
+          totalProjectCost,
+          bankTermLoanAmount,
+          promoterContributionAmount,
+          promoterContributionPercent,
+          pmegpSubsidyAmount,
+          pmegpSubsidyPercent,
+          expectedAnnualTurnover,
+          expectedNetProfitMargin,
+          dscrRatio,
+          preferredBank,
+          bankAccountDetails,
+          exactCibilScore,
+          cibilScoreBand,
+          anyDpdSettlement,
+          hasExistingLoan,
+          existingLoanAmount,
+          loanRepaymentStatus,
+          currentMonthlyEmi,
+          itrYearsFiled,
+          gstFiledStatus,
+          latestTurnover,
+          collateralOffered,
+          collateralValue,
+          collateralDetails,
+          fdRdValue,
+          fdInsuranceDetails,
+          landPropertyValue,
+          machineryAssetValue,
+          otherAssetValue,
+          totalLiabilities,
+          netWorthValue,
+          locationAdvantage,
+          marketTieups,
+          marketTieupDetails,
+          monthlySelfIncome,
+          businessAnnualIncome,
+          familyOtherIncome,
+          familyIncomeSource,
+          consultantNotes,
+          totalScorecardPoints,
+          riskBand
+        }}
+      />
 
     </div>
   );
