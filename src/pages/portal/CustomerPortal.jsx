@@ -877,6 +877,26 @@ export const CustomerPortal = () => {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '20px' }}>
               
               {/* Primary Case Tracker */}
+              {cases.length === 0 ? (
+                <div style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', padding: '28px', boxShadow: '0 4px 18px rgba(0, 41, 112, 0.05)', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', gap: '12px' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: '800', color: '#00BAF2', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Application Status
+                  </span>
+                  <h3 style={{ fontSize: '1.2rem', fontWeight: '900', color: '#002970', margin: 0 }}>
+                    No Active Applications Yet
+                  </h3>
+                  <p style={{ fontSize: '0.86rem', color: '#64748B', margin: 0 }}>
+                    You don&apos;t have any active loan or subsidy case yet. Click below to apply for a government scheme or business loan.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('apply')}
+                    style={{ marginTop: '6px', background: '#002970', color: '#FFFFFF', border: 'none', borderRadius: '8px', padding: '10px 18px', fontWeight: '700', fontSize: '0.85rem', cursor: 'pointer' }}
+                  >
+                    + Apply for Scheme / Loan
+                  </button>
+                </div>
+              ) : (
               <div style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', padding: '24px', boxShadow: '0 4px 18px rgba(0, 41, 112, 0.05)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
                   <div>
@@ -884,14 +904,14 @@ export const CustomerPortal = () => {
                       Primary Active Application
                     </span>
                     <h3 style={{ fontSize: '1.2rem', fontWeight: '900', color: '#002970', margin: '4px 0 2px' }}>
-                      PMEGP Scheme Term Loan
+                      {cases[0].schemeName}
                     </h3>
                     <div style={{ fontSize: '0.8rem', color: '#64748B' }}>
-                      Case Ref: <strong style={{ color: '#002970' }}>DUS-CASE-2026-089</strong> • Target Bank: SBI
+                      Case Ref: <strong style={{ color: '#002970' }}>{cases[0].id}</strong> • Target Bank: {cases[0].targetBank || 'Assigned Bank'}
                     </div>
                   </div>
                   <span style={{ background: '#E0F6FD', color: '#007AA6', fontSize: '0.78rem', fontWeight: '800', padding: '4px 12px', borderRadius: '20px' }}>
-                    60% Completed
+                    {cases[0].status || 'In Progress'}
                   </span>
                 </div>
 
@@ -899,17 +919,17 @@ export const CustomerPortal = () => {
                 <div style={{ background: '#F8FAFC', borderRadius: '12px', padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', border: '1px solid #E2E8F0' }}>
                   <div>
                     <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: '700' }}>Applied Loan</div>
-                    <div style={{ fontSize: '1.25rem', fontWeight: '900', color: '#002970' }}>₹25,00,000</div>
+                    <div style={{ fontSize: '1.25rem', fontWeight: '900', color: '#002970' }}>₹{Number(cases[0].appliedAmount || 0).toLocaleString('en-IN')}</div>
                   </div>
                   <div style={{ height: '30px', width: '1px', background: '#CBD5E1' }} />
                   <div>
-                    <div style={{ fontSize: '0.72rem', color: '#16A34A', fontWeight: '700' }}>Govt Subsidy (35%)</div>
-                    <div style={{ fontSize: '1.25rem', fontWeight: '900', color: '#16A34A' }}>₹8,75,000</div>
+                    <div style={{ fontSize: '0.72rem', color: '#16A34A', fontWeight: '700' }}>Est. Subsidy</div>
+                    <div style={{ fontSize: '1.25rem', fontWeight: '900', color: '#16A34A' }}>₹{Number(cases[0].subsidyAmount || 0).toLocaleString('en-IN')}</div>
                   </div>
                   <div style={{ height: '30px', width: '1px', background: '#CBD5E1' }} />
                   <div>
-                    <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: '700' }}>Own Contribution (5%)</div>
-                    <div style={{ fontSize: '1.25rem', fontWeight: '900', color: '#475569' }}>₹1,25,000</div>
+                    <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: '700' }}>Current Stage</div>
+                    <div style={{ fontSize: '1.05rem', fontWeight: '800', color: '#475569' }}>{cases[0].stageName}</div>
                   </div>
                 </div>
 
@@ -921,7 +941,7 @@ export const CustomerPortal = () => {
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    {cases[0].stages.map((stg, i) => (
+                    {(cases[0]?.stages || []).map((stg, i) => (
                       <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                         <div style={{
                           width: '28px',
@@ -974,6 +994,7 @@ export const CustomerPortal = () => {
                   </button>
                 </div>
               </div>
+              )}
 
               {/* Relationship Manager & Direct Support Card */}
               <div style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', padding: '24px', boxShadow: '0 4px 18px rgba(0, 41, 112, 0.05)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
@@ -1275,7 +1296,7 @@ export const CustomerPortal = () => {
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '8px' }}>
-                    {cs.stages.map((st, idx) => (
+                    {(cs.stages || []).map((st, idx) => (
                       <div key={idx} style={{ textAlign: 'center' }}>
                         <div style={{
                           height: '6px',
