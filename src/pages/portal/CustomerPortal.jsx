@@ -74,6 +74,79 @@ export const CustomerPortal = () => {
   const [supportCategory, setSupportCategory] = useState('Loan Application');
   const [supportMessage, setSupportMessage] = useState('');
 
+  // Live Customer Dashboard Sync from MySQL
+  const loadCustomerPortalData = (cId, cCode, cName) => {
+    const qs = `customer_id=${encodeURIComponent(cId || 0)}&customer_code=${encodeURIComponent(cCode || '')}&customer_name=${encodeURIComponent(cName || '')}`;
+    fetch(`/api/v1/customer_portal.php?action=dashboard&${qs}`)
+      .then(r => r.json())
+      .then(data => {
+        if (!data.status) return;
+        if (Array.isArray(data.cases)) {
+          setCases(data.cases.map(c => ({
+            id: c.case_code || `CASE-${c.id}`,
+            schemeName: c.project_name || 'MSME Loan Application',
+            category: c.department || 'Business Advisory',
+            appliedAmount: Number(c.required_loan_amount || 0),
+            subsidyAmount: 0,
+            targetBank: 'Assigned Bank Branch',
+            currentStage: Math.max(1, Math.min(5, Math.ceil(Number(c.progress_percent || 20) / 20))),
+            stageName: c.current_stage || 'Registered',
+            status: c.status || 'In Progress',
+            statusColor: c.status === 'Completed' ? '#16A34A' : '#00BAF2',
+            appliedDate: c.created_at ? String(c.created_at).split(' ')[0] : '',
+            expectedCompletion: '45 Days',
+            assignedRM: 'Relationship Manager',
+            stages: [
+              { num: 1, title: 'Application Registered', date: 'Done', done: true },
+              { num: 2, title: 'KYC & Documentation', date: c.progress_percent >= 40 ? 'Done' : 'Pending', done: c.progress_percent >= 40 },
+              { num: 3, title: 'DPR & Assessment', date: c.progress_percent >= 60 ? 'Done' : 'Pending', done: c.progress_percent >= 60 },
+              { num: 4, title: 'Bank Underwriting', date: c.progress_percent >= 80 ? 'Done' : 'Pending', done: c.progress_percent >= 80 },
+              { num: 5, title: 'Sanction & Disbursal', date: c.progress_percent >= 100 ? 'Done' : 'Pending', done: c.progress_percent >= 100 }
+            ]
+          })));
+        }
+        if (Array.isArray(data.documents)) {
+          setDocuments(data.documents.map(d => ({
+            id: d.doc_code || `DOC-${d.id}`,
+            title: d.title,
+            category: d.category || 'KYC',
+            type: d.file_type || 'PDF',
+            fileSize: d.file_size || '1.0 MB',
+            uploadDate: d.upload_date || '',
+            status: d.status || 'Pending',
+            statusColor: d.status === 'Verified' ? '#16A34A' : d.status === 'Rejected' ? '#DC2626' : '#F59E0B',
+            verifiedBy: d.verified_by || 'Pending Verification',
+            downloadUrl: d.file_path || '#'
+          })));
+        }
+        if (Array.isArray(data.invoices)) {
+          setInvoices(data.invoices.map(inv => ({
+            id: inv.invoice_no,
+            date: inv.created_at ? String(inv.created_at).split(' ')[0] : '',
+            service: inv.service_name || 'Consultancy Service',
+            amount: Number(inv.total_amount || 0),
+            paidAmount: String(inv.status).toLowerCase() === 'paid' ? Number(inv.total_amount || 0) : 0,
+            status: String(inv.status).toLowerCase() === 'paid' ? 'Paid' : 'Unpaid',
+            statusColor: String(inv.status).toLowerCase() === 'paid' ? '#16A34A' : '#DC2626',
+            txnRef: null,
+            paidDate: null
+          })));
+        }
+        if (Array.isArray(data.tickets)) {
+          setTickets(data.tickets.map(t => ({
+            id: t.ticket_code,
+            subject: t.subject,
+            category: t.category,
+            date: t.created_at ? String(t.created_at).split(' ')[0] : '',
+            status: t.status,
+            statusColor: t.status === 'Resolved' ? '#16A34A' : '#00BAF2',
+            lastReply: t.last_reply || 'Assigned to support.'
+          })));
+        }
+      })
+      .catch(() => {});
+  };
+
   // Initial user loading + live /me sync
   useEffect(() => {
     const syncProfile = (uObj, cObj) => {
@@ -99,7 +172,10 @@ export const CustomerPortal = () => {
       const cObj = cRaw ? JSON.parse(cRaw) : null;
       if (uObj) setAuthUser(uObj);
       if (cObj) setCustomerEntity(cObj);
-      if (uObj || cObj) syncProfile(uObj, cObj);
+      if (uObj || cObj) {
+        syncProfile(uObj, cObj);
+        loadCustomerPortalData(cObj?.id, cObj?.customer_code, cObj?.company_name || uObj?.name);
+      }
 
       const token = localStorage.getItem('dus_auth_token');
       if (token) {
@@ -115,7 +191,9 @@ export const CustomerPortal = () => {
                 setCustomerEntity(res.linked_entity);
                 localStorage.setItem('dus_linked_entity', JSON.stringify(res.linked_entity));
               }
-              syncProfile(res.user, res.linked_entity || cObj);
+              const ent = res.linked_entity || cObj;
+              syncProfile(res.user, ent);
+              loadCustomerPortalData(ent?.id, ent?.customer_code, ent?.company_name || res.user.name);
             }
           })
           .catch(() => {});
@@ -125,53 +203,8 @@ export const CustomerPortal = () => {
     }
   }, []);
 
-  // Applications / Cases State
-  const [cases, setCases] = useState([
-    {
-      id: 'DUS-CASE-2026-089',
-      schemeName: 'PMEGP Business Term Loan & 35% Govt Subsidy',
-      category: 'Central Government Subsidy',
-      appliedAmount: 2500000,
-      subsidyAmount: 875000,
-      targetBank: 'State Bank of India (Commercial Branch, Jaipur)',
-      currentStage: 3, // Stage 1 to 5
-      stageName: 'DPR & CMA Assessment Completed',
-      status: 'In Progress',
-      statusColor: '#00BAF2',
-      appliedDate: '12 Nov 2026',
-      expectedCompletion: '15 Dec 2026',
-      assignedRM: 'CA Rajesh Verma (Senior Credit Advisor)',
-      stages: [
-        { num: 1, title: 'Application Registered', date: '12 Nov 2026', done: true },
-        { num: 2, title: 'KYC & Legal Docs Verified', date: '15 Nov 2026', done: true },
-        { num: 3, title: 'Bank DPR & CMA Data Prepared', date: '21 Nov 2026', done: true },
-        { num: 4, title: 'Bank Credit Cell Underwriting', date: 'In Review', done: false, active: true },
-        { num: 5, title: 'Loan Sanction & Subsidy Disbursal', date: 'Pending', done: false }
-      ]
-    },
-    {
-      id: 'DUS-CASE-2026-114',
-      schemeName: 'CGTMSE Collateral-Free Expansion Term Loan',
-      category: 'MSME Credit Guarantee',
-      appliedAmount: 1500000,
-      subsidyAmount: 0,
-      targetBank: 'Bank of Baroda (SME Hub)',
-      currentStage: 2,
-      stageName: 'Document Verification & Financial Analysis',
-      status: 'Under Verification',
-      statusColor: '#F59E0B',
-      appliedDate: '18 Nov 2026',
-      expectedCompletion: '28 Dec 2026',
-      assignedRM: 'Neha Sharma (Credit Facilitator)',
-      stages: [
-        { num: 1, title: 'Application Registered', date: '18 Nov 2026', done: true },
-        { num: 2, title: 'KYC & Financial Analysis', date: '22 Nov 2026', done: true, active: true },
-        { num: 3, title: 'Credit Appraisal Note Prep', date: 'Pending', done: false },
-        { num: 4, title: 'Bank Branch Inspection', date: 'Pending', done: false },
-        { num: 5, title: 'Sanction Letter Issuance', date: 'Pending', done: false }
-      ]
-    }
-  ]);
+  // Applications / Cases State (Loaded from MySQL)
+  const [cases, setCases] = useState([]);
 
   // Documents in Vault
   const [documents, setDocuments] = useState([
@@ -325,33 +358,40 @@ export const CustomerPortal = () => {
     navigate('/login');
   };
 
-  // Upload handler
-  const handleUploadSubmit = (e) => {
+  // Upload handler (Persists to MySQL)
+  const handleUploadSubmit = async (e) => {
     e.preventDefault();
     if (!uploadForm.fileName && !uploadForm.docType) {
       showToast('Please specify document details.', 'error');
       return;
     }
     setUploading(true);
-    setTimeout(() => {
-      const newDoc = {
-        id: `DOC-0${documents.length + 1}`,
-        title: `${uploadForm.docType} (${uploadForm.fileName || 'Uploaded Copy'})`,
-        category: uploadForm.category,
-        type: 'PDF',
-        fileSize: '2.4 MB',
-        uploadDate: 'Today',
-        status: 'In Review',
-        statusColor: '#F59E0B',
-        verifiedBy: 'Pending Verification',
-        downloadUrl: '#'
-      };
-      setDocuments([newDoc, ...documents]);
-      setUploading(false);
-      setUploadModalOpen(false);
-      setUploadForm({ category: 'KYC', docType: 'Aadhaar Card', fileName: '', fileNotes: '' });
-      showToast('Document securely uploaded to your vault. Compliance team notified.', 'success');
-    }, 1200);
+    try {
+      const res = await fetch('/api/v1/documents.php?action=upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: `${uploadForm.docType} (${uploadForm.fileName || 'Uploaded Copy'})`,
+          category: uploadForm.category,
+          customer_name: companyName,
+          customer_code: custCode,
+          uploaded_by: displayName,
+          notes: uploadForm.fileNotes || 'Uploaded from Customer Portal'
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        loadCustomerPortalData(customerEntity?.id, custCode, companyName);
+        setUploadModalOpen(false);
+        setUploadForm({ category: 'KYC', docType: 'Aadhaar Card', fileName: '', fileNotes: '' });
+        showToast('Document securely saved to your vault.', 'success');
+      } else {
+        showToast(data.message || 'Failed to upload document.', 'error');
+      }
+    } catch {
+      showToast('Network error uploading document.', 'error');
+    }
+    setUploading(false);
   };
 
   // Payment handler (PhonePe v2 Live Checkout + Demo Fallback)
@@ -431,27 +471,38 @@ export const CustomerPortal = () => {
     setActiveTab('cases');
   };
 
-  // Support ticket submit
-  const handleSupportSubmit = (e) => {
+  // Support ticket submit (Persists to MySQL)
+  const handleSupportSubmit = async (e) => {
     e.preventDefault();
     if (!supportSubject.trim() || !supportMessage.trim()) {
       showToast('Please fill in subject and query details.', 'error');
       return;
     }
-    const newTicket = {
-      id: `TCK-${Math.floor(4100 + Math.random() * 900)}`,
-      subject: supportSubject,
-      category: supportCategory,
-      date: 'Today',
-      status: 'Open',
-      statusColor: '#00BAF2',
-      lastReply: 'Ticket received. Assigned to Support Officer.'
-    };
-    setTickets([newTicket, ...tickets]);
-    setSupportSubject('');
-    setSupportMessage('');
-    setSupportTicketModalOpen(false);
-    showToast('Support ticket raised. Priority assistance will be provided.', 'success');
+    try {
+      const res = await fetch('/api/v1/customer_portal.php?action=create_ticket', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_id: customerEntity?.id || null,
+          customer_name: companyName,
+          subject: supportSubject,
+          category: supportCategory,
+          message: supportMessage
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.status) {
+        setTickets([data.data, ...tickets]);
+        setSupportSubject('');
+        setSupportMessage('');
+        setSupportTicketModalOpen(false);
+        showToast('Support ticket saved. Priority assistance will be provided.', 'success');
+      } else {
+        showToast(data.message || 'Failed to submit ticket.', 'error');
+      }
+    } catch {
+      showToast('Network error submitting ticket.', 'error');
+    }
   };
 
   const displayName = authUser?.name || profileData.contactPerson;

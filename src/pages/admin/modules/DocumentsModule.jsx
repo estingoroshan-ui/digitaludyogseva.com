@@ -1,30 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter, getApiUrl } from '../../../router/Router';
 import { useApp } from '../../../context/AppContext';
-import { 
-  FileText, 
-  FileCheck, 
-  Search, 
-  Filter, 
-  Upload, 
-  Download, 
-  Eye, 
-  CheckCircle2, 
-  XCircle, 
-  AlertCircle, 
-  Clock, 
-  ShieldCheck, 
-  Folder, 
-  Building2, 
-  Calendar, 
-  MoreVertical, 
-  Plus, 
-  Printer, 
-  ZoomIn, 
-  ZoomOut, 
-  Maximize2, 
-  FileWarning, 
-  Archive, 
+import {
+  FileText,
+  FileCheck,
+  Search,
+  Filter,
+  Upload,
+  Download,
+  Eye,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  Clock,
+  ShieldCheck,
+  Folder,
+  Building2,
+  Calendar,
+  MoreVertical,
+  Plus,
+  Printer,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+  FileWarning,
+  Archive,
   UserCheck,
   Tag
 } from 'lucide-react';
@@ -89,7 +89,7 @@ export const DocumentsModule = () => {
   // Filter Logic
   const filteredDocs = documents.filter(doc => {
     const term = searchTerm.toLowerCase();
-    const searchMatch = 
+    const searchMatch =
       doc.title.toLowerCase().includes(term) ||
       doc.customer_name.toLowerCase().includes(term) ||
       doc.doc_code.toLowerCase().includes(term);
@@ -139,7 +139,7 @@ export const DocumentsModule = () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: docId, status: newStatus })
-    }).catch(() => {});
+    }).catch(() => { });
   };
 
   return (
@@ -155,7 +155,7 @@ export const DocumentsModule = () => {
           </p>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button 
+          <button
             type="button"
             onClick={() => showToast('Exporting document verification register...', 'info')}
             style={{
@@ -175,7 +175,7 @@ export const DocumentsModule = () => {
             <Download size={16} />
             <span>Export Register</span>
           </button>
-          <button 
+          <button
             type="button"
             onClick={() => setShowUploadModal(true)}
             style={{
@@ -207,7 +207,7 @@ export const DocumentsModule = () => {
         marginBottom: '24px'
       }}>
         {/* Card 1: Total Documents */}
-        <div 
+        <div
           onClick={() => { setActiveFolderView('all'); setStatusFilter('all'); }}
           style={{ background: '#FFFFFF', borderRadius: '12px', padding: '16px 18px', border: '1px solid #E2E8F0', cursor: 'pointer', transition: 'all 0.15s ease' }}
         >
@@ -217,7 +217,7 @@ export const DocumentsModule = () => {
         </div>
 
         {/* Card 2: Verified Documents */}
-        <div 
+        <div
           onClick={() => { setActiveFolderView('all'); setStatusFilter('verified'); }}
           style={{ background: '#FFFFFF', borderRadius: '12px', padding: '16px 18px', border: '1px solid #E2E8F0', cursor: 'pointer' }}
         >
@@ -227,7 +227,7 @@ export const DocumentsModule = () => {
         </div>
 
         {/* Card 3: Pending Verification */}
-        <div 
+        <div
           onClick={() => { setActiveFolderView('pending'); setStatusFilter('pending'); }}
           style={{ background: '#FFFFFF', borderRadius: '12px', padding: '16px 18px', border: '1px solid #E2E8F0', cursor: 'pointer' }}
         >
@@ -237,7 +237,7 @@ export const DocumentsModule = () => {
         </div>
 
         {/* Card 4: Rejected Documents */}
-        <div 
+        <div
           onClick={() => { setActiveFolderView('all'); setStatusFilter('rejected'); }}
           style={{ background: '#FFFFFF', borderRadius: '12px', padding: '16px 18px', border: '1px solid #E2E8F0', cursor: 'pointer' }}
         >
@@ -247,7 +247,7 @@ export const DocumentsModule = () => {
         </div>
 
         {/* Card 5: Expired Documents */}
-        <div 
+        <div
           onClick={() => { setActiveFolderView('expiring'); setStatusFilter('expired'); }}
           style={{ background: '#FFFFFF', borderRadius: '12px', padding: '16px 18px', border: '1px solid #E2E8F0', cursor: 'pointer' }}
         >
@@ -257,7 +257,7 @@ export const DocumentsModule = () => {
         </div>
 
         {/* Card 6: Missing Documents */}
-        <div 
+        <div
           onClick={() => showToast('Displaying checklist of 18 missing client documents', 'info')}
           style={{ background: '#FFFFFF', borderRadius: '12px', padding: '16px 18px', border: '1px solid #E2E8F0', cursor: 'pointer' }}
         >
@@ -267,7 +267,7 @@ export const DocumentsModule = () => {
         </div>
 
         {/* Card 7: Documents Requested */}
-        <div 
+        <div
           onClick={() => showToast('Listing 24 active document requisition requests', 'info')}
           style={{ background: '#FFFFFF', borderRadius: '12px', padding: '16px 18px', border: '1px solid #E2E8F0', cursor: 'pointer' }}
         >
@@ -277,7 +277,7 @@ export const DocumentsModule = () => {
         </div>
 
         {/* Card 8: Recently Uploaded */}
-        <div 
+        <div
           onClick={() => { setActiveFolderView('all'); setStatusFilter('all'); }}
           style={{ background: '#FFFFFF', borderRadius: '12px', padding: '16px 18px', border: '1px solid #E2E8F0', cursor: 'pointer' }}
         >
@@ -348,7 +348,7 @@ export const DocumentsModule = () => {
       }}>
         <div style={{ position: 'relative' }}>
           <Search size={16} color="#94A3B8" style={{ position: 'absolute', left: '12px', top: '11px' }} />
-          <input 
+          <input
             type="text"
             placeholder="Search document title, customer, or DOC ID..."
             value={searchTerm}
@@ -388,7 +388,7 @@ export const DocumentsModule = () => {
         </div>
 
         <div>
-          <input 
+          <input
             type="text"
             placeholder="Date Range ▾"
             onFocus={(e) => e.target.type = 'date'}
@@ -598,24 +598,39 @@ export const DocumentsModule = () => {
 
       {/* DOCUMENT PREVIEW WORKSPACE MODAL */}
       {previewDoc && (
-        <DocumentPreviewModal 
-          document={previewDoc} 
-          onClose={() => setPreviewDoc(null)} 
+        <DocumentPreviewModal
+          document={previewDoc}
+          onClose={() => setPreviewDoc(null)}
           onVerify={(status) => handleVerifyAction(previewDoc.id, status)}
         />
       )}
 
       {/* UPLOAD DOCUMENT MODAL */}
       {showUploadModal && (
-        <UploadDocumentModal 
+        <UploadDocumentModal
           onClose={() => setShowUploadModal(false)}
-          onUpload={async (newDoc) => {
+          onUpload={async (newDoc, rawFile) => {
             try {
-              const res = await fetch(getApiUrl('api/v1/documents.php?action=upload'), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(newDoc)
-              });
+              let res;
+              if (rawFile) {
+                const fd = new FormData();
+                fd.append('file', rawFile);
+                fd.append('title', newDoc.title);
+                fd.append('customer_name', newDoc.customer_name);
+                fd.append('category', newDoc.category);
+                fd.append('notes', newDoc.notes || '');
+                fd.append('uploaded_by', newDoc.uploaded_by || 'Staff');
+                res = await fetch(getApiUrl('api/v1/documents.php?action=upload'), {
+                  method: 'POST',
+                  body: fd
+                });
+              } else {
+                res = await fetch(getApiUrl('api/v1/documents.php?action=upload'), {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(newDoc)
+                });
+              }
               const data = await res.json();
               if (res.ok && data.success) {
                 setShowUploadModal(false);
@@ -685,16 +700,16 @@ const DocumentPreviewModal = ({ document, onClose, onVerify }) => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             {/* Zoom Controls */}
             <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.15)', borderRadius: '6px', padding: '2px 6px' }}>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => setZoom(prev => Math.max(50, prev - 10))}
                 style={{ background: 'none', border: 'none', color: '#FFFFFF', cursor: 'pointer', padding: '4px' }}
               >
                 <ZoomOut size={16} />
               </button>
               <span style={{ fontSize: '0.82rem', padding: '0 6px', fontWeight: '600' }}>{zoom}%</span>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => setZoom(prev => Math.min(200, prev + 10))}
                 style={{ background: 'none', border: 'none', color: '#FFFFFF', cursor: 'pointer', padding: '4px' }}
               >
@@ -762,7 +777,7 @@ const DocumentPreviewModal = ({ document, onClose, onVerify }) => {
 
         {/* Workspace Body: Split View (Preview Canvas + Details Panel) */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', flex: 1, overflow: 'hidden' }}>
-          
+
           {/* Left Canvas: Document Simulation Render */}
           <div style={{
             background: '#475569',
@@ -952,34 +967,24 @@ const DocumentPreviewModal = ({ document, onClose, onVerify }) => {
 // -----------------------------------------------------------------
 const UploadDocumentModal = ({ onClose, onUpload }) => {
   const [title, setTitle] = useState('');
-  const [customer, setCustomer] = useState('Sharma Agro Solutions Pvt. Ltd.');
+  const [customer, setCustomer] = useState('');
   const [category, setCategory] = useState('Business Registration');
   const [notes, setNotes] = useState('');
+  const [selectedFile, setSelectedFile] = useState(null);
 
   const handleSave = () => {
     if (!title.trim()) return;
 
     const newDoc = {
-      id: Date.now(),
-      doc_code: `DOC-2026-${Math.floor(100 + Math.random() * 900)}`,
       title: title.trim(),
-      customer_name: customer,
-      customer_code: 'CUST-301',
-      lead_name: customer,
-      project_name: 'PMEGP Business Loan',
+      customer_name: customer.trim() || 'Client',
       category: category,
       sub_category: 'Client Upload',
-      file_size: '1.4 MB',
-      file_type: 'PDF',
-      upload_date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
       uploaded_by: 'Staff Admin',
-      status: 'Under Review',
-      verified_by: 'Pending',
-      verification_date: null,
       notes: notes || 'Uploaded for verification audit.'
     };
 
-    onUpload(newDoc);
+    onUpload(newDoc, selectedFile);
   };
 
   return (
@@ -1008,8 +1013,8 @@ const UploadDocumentModal = ({ onClose, onUpload }) => {
           <h2 style={{ fontSize: '1.35rem', fontWeight: '800', color: '#002970', margin: 0 }}>
             Upload Client Document
           </h2>
-          <button 
-            type="button" 
+          <button
+            type="button"
             onClick={onClose}
             style={{ background: 'none', border: 'none', fontSize: '1.4rem', color: '#64748B', cursor: 'pointer' }}
           >
@@ -1020,18 +1025,15 @@ const UploadDocumentModal = ({ onClose, onUpload }) => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
-              Select Customer / Applicant *
+              Customer / Applicant Name *
             </label>
-            <select
+            <input
+              type="text"
+              placeholder="Enter customer or firm name..."
               value={customer}
               onChange={(e) => setCustomer(e.target.value)}
               style={{ width: '100%', padding: '10px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.9rem' }}
-            >
-              <option value="Sharma Agro Solutions Pvt. Ltd.">Sharma Agro Solutions Pvt. Ltd. (CUST-301)</option>
-              <option value="Amit Enterprises">Amit Enterprises (CUST-302)</option>
-              <option value="ABC Manufacturing Pvt Ltd">ABC Manufacturing Pvt Ltd (CUST-303)</option>
-              <option value="Goyal Agro Tech">Goyal Agro Tech (CUST-304)</option>
-            </select>
+            />
           </div>
 
           <div>
@@ -1068,9 +1070,16 @@ const UploadDocumentModal = ({ onClose, onUpload }) => {
           {/* File Picker */}
           <div style={{ border: '2px dashed #CBD5E1', borderRadius: '10px', padding: '24px', textAlign: 'center', background: '#F8FAFC' }}>
             <Upload size={28} color="#00BAF2" style={{ margin: '0 auto 8px' }} />
-            <div style={{ fontSize: '0.88rem', fontWeight: '600', color: '#002970' }}>Click to select file or drag &amp; drop</div>
-            <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '4px' }}>PDF, PNG, JPG up to 25 MB</div>
-            <input type="file" style={{ marginTop: '12px', fontSize: '0.82rem' }} />
+            <div style={{ fontSize: '0.88rem', fontWeight: '600', color: '#002970' }}>
+              {selectedFile ? `Selected: ${selectedFile.name}` : 'Click to select file (PDF, PNG, JPG)'}
+            </div>
+            <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '4px' }}>Uploads directly to secure server storage</div>
+            <input
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx"
+              onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+              style={{ marginTop: '12px', fontSize: '0.82rem' }}
+            />
           </div>
         </div>
 

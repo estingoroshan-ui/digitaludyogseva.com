@@ -1,26 +1,26 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, getApiUrl } from '../../router/Router';
 import { useApp } from '../../context/AppContext';
-import { 
-  LayoutDashboard, 
-  Users, 
-  Award, 
-  Calculator, 
-  UserCheck, 
-  Briefcase, 
-  FileCheck, 
-  Receipt, 
-  CreditCard, 
-  UserCog, 
-  CalendarCheck, 
-  Wallet, 
-  BarChart3, 
-  Settings, 
-  Search, 
-  Bell, 
-  ChevronRight, 
+import {
+  LayoutDashboard,
+  Users,
+  Award,
+  Calculator,
+  UserCheck,
+  Briefcase,
+  FileCheck,
+  Receipt,
+  CreditCard,
+  UserCog,
+  CalendarCheck,
+  Wallet,
+  BarChart3,
+  Settings,
+  Search,
+  Bell,
+  ChevronRight,
   ChevronDown,
-  Menu, 
+  Menu,
   X,
   ExternalLink,
   Smartphone,
@@ -42,7 +42,7 @@ import { EnterpriseQuickCreateModal } from '../../components/common/EnterpriseQu
 export const AdminLayout = ({ children }) => {
   const { currentPath, navigate, isActive, breadcrumbs } = useRouter();
   const { showToast, activeRole, setActiveRole } = useApp();
-  
+
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -94,7 +94,7 @@ export const AdminLayout = ({ children }) => {
           }));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => { isMounted = false; };
   }, []);
 
@@ -167,7 +167,7 @@ export const AdminLayout = ({ children }) => {
   // Filter nav groups by sidebar search
   const filteredNavGroups = navGroups.map(grp => {
     if (!sidebarSearch.trim()) return grp;
-    const filteredItems = grp.items.filter(item => 
+    const filteredItems = grp.items.filter(item =>
       item.label.toLowerCase().includes(sidebarSearch.toLowerCase())
     );
     return { ...grp, items: filteredItems };
@@ -194,10 +194,10 @@ export const AdminLayout = ({ children }) => {
     <div className="paytm-app">
       {/* 1. STICKY TOPBAR */}
       <header className="paytm-topbar" style={{ position: 'sticky', top: 0, zIndex: 100, boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-        
+
         {/* Left: Brand Logo & Hamburger */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <button 
+          <button
             type="button"
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
             className="paytm-btn paytm-btn-outline paytm-btn-sm"
@@ -208,15 +208,15 @@ export const AdminLayout = ({ children }) => {
           </button>
 
           {/* Official Brand Logo */}
-          <div 
+          <div
             onClick={() => navigate('/admin/dashboard')}
             className="paytm-logo"
             style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
-            <img 
-              src="/assets/logo.webp" 
-              alt="Digital Udyog Seva Logo" 
-              style={{ width: '34px', height: '34px', objectFit: 'contain' }} 
+            <img
+              src="/assets/logo.webp"
+              alt="Digital Udyog Seva Logo"
+              style={{ width: '34px', height: '34px', objectFit: 'contain' }}
             />
             <div>
               <span style={{ fontSize: '1.25rem', fontWeight: '800', color: '#002970' }}>Digital Udyog </span>
@@ -229,8 +229,8 @@ export const AdminLayout = ({ children }) => {
         <div style={{ position: 'relative', width: '380px' }}>
           <form onSubmit={handleSearchSubmit} className="paytm-search-box" style={{ width: '100%', background: '#F8FAFC' }}>
             <Search size={16} color="#64748B" />
-            <input 
-              type="text" 
+            <input
+              type="text"
               placeholder="Search leads, customers, projects, invoices..."
               value={globalSearch}
               onChange={(e) => {
@@ -242,11 +242,11 @@ export const AdminLayout = ({ children }) => {
               }}
             />
             {globalSearch && (
-              <X 
-                size={14} 
-                color="#94A3B8" 
-                style={{ cursor: 'pointer' }} 
-                onClick={() => { setGlobalSearch(''); setSearchDropdownOpen(false); }} 
+              <X
+                size={14}
+                color="#94A3B8"
+                style={{ cursor: 'pointer' }}
+                onClick={() => { setGlobalSearch(''); setSearchDropdownOpen(false); }}
               />
             )}
           </form>
@@ -270,7 +270,7 @@ export const AdminLayout = ({ children }) => {
                 LIVE DATABASE SEARCH RESULTS
               </div>
               {searchResults.map((res, idx) => (
-                <div 
+                <div
                   key={idx}
                   onClick={() => {
                     setSearchDropdownOpen(false);
@@ -300,7 +300,7 @@ export const AdminLayout = ({ children }) => {
 
         {/* Right: Quick-Create, Portal Links, Notifications & Profile */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          
+
           {/* Quick Create Button (+ New) */}
           <button
             type="button"
@@ -326,7 +326,7 @@ export const AdminLayout = ({ children }) => {
 
           {/* Quick Portal Switch Pills */}
           <div style={{ display: 'flex', gap: '4px', background: '#F1F5F9', padding: '3px', borderRadius: '8px' }}>
-            <button 
+            <button
               type="button"
               onClick={() => navigate('/portal/employee')}
               style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '0.75rem', fontWeight: '600', color: '#002970' }}
@@ -335,7 +335,7 @@ export const AdminLayout = ({ children }) => {
               <Smartphone size={12} color="#00BAF2" />
               <span>Employee</span>
             </button>
-            <button 
+            <button
               type="button"
               onClick={() => navigate('/portal/customer')}
               style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '0.75rem', fontWeight: '600', color: '#002970' }}
@@ -344,7 +344,7 @@ export const AdminLayout = ({ children }) => {
               <Users size={12} color="#16A34A" />
               <span>Customer</span>
             </button>
-            <button 
+            <button
               type="button"
               onClick={() => navigate('/')}
               style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '0.75rem', fontWeight: '600', color: '#64748B' }}
@@ -357,7 +357,7 @@ export const AdminLayout = ({ children }) => {
 
           {/* Notifications Bell */}
           <div style={{ position: 'relative' }}>
-            <button 
+            <button
               type="button"
               onClick={() => setNotificationsOpen(!notificationsOpen)}
               style={{ background: 'transparent', border: 'none', cursor: 'pointer', position: 'relative', padding: '6px' }}
@@ -392,7 +392,7 @@ export const AdminLayout = ({ children }) => {
 
           {/* User Profile Avatar */}
           <div style={{ position: 'relative' }}>
-            <div 
+            <div
               onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
               style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
             >
@@ -423,21 +423,21 @@ export const AdminLayout = ({ children }) => {
                   <div style={{ fontSize: '0.74rem', color: '#64748B' }}>Jaipur Head Office Branch</div>
                 </div>
 
-                <div 
+                <div
                   onClick={() => { setProfileDropdownOpen(false); navigate('/admin/settings'); }}
                   style={{ padding: '8px 16px', fontSize: '0.84rem', color: '#334155', cursor: 'pointer' }}
                 >
                   System Master Settings
                 </div>
 
-                <div 
+                <div
                   onClick={() => { setProfileDropdownOpen(false); navigate('/admin/employees'); }}
                   style={{ padding: '8px 16px', fontSize: '0.84rem', color: '#334155', cursor: 'pointer' }}
                 >
                   My Staff Profile
                 </div>
 
-                <div 
+                <div
                   onClick={() => {
                     setProfileDropdownOpen(false);
                     showToast('Logged out securely', 'info');
@@ -456,10 +456,10 @@ export const AdminLayout = ({ children }) => {
 
       {/* 2. MAIN LAYOUT: SIDEBAR + CONTENT */}
       <div className="paytm-layout">
-        
+
         {/* Left Sidebar */}
         <aside className={`paytm-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} style={{ overflowY: 'auto' }}>
-          
+
           {/* Sidebar Search Filter */}
           {!sidebarCollapsed && (
             <div style={{ padding: '12px 14px 6px 14px' }}>
@@ -491,10 +491,10 @@ export const AdminLayout = ({ children }) => {
 
               return (
                 <div key={group.key} style={{ marginBottom: '12px' }}>
-                  
+
                   {/* Group Header (if not collapsed) */}
                   {!sidebarCollapsed && group.title && (
-                    <div 
+                    <div
                       onClick={() => toggleGroup(group.key)}
                       style={{
                         padding: '6px 10px',
@@ -510,12 +510,12 @@ export const AdminLayout = ({ children }) => {
                       }}
                     >
                       <span>{group.title}</span>
-                      <ChevronDown 
-                        size={12} 
+                      <ChevronDown
+                        size={12}
                         style={{
                           transform: isGroupExpanded ? 'rotate(0deg)' : 'rotate(-90deg)',
                           transition: 'transform 0.15s ease'
-                        }} 
+                        }}
                       />
                     </div>
                   )}
@@ -526,7 +526,7 @@ export const AdminLayout = ({ children }) => {
                     const active = isActive(item.path);
 
                     return (
-                      <div 
+                      <div
                         key={item.path}
                         onClick={() => navigate(item.path)}
                         className={`paytm-nav-link ${active ? 'active' : ''}`}
@@ -577,7 +577,7 @@ export const AdminLayout = ({ children }) => {
         {/* Main Content Area */}
         <main className="paytm-main-wrapper" style={{ background: '#F4F7FB' }}>
           <div className="paytm-content" style={{ padding: '20px 24px' }}>
-            
+
             {/* Live Breadcrumbs */}
             <div className="paytm-breadcrumbs" style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', color: '#64748B' }}>
               <span onClick={() => navigate('/admin/dashboard')} style={{ cursor: 'pointer', color: '#002970', fontWeight: '600' }}>
@@ -606,9 +606,9 @@ export const AdminLayout = ({ children }) => {
       </div>
 
       {/* Global Quick Create Modal */}
-      <EnterpriseQuickCreateModal 
-        isOpen={quickCreateOpen} 
-        onClose={() => setQuickCreateOpen(false)} 
+      <EnterpriseQuickCreateModal
+        isOpen={quickCreateOpen}
+        onClose={() => setQuickCreateOpen(false)}
       />
     </div>
   );

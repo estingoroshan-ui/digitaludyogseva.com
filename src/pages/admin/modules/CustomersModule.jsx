@@ -1,18 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter, getApiUrl } from '../../../router/Router';
 import { useApp } from '../../../context/AppContext';
-import { 
-  UserCheck, 
-  Search, 
-  Filter, 
-  Phone, 
-  Mail, 
-  Building2, 
-  ChevronRight, 
-  FileText, 
-  CreditCard, 
-  Briefcase, 
-  ShieldCheck, 
+import {
+  UserCheck,
+  Search,
+  Filter,
+  Phone,
+  Mail,
+  Building2,
+  ChevronRight,
+  FileText,
+  CreditCard,
+  Briefcase,
+  ShieldCheck,
   ArrowLeft,
   Download,
   Plus,
@@ -25,6 +25,7 @@ import {
   Printer,
   X
 } from 'lucide-react';
+import { CustomFilterBar } from '../components/CustomFilterBar';
 
 export const CustomersModule = () => {
   const { currentPath, navigate, matchPath } = useRouter();
@@ -81,7 +82,7 @@ export const CustomersModule = () => {
   // -------------------------------------------------------------
   if (isCreateRoute) {
     return (
-      <CreateCustomerView 
+      <CreateCustomerView
         onCancel={() => navigate('/admin/customers')}
         onSave={async (newCust) => {
           try {
@@ -113,7 +114,7 @@ export const CustomersModule = () => {
     const custId = editMatch.id;
     const currentCust = customerList.find(c => String(c.id) === String(custId)) || getDefaultCustomerById(custId);
     return (
-      <EditCustomerView 
+      <EditCustomerView
         customer={currentCust}
         onCancel={() => navigate(`/admin/customers/${custId}`)}
         onSave={(updated) => {
@@ -132,7 +133,7 @@ export const CustomersModule = () => {
     const custId = detailMatch.id;
     const customer = customerList.find(c => String(c.id) === String(custId)) || getDefaultCustomerById(custId);
     return (
-      <Customer360View 
+      <Customer360View
         customer={customer}
         navigate={navigate}
         showToast={showToast}
@@ -143,7 +144,18 @@ export const CustomersModule = () => {
   // -------------------------------------------------------------
   // VIEW: CUSTOMERS DIRECTORY (/admin/customers)
   // -------------------------------------------------------------
+  const [activeCustomFilter, setActiveCustomFilter] = useState(null);
+
   const filteredCustomers = customerList.filter(c => {
+    if (activeCustomFilter?.criteria) {
+      const cr = activeCustomFilter.criteria;
+      if (cr.status && !(c.kyc_status || '').toLowerCase().includes(cr.status.toLowerCase())) return false;
+      if (cr.keyword) {
+        const kw = cr.keyword.toLowerCase();
+        const hit = (c.name || '').toLowerCase().includes(kw) || (c.company_name || '').toLowerCase().includes(kw) || (c.city || '').toLowerCase().includes(kw) || (c.state || '').toLowerCase().includes(kw);
+        if (!hit) return false;
+      }
+    }
     if (stateFilter !== 'All') {
       const matchState = (c.state || '').toLowerCase() === stateFilter.toLowerCase();
       if (!matchState) return false;
@@ -165,7 +177,7 @@ export const CustomersModule = () => {
         </div>
 
         <div style={{ display: 'flex', gap: '10px' }}>
-          <button 
+          <button
             type="button"
             onClick={() => showToast('Exporting Customer Directory to Excel...', 'info')}
             className="paytm-btn paytm-btn-outline paytm-btn-sm"
@@ -173,7 +185,7 @@ export const CustomersModule = () => {
             <Download size={15} />
             <span>Export</span>
           </button>
-          <button 
+          <button
             type="button"
             onClick={() => navigate('/admin/customers/create')}
             className="paytm-btn paytm-btn-primary paytm-btn-sm"
@@ -194,30 +206,38 @@ export const CustomersModule = () => {
 
         <div className="paytm-card" style={{ padding: '16px 20px', borderLeft: '4px solid #00BAF2' }}>
           <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '600' }}>ACTIVE MSME BORROWERS</div>
-          <div style={{ fontSize: '1.65rem', fontWeight: '800', color: '#00BAF2', marginTop: '4px' }}>285</div>
-          <span style={{ fontSize: '0.74rem', color: '#64748B' }}>Loan Processing Underway</span>
+          <div style={{ fontSize: '1.65rem', fontWeight: '800', color: '#00BAF2', marginTop: '4px' }}>{customerList.length}</div>
+          <span style={{ fontSize: '0.74rem', color: '#64748B' }}>Live Registered Profiles</span>
         </div>
 
         <div className="paytm-card" style={{ padding: '16px 20px', borderLeft: '4px solid #16A34A' }}>
           <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '600' }}>KYC VERIFIED STATUS</div>
-          <div style={{ fontSize: '1.65rem', fontWeight: '800', color: '#16A34A', marginTop: '4px' }}>304</div>
-          <span style={{ fontSize: '0.74rem', color: '#16A34A', fontWeight: '600' }}>95.3% Verified Compliance</span>
+          <div style={{ fontSize: '1.65rem', fontWeight: '800', color: '#16A34A', marginTop: '4px' }}>{customerList.filter(c => c.kyc_status === 'Verified').length}</div>
+          <span style={{ fontSize: '0.74rem', color: '#16A34A', fontWeight: '600' }}>Verified Compliance</span>
         </div>
 
         <div className="paytm-card" style={{ padding: '16px 20px', borderLeft: '4px solid #F59E0B' }}>
-          <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '600' }}>TOTAL OUTSTANDING FEES</div>
-          <div style={{ fontSize: '1.65rem', fontWeight: '800', color: '#002970', marginTop: '4px' }}>₹1,42,000</div>
-          <span style={{ fontSize: '0.74rem', color: '#F59E0B', fontWeight: '600' }}>Across 18 Milestone Invoices</span>
+          <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '600' }}>STATES COVERED</div>
+          <div style={{ fontSize: '1.65rem', fontWeight: '800', color: '#002970', marginTop: '4px' }}>{new Set(customerList.map(c => c.state).filter(Boolean)).size}</div>
+          <span style={{ fontSize: '0.74rem', color: '#F59E0B', fontWeight: '600' }}>Pan-India Reach</span>
         </div>
       </div>
+
+      {/* Custom Status & Custom Filter Builder */}
+      <CustomFilterBar
+        module="customers"
+        activeFilterId={activeCustomFilter?.id}
+        onApplyFilter={(f) => setActiveCustomFilter(f)}
+        onClearFilter={() => setActiveCustomFilter(null)}
+      />
 
       {/* Filter and Search Bar */}
       <div className="paytm-card mb-4" style={{ padding: '14px 20px' }}>
         <div style={{ display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap' }}>
           <div style={{ flex: '1', minWidth: '260px', position: 'relative' }}>
             <Search size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: '#94A3B8' }} />
-            <input 
-              type="text" 
+            <input
+              type="text"
               placeholder="Search by customer name, mobile, email, code, city..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -227,7 +247,7 @@ export const CustomersModule = () => {
           </div>
 
           <div style={{ display: 'flex', gap: '10px' }}>
-            <select 
+            <select
               value={stateFilter}
               onChange={(e) => setStateFilter(e.target.value)}
               className="paytm-form-control"
@@ -241,7 +261,7 @@ export const CustomersModule = () => {
               <option value="Delhi">Delhi</option>
             </select>
 
-            <button 
+            <button
               type="button"
               onClick={() => { setSearchTerm(''); setStateFilter('All'); }}
               className="paytm-btn paytm-btn-outline paytm-btn-sm"
@@ -313,9 +333,9 @@ export const CustomersModule = () => {
                         {displayLocation}
                       </td>
                       <td>
-                        <span style={{ 
-                          fontSize: '0.76rem', 
-                          fontWeight: '600', 
+                        <span style={{
+                          fontSize: '0.76rem',
+                          fontWeight: '600',
                           color: '#002970',
                           background: '#E0F2FE',
                           padding: '3px 8px',
@@ -334,7 +354,7 @@ export const CustomersModule = () => {
                       </td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                          <button 
+                          <button
                             type="button"
                             onClick={() => navigate(`/admin/customers/${cust.id}/edit`)}
                             className="paytm-btn paytm-btn-outline paytm-btn-sm"
@@ -342,7 +362,7 @@ export const CustomersModule = () => {
                           >
                             Edit
                           </button>
-                          <button 
+                          <button
                             type="button"
                             onClick={() => navigate(`/admin/customers/${cust.id}`)}
                             className="paytm-btn paytm-btn-primary paytm-btn-sm"
@@ -361,11 +381,11 @@ export const CustomersModule = () => {
         </div>
 
         {/* Pagination Bar */}
-        <div style={{ 
-          display: 'flex', 
-          justifyContent: 'space-between', 
-          alignItems: 'center', 
-          padding: '12px 20px', 
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '12px 20px',
           borderTop: '1px solid #E2E8F0',
           background: '#F8FAFC',
           fontSize: '0.85rem',
@@ -375,7 +395,7 @@ export const CustomersModule = () => {
             Showing Page {page} of {Math.ceil(totalCount / recordsPerPage)} ({totalCount} total customers)
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button 
+            <button
               type="button"
               disabled={page <= 1}
               onClick={() => setPage(p => Math.max(1, p - 1))}
@@ -384,7 +404,7 @@ export const CustomersModule = () => {
             >
               Previous
             </button>
-            <button 
+            <button
               type="button"
               disabled={page * recordsPerPage >= totalCount}
               onClick={() => setPage(p => p + 1)}
@@ -463,14 +483,14 @@ const Customer360View = ({ customer, navigate, showToast }) => {
           {/* Left: Avatar + Details */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
             {/* Initials Circle */}
-            <div style={{ 
-              width: '56px', 
-              height: '56px', 
-              borderRadius: '50%', 
-              background: '#E0F2FE', 
-              color: '#002970', 
-              display: 'flex', 
-              alignItems: 'center', 
+            <div style={{
+              width: '56px',
+              height: '56px',
+              borderRadius: '50%',
+              background: '#E0F2FE',
+              color: '#002970',
+              display: 'flex',
+              alignItems: 'center',
               justifyContent: 'center',
               fontSize: '1.25rem',
               fontWeight: '800',
@@ -504,7 +524,7 @@ const Customer360View = ({ customer, navigate, showToast }) => {
           {/* Right: 4 Action Buttons matching Image 1 */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ display: 'flex', gap: '10px' }}>
-              <button 
+              <button
                 type="button"
                 onClick={() => navigate(`/admin/customers/${customer.id}/edit`)}
                 className="paytm-btn paytm-btn-outline paytm-btn-sm"
@@ -512,7 +532,7 @@ const Customer360View = ({ customer, navigate, showToast }) => {
               >
                 Edit Profile
               </button>
-              <button 
+              <button
                 type="button"
                 onClick={() => navigate('/admin/projects/create')}
                 className="paytm-btn paytm-btn-primary paytm-btn-sm"
@@ -522,7 +542,7 @@ const Customer360View = ({ customer, navigate, showToast }) => {
               </button>
             </div>
             <div style={{ display: 'flex', gap: '10px' }}>
-              <button 
+              <button
                 type="button"
                 onClick={() => setPaymentModalOpen(true)}
                 className="paytm-btn paytm-btn-outline paytm-btn-sm"
@@ -530,7 +550,7 @@ const Customer360View = ({ customer, navigate, showToast }) => {
               >
                 Add Payment
               </button>
-              <button 
+              <button
                 type="button"
                 onClick={() => setInvoiceModalOpen(true)}
                 className="paytm-btn paytm-btn-outline paytm-btn-sm"
@@ -633,7 +653,7 @@ const Customer360View = ({ customer, navigate, showToast }) => {
             <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', margin: '0 0 16px 0' }}>
               Active Projects
             </h3>
-            
+
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {/* Project 1: PMEGP */}
               <div style={{ background: '#F8FAFC', padding: '16px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
@@ -784,8 +804,8 @@ const Customer360View = ({ customer, navigate, showToast }) => {
             <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', margin: 0 }}>
               Client Billing &amp; Tax Invoices
             </h3>
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={() => setInvoiceModalOpen(true)}
               className="paytm-btn paytm-btn-primary paytm-btn-sm"
             >
@@ -814,7 +834,7 @@ const Customer360View = ({ customer, navigate, showToast }) => {
                 <td><span className="paytm-badge paytm-badge-success">Paid</span></td>
                 <td style={{ textAlign: 'right' }}>
                   <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                    <a 
+                    <a
                       href={getApiUrl('api/v1/generate_pdf.php?type=invoice&id=INV-2026-904&mode=inline')}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -824,7 +844,7 @@ const Customer360View = ({ customer, navigate, showToast }) => {
                       <ExternalLink size={14} />
                       <span>Preview PDF</span>
                     </a>
-                    <a 
+                    <a
                       href={getApiUrl('api/v1/generate_pdf.php?type=invoice&id=INV-2026-904&mode=download')}
                       className="paytm-btn paytm-btn-primary paytm-btn-sm"
                       style={{ padding: '4px 10px', fontSize: '0.78rem' }}
@@ -880,7 +900,7 @@ const Customer360View = ({ customer, navigate, showToast }) => {
               </h3>
               <span style={{ fontSize: '0.82rem', color: '#64748B' }}>Proprietary MSME Credit Feasibility Model</span>
             </div>
-            <a 
+            <a
               href={getApiUrl('api/v1/generate_pdf.php?type=scorecard&id=CUST-301&mode=download')}
               className="paytm-btn paytm-btn-primary paytm-btn-sm"
             >
@@ -969,7 +989,7 @@ const Customer360View = ({ customer, navigate, showToast }) => {
                     state: customer.state || 'Rajasthan',
                     city: customer.city || 'Jaipur'
                   }));
-                } catch (e) {}
+                } catch (e) { }
                 navigate('/admin/eligibility');
               }}
               className="paytm-btn paytm-btn-primary paytm-btn-sm"
@@ -1341,12 +1361,12 @@ const Customer360View = ({ customer, navigate, showToast }) => {
                 <button type="button" onClick={() => setInvoiceModalOpen(false)} className="paytm-btn paytm-btn-outline paytm-btn-sm">
                   Cancel
                 </button>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={() => {
                     setInvoiceModalOpen(false);
                     showToast('Tax invoice generated and dispatched to client ledger.', 'success');
-                  }} 
+                  }}
                   className="paytm-btn paytm-btn-primary paytm-btn-sm"
                 >
                   Generate &amp; Dispatch
@@ -1401,8 +1421,8 @@ const CreateCustomerView = ({ onCancel, onSave }) => {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
           <div className="paytm-form-group">
             <label className="paytm-form-label">Borrower / Contact Person Name *</label>
-            <input 
-              type="text" 
+            <input
+              type="text"
               required
               value={formData.name}
               onChange={e => setFormData({ ...formData, name: e.target.value })}
@@ -1413,8 +1433,8 @@ const CreateCustomerView = ({ onCancel, onSave }) => {
 
           <div className="paytm-form-group">
             <label className="paytm-form-label">Enterprise / Company Name</label>
-            <input 
-              type="text" 
+            <input
+              type="text"
               value={formData.company_name}
               onChange={e => setFormData({ ...formData, company_name: e.target.value })}
               className="paytm-form-control"
@@ -1424,8 +1444,8 @@ const CreateCustomerView = ({ onCancel, onSave }) => {
 
           <div className="paytm-form-group">
             <label className="paytm-form-label">Mobile Number *</label>
-            <input 
-              type="tel" 
+            <input
+              type="tel"
               required
               value={formData.mobile}
               onChange={e => setFormData({ ...formData, mobile: e.target.value })}
@@ -1436,8 +1456,8 @@ const CreateCustomerView = ({ onCancel, onSave }) => {
 
           <div className="paytm-form-group">
             <label className="paytm-form-label">Email Address</label>
-            <input 
-              type="email" 
+            <input
+              type="email"
               value={formData.email}
               onChange={e => setFormData({ ...formData, email: e.target.value })}
               className="paytm-form-control"
@@ -1447,8 +1467,8 @@ const CreateCustomerView = ({ onCancel, onSave }) => {
 
           <div className="paytm-form-group">
             <label className="paytm-form-label">City</label>
-            <input 
-              type="text" 
+            <input
+              type="text"
               value={formData.city}
               onChange={e => setFormData({ ...formData, city: e.target.value })}
               className="paytm-form-control"
@@ -1457,7 +1477,7 @@ const CreateCustomerView = ({ onCancel, onSave }) => {
 
           <div className="paytm-form-group">
             <label className="paytm-form-label">State</label>
-            <select 
+            <select
               value={formData.state}
               onChange={e => setFormData({ ...formData, state: e.target.value })}
               className="paytm-form-control"
@@ -1472,7 +1492,7 @@ const CreateCustomerView = ({ onCancel, onSave }) => {
 
           <div className="paytm-form-group">
             <label className="paytm-form-label">Constitution / Entity Type</label>
-            <select 
+            <select
               value={formData.business_type}
               onChange={e => setFormData({ ...formData, business_type: e.target.value })}
               className="paytm-form-control"
@@ -1486,8 +1506,8 @@ const CreateCustomerView = ({ onCancel, onSave }) => {
 
           <div className="paytm-form-group">
             <label className="paytm-form-label">GSTIN (Optional)</label>
-            <input 
-              type="text" 
+            <input
+              type="text"
               value={formData.gstin}
               onChange={e => setFormData({ ...formData, gstin: e.target.value })}
               className="paytm-form-control"
@@ -1546,8 +1566,8 @@ const EditCustomerView = ({ customer, onCancel, onSave }) => {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
           <div className="paytm-form-group">
             <label className="paytm-form-label">Borrower Name</label>
-            <input 
-              type="text" 
+            <input
+              type="text"
               required
               value={formData.name}
               onChange={e => setFormData({ ...formData, name: e.target.value })}
@@ -1557,8 +1577,8 @@ const EditCustomerView = ({ customer, onCancel, onSave }) => {
 
           <div className="paytm-form-group">
             <label className="paytm-form-label">Enterprise / Company Name</label>
-            <input 
-              type="text" 
+            <input
+              type="text"
               value={formData.company_name}
               onChange={e => setFormData({ ...formData, company_name: e.target.value })}
               className="paytm-form-control"
@@ -1567,8 +1587,8 @@ const EditCustomerView = ({ customer, onCancel, onSave }) => {
 
           <div className="paytm-form-group">
             <label className="paytm-form-label">Mobile</label>
-            <input 
-              type="tel" 
+            <input
+              type="tel"
               required
               value={formData.mobile}
               onChange={e => setFormData({ ...formData, mobile: e.target.value })}
@@ -1578,8 +1598,8 @@ const EditCustomerView = ({ customer, onCancel, onSave }) => {
 
           <div className="paytm-form-group">
             <label className="paytm-form-label">City</label>
-            <input 
-              type="text" 
+            <input
+              type="text"
               value={formData.city}
               onChange={e => setFormData({ ...formData, city: e.target.value })}
               className="paytm-form-control"

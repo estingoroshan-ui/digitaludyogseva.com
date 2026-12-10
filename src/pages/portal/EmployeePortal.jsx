@@ -74,9 +74,9 @@ export const EmployeePortal = () => {
   const [activeTab, setActiveTab] = useState('workspace');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Attendance & Leave State
-  const [isCheckedIn, setIsCheckedIn] = useState(true);
-  const [checkTime, setCheckTime] = useState('09:30 AM');
+  // Attendance & Leave State (Persisted in MySQL)
+  const [isCheckedIn, setIsCheckedIn] = useState(false);
+  const [checkTime, setCheckTime] = useState('--:--');
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
   const [leaveForm, setLeaveForm] = useState({
     type: 'Casual Leave',
@@ -84,10 +84,7 @@ export const EmployeePortal = () => {
     toDate: '',
     reason: ''
   });
-  const [leaveHistory, setLeaveHistory] = useState([
-    { id: 'LV-2026-04', type: 'Casual Leave', dates: '14 Nov 2026', days: 1, status: 'Approved', color: '#16A34A' },
-    { id: 'LV-2026-02', type: 'Sick Leave', dates: '03 Oct 2026', days: 1, status: 'Approved', color: '#16A34A' }
-  ]);
+  const [leaveHistory, setLeaveHistory] = useState([]);
 
   // Daily Staff Task Queue
   const [tasks, setTasks] = useState([
@@ -124,6 +121,35 @@ export const EmployeePortal = () => {
         // Offline / fallback to cached localStorage permissions
       });
   }, []);
+
+  // Sync Attendance & Leaves from MySQL
+  useEffect(() => {
+    const code = linkedEntity?.emp_code || authUser?.emp_code || 'EMP-001';
+    fetch(getApiUrl(`api/v1/hrms_portal.php?action=my_status&emp_code=${encodeURIComponent(code)}`))
+      .then(r => r.json())
+      .then(data => {
+        if (data.status) {
+          if (data.attendance) {
+            const att = data.attendance;
+            const checkedIn = att.status === 'Checked In';
+            setIsCheckedIn(checkedIn);
+            setCheckTime(checkedIn ? (att.check_in_time || '--:--') : (att.check_out_time || '--:--'));
+          }
+          if (Array.isArray(data.leaves)) {
+            setLeaveHistory(
+              data.leaves.map(lv => ({
+                id: lv.leave_code,
+                type: lv.leave_type,
+                dates: lv.to_date && lv.to_date !== lv.from_date ? `${lv.from_date} to ${lv.to_date}` : lv.from_date,
+                status: lv.status,
+                color: lv.status === 'Approved' ? '#16A34A' : lv.status === 'Rejected' ? '#DC2626' : '#F59E0B'
+              }))
+            );
+          }
+        }
+      })
+      .catch(() => {});
+  }, [linkedEntity, authUser]);
 
   // Role-Wise Permission Checker (supports dot & underscore keys + wildcard)
   const hasAnyPermission = (requiredKeys = []) => {
@@ -270,16 +296,24 @@ export const EmployeePortal = () => {
   const empCode = linkedEntity?.emp_code || authUser?.emp_code || 'EMP-2026-01';
   const department = linkedEntity?.department || 'Operations & Advisory';
 
-  const handleToggleAttendance = () => {
-    const now = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-    if (isCheckedIn) {
-      setIsCheckedIn(false);
-      setCheckTime(now);
-      showToast(`Checked out at ${now}. Have a great evening!`, 'info');
-    } else {
-      setIsCheckedIn(true);
-      setCheckTime(now);
-      showToast(`Checked in at ${now}. Attendance recorded.`, 'success');
+  const handleToggleAttendance = async () => {
+    const punchType = isCheckedIn ? 'out' : 'in';
+    try {
+      const res = await fetch(getApiUrl('api/v1/hrms_portal.php?action=punch'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emp_code: empCode, staff_name: staffName, punch_type: punchType })
+      });
+      const data = await res.json();
+      if (res.ok && data.status) {
+        setIsCheckedIn(data.checked_in);
+        setCheckTime(data.time);
+        showToast(data.message, data.checked_in ? 'success' : 'info');
+      } else {
+        showToast(data.message || 'Failed to record attendance.', 'error');
+      }
+    } catch {
+      showToast('Network error recording attendance.', 'error');
     }
   };
 
@@ -289,26 +323,47 @@ export const EmployeePortal = () => {
     );
   };
 
-  const handleLeaveSubmit = (e) => {
+  const handleLeaveSubmit = async (e) => {
     e.preventDefault();
     if (!leaveForm.fromDate || !leaveForm.reason.trim()) {
       showToast('Please select a date and enter a reason.', 'error');
       return;
     }
-    const newLeave = {
-      id: `LV-2026-0${leaveHistory.length + 5}`,
-      type: leaveForm.type,
-      dates: leaveForm.toDate && leaveForm.toDate !== leaveForm.fromDate
-        ? `${leaveForm.fromDate} to ${leaveForm.toDate}`
-        : leaveForm.fromDate,
-      days: 1,
-      status: 'Pending Approval',
-      color: '#F59E0B'
-    };
-    setLeaveHistory(prev => [newLeave, ...prev]);
-    setLeaveModalOpen(false);
-    setLeaveForm({ type: 'Casual Leave', fromDate: '', toDate: '', reason: '' });
-    showToast('Leave request submitted to HR & Reporting Manager.', 'success');
+    try {
+      const res = await fetch(getApiUrl('api/v1/hrms_portal.php?action=apply_leave'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          emp_code: empCode,
+          staff_name: staffName,
+          leave_type: leaveForm.type,
+          from_date: leaveForm.fromDate,
+          to_date: leaveForm.toDate || leaveForm.fromDate,
+          reason: leaveForm.reason
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.status) {
+        const lv = data.data;
+        setLeaveHistory(prev => [
+          {
+            id: lv.leave_code,
+            type: lv.leave_type,
+            dates: lv.to_date && lv.to_date !== lv.from_date ? `${lv.from_date} to ${lv.to_date}` : lv.from_date,
+            status: lv.status,
+            color: '#F59E0B'
+          },
+          ...prev
+        ]);
+        setLeaveModalOpen(false);
+        setLeaveForm({ type: 'Casual Leave', fromDate: '', toDate: '', reason: '' });
+        showToast('Leave request saved to database.', 'success');
+      } else {
+        showToast(data.message || 'Failed to submit leave request.', 'error');
+      }
+    } catch {
+      showToast('Network error submitting leave request.', 'error');
+    }
   };
 
   const handleLogout = () => {

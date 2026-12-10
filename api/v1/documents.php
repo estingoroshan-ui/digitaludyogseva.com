@@ -43,6 +43,7 @@ try {
             file_name VARCHAR(255) NULL,
             file_size VARCHAR(50) NULL,
             file_type VARCHAR(30) DEFAULT 'PDF',
+            file_path VARCHAR(500) NULL,
             upload_date DATE NULL,
             uploaded_by VARCHAR(100) NULL,
             status VARCHAR(50) DEFAULT 'Pending',
@@ -52,6 +53,8 @@ try {
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
+
+    try { $pdo->exec("ALTER TABLE documents ADD COLUMN file_path VARCHAR(500) NULL"); } catch (Throwable $e) {}
 
     if ($action === 'list') {
         $stmt = $pdo->query("SELECT * FROM documents ORDER BY id DESC");
@@ -84,28 +87,50 @@ try {
     }
 
     if ($action === 'upload') {
-        $title = trim($inputData['title'] ?? '');
+        $title = trim($_POST['title'] ?? $inputData['title'] ?? '');
         if (empty($title)) {
             throw new Exception('Document title is required.');
         }
-        $customerName = trim($inputData['customer_name'] ?? 'Client');
-        $customerCode = trim($inputData['customer_code'] ?? '');
-        $leadName = trim($inputData['lead_name'] ?? $customerName);
-        $projectName = trim($inputData['project_name'] ?? 'General Advisory');
-        $category = trim($inputData['category'] ?? 'Business Registration');
-        $subCategory = trim($inputData['sub_category'] ?? 'General Document');
-        $fileName = trim($inputData['file_name'] ?? (strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', $title)) . '.pdf'));
-        $fileSize = trim($inputData['file_size'] ?? '1.2 MB');
-        $uploadedBy = trim($inputData['uploaded_by'] ?? 'Staff');
-        $notes = trim($inputData['notes'] ?? 'Uploaded and queued for verification.');
+        $customerName = trim($_POST['customer_name'] ?? $inputData['customer_name'] ?? 'Client');
+        $customerCode = trim($_POST['customer_code'] ?? $inputData['customer_code'] ?? '');
+        $leadName = trim($_POST['lead_name'] ?? $inputData['lead_name'] ?? $customerName);
+        $projectName = trim($_POST['project_name'] ?? $inputData['project_name'] ?? 'General Advisory');
+        $category = trim($_POST['category'] ?? $inputData['category'] ?? 'Business Registration');
+        $subCategory = trim($_POST['sub_category'] ?? $inputData['sub_category'] ?? 'General Document');
+        $fileName = trim($_POST['file_name'] ?? $inputData['file_name'] ?? (strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', $title)) . '.pdf'));
+        $fileSize = trim($_POST['file_size'] ?? $inputData['file_size'] ?? '1.2 MB');
+        $fileType = 'PDF';
+        $filePath = null;
+
+        // Handle real multipart file upload if provided
+        if (!empty($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
+            $uploadDir = __DIR__ . '/../../uploads/documents/';
+            if (!is_dir($uploadDir)) {
+                @mkdir($uploadDir, 0755, true);
+            }
+            $origName = basename($_FILES['file']['name']);
+            $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION)) ?: 'pdf';
+            $safeName = time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $origName);
+            $destPath = $uploadDir . $safeName;
+            if (move_uploaded_file($_FILES['file']['tmp_name'], $destPath)) {
+                $fileName = $origName;
+                $bytes = (int)$_FILES['file']['size'];
+                $fileSize = $bytes >= 1048576 ? round($bytes / 1048576, 2) . ' MB' : max(1, round($bytes / 1024)) . ' KB';
+                $fileType = strtoupper($ext);
+                $filePath = '/uploads/documents/' . $safeName;
+            }
+        }
+
+        $uploadedBy = trim($_POST['uploaded_by'] ?? $inputData['uploaded_by'] ?? 'Staff');
+        $notes = trim($_POST['notes'] ?? $inputData['notes'] ?? 'Uploaded and queued for verification.');
         $docCode = 'DOC-' . date('Y') . '-' . rand(1000, 9999);
         $uploadDate = date('Y-m-d');
 
         $stmt = $pdo->prepare("
-            INSERT INTO documents (doc_code, title, customer_name, customer_code, lead_name, project_name, category, sub_category, file_name, file_size, file_type, upload_date, uploaded_by, status, verified_by, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PDF', ?, ?, 'Pending', 'Pending Verification', ?)
+            INSERT INTO documents (doc_code, title, customer_name, customer_code, lead_name, project_name, category, sub_category, file_name, file_size, file_type, file_path, upload_date, uploaded_by, status, verified_by, notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', 'Pending Verification', ?)
         ");
-        $stmt->execute([$docCode, $title, $customerName, $customerCode, $leadName, $projectName, $category, $subCategory, $fileName, $fileSize, $uploadDate, $uploadedBy, $notes]);
+        $stmt->execute([$docCode, $title, $customerName, $customerCode, $leadName, $projectName, $category, $subCategory, $fileName, $fileSize, $fileType, $filePath, $uploadDate, $uploadedBy, $notes]);
         $newId = (int)$pdo->lastInsertId();
 
         echo json_encode([
@@ -123,7 +148,8 @@ try {
                 'sub_category' => $subCategory,
                 'file_name' => $fileName,
                 'file_size' => $fileSize,
-                'file_type' => 'PDF',
+                'file_type' => $fileType,
+                'file_path' => $filePath,
                 'upload_date' => $uploadDate,
                 'uploaded_by' => $uploadedBy,
                 'status' => 'Pending',

@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter, getApiUrl } from '../../../router/Router';
 import { useApp } from '../../../context/AppContext';
-import { 
-  Briefcase, 
-  Search, 
-  Filter, 
-  Plus, 
-  CheckCircle2, 
-  Clock, 
-  AlertCircle, 
-  Building2, 
-  IndianRupee, 
-  ChevronRight, 
+import {
+  Briefcase,
+  Search,
+  Filter,
+  Plus,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+  Building2,
+  IndianRupee,
+  ChevronRight,
   ArrowLeft,
   FileText,
   ShieldCheck,
@@ -21,6 +21,7 @@ import {
   Landmark,
   Layers
 } from 'lucide-react';
+import { CustomFilterBar } from '../components/CustomFilterBar';
 
 // 4-Stage Consultancy Workflow Definitions (per client specification)
 const STAGE_OPTIONS = [
@@ -163,7 +164,7 @@ export const ProjectsModule = () => {
   // -------------------------------------------------------------
   if (isCreateRoute) {
     return (
-      <CreateProjectView 
+      <CreateProjectView
         onCancel={() => navigate('/admin/projects')}
         onSave={async (newProj) => {
           const stageObj = STAGE_OPTIONS.find(s => s.id === Number(newProj.stageNum)) || STAGE_OPTIONS[0];
@@ -202,7 +203,7 @@ export const ProjectsModule = () => {
     const editId = editMatch.params.id;
     const existing = projectsList.find(p => String(p.id) === String(editId)) || projectsList[0];
     return (
-      <EditProjectView 
+      <EditProjectView
         project={existing}
         onCancel={() => navigate(`/admin/projects/${editId}`)}
         onSave={(updated) => {
@@ -249,7 +250,7 @@ export const ProjectsModule = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <button 
+            <button
               type="button"
               onClick={() => navigate('/admin/projects')}
               className="paytm-btn paytm-btn-outline paytm-btn-sm"
@@ -268,7 +269,7 @@ export const ProjectsModule = () => {
           </div>
 
           <div style={{ display: 'flex', gap: '10px' }}>
-            <button 
+            <button
               type="button"
               onClick={() => navigate(`/admin/projects/${project.id}/edit`)}
               className="paytm-btn paytm-btn-outline paytm-btn-sm"
@@ -366,7 +367,7 @@ export const ProjectsModule = () => {
 
           {/* Simple 2-Column Controls */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '18px' }}>
-            
+
             {/* Left Box: File Location & Status */}
             <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '18px' }}>
               <div style={{ fontSize: '0.9rem', fontWeight: '800', color: '#002970', marginBottom: '12px' }}>
@@ -503,7 +504,18 @@ export const ProjectsModule = () => {
   // -------------------------------------------------------------
   // VIEW 2: MAIN PROJECTS LIST (/admin/projects)
   // -------------------------------------------------------------
+  const [activeCustomFilter, setActiveCustomFilter] = useState(null);
+
   const filteredProjects = projectsList.filter(p => {
+    if (activeCustomFilter?.criteria) {
+      const cr = activeCustomFilter.criteria;
+      if (cr.status && !(p.currentStage || '').toLowerCase().includes(cr.status.toLowerCase()) && !(p.status || '').toLowerCase().includes(cr.status.toLowerCase())) return false;
+      if (cr.keyword) {
+        const kw = cr.keyword.toLowerCase();
+        if (!p.name.toLowerCase().includes(kw) && !p.code.toLowerCase().includes(kw) && !p.customer.toLowerCase().includes(kw)) return false;
+      }
+      if (cr.minAmount && Number(p.loanAmount || 0) < Number(cr.minAmount)) return false;
+    }
     const term = searchTerm.toLowerCase();
     const matchesSearch = p.name.toLowerCase().includes(term) || p.code.toLowerCase().includes(term) || p.customer.toLowerCase().includes(term);
     const matchesStage = stageFilter === 'All' || String(p.stageNum) === stageFilter;
@@ -520,7 +532,7 @@ export const ProjectsModule = () => {
             Track Govt Loans, IT/Software, Call Center &amp; Compliance projects across DUS Office ➔ Govt Dept ➔ Bank ➔ Subsidy Claim
           </p>
         </div>
-        <button 
+        <button
           type="button"
           onClick={() => navigate('/admin/projects/create')}
           className="paytm-btn paytm-btn-primary"
@@ -549,13 +561,21 @@ export const ProjectsModule = () => {
         ))}
       </div>
 
+      {/* Custom Status & Custom Filter Builder */}
+      <CustomFilterBar
+        module="projects"
+        activeFilterId={activeCustomFilter?.id}
+        onApplyFilter={(f) => setActiveCustomFilter(f)}
+        onClearFilter={() => setActiveCustomFilter(null)}
+      />
+
       {/* Search & Filter */}
       <div className="paytm-card" style={{ padding: '16px 20px', marginBottom: '20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: '#F1F5F9', padding: '8px 14px', borderRadius: '8px', width: '300px' }}>
             <Search size={16} color="#64748B" />
-            <input 
-              type="text" 
+            <input
+              type="text"
               placeholder="Search project, ID, or customer..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
@@ -645,7 +665,7 @@ export const ProjectsModule = () => {
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                      <button 
+                      <button
                         type="button"
                         onClick={() => navigate(`/admin/projects/${p.id}/edit`)}
                         className="paytm-btn paytm-btn-outline paytm-btn-sm"
@@ -653,7 +673,7 @@ export const ProjectsModule = () => {
                       >
                         Edit
                       </button>
-                      <button 
+                      <button
                         type="button"
                         onClick={() => navigate(`/admin/projects/${p.id}`)}
                         className="paytm-btn paytm-btn-outline paytm-btn-sm"
@@ -724,8 +744,8 @@ const CreateProjectView = ({ onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Project / Enterprise Title *
             </label>
-            <input 
-              type="text" 
+            <input
+              type="text"
               required
               value={formData.name}
               onChange={e => setFormData({ ...formData, name: e.target.value })}
@@ -738,8 +758,8 @@ const CreateProjectView = ({ onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Associated Customer / Enterprise *
             </label>
-            <input 
-              type="text" 
+            <input
+              type="text"
               required
               value={formData.customer}
               onChange={e => setFormData({ ...formData, customer: e.target.value })}
@@ -752,7 +772,7 @@ const CreateProjectView = ({ onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Project Category / Type *
             </label>
-            <select 
+            <select
               value={formData.projectType}
               onChange={e => setFormData({ ...formData, projectType: e.target.value })}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
@@ -767,7 +787,7 @@ const CreateProjectView = ({ onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Concerned Government Department
             </label>
-            <select 
+            <select
               value={formData.govtDepartment}
               onChange={e => setFormData({ ...formData, govtDepartment: e.target.value })}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
@@ -782,7 +802,7 @@ const CreateProjectView = ({ onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Initial Stage
             </label>
-            <select 
+            <select
               value={formData.stageNum}
               onChange={e => {
                 const stgNum = Number(e.target.value);
@@ -801,7 +821,7 @@ const CreateProjectView = ({ onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Sub-Status / Hold Reason
             </label>
-            <select 
+            <select
               value={formData.subStatus}
               onChange={e => setFormData({ ...formData, subStatus: e.target.value })}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
@@ -816,8 +836,8 @@ const CreateProjectView = ({ onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Project Value / Loan Amount (₹)
             </label>
-            <input 
-              type="number" 
+            <input
+              type="number"
               value={formData.loanAmount}
               onChange={e => setFormData({ ...formData, loanAmount: Number(e.target.value) })}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}
@@ -829,7 +849,7 @@ const CreateProjectView = ({ onCancel, onSave }) => {
               Internal Desk &amp; Authority Person
             </label>
             <div style={{ display: 'flex', gap: '8px' }}>
-              <select 
+              <select
                 value={formData.internalDesk}
                 onChange={e => setFormData({ ...formData, internalDesk: e.target.value })}
                 style={{ width: '45%', padding: '10px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.86rem', background: '#fff' }}
@@ -838,7 +858,7 @@ const CreateProjectView = ({ onCancel, onSave }) => {
                 <option value="Support">Support</option>
                 <option value="Operations">Operations</option>
               </select>
-              <input 
+              <input
                 type="text"
                 value={formData.assignedTo}
                 onChange={e => setFormData({ ...formData, assignedTo: e.target.value })}
@@ -906,8 +926,8 @@ const EditProjectView = ({ project, onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Project Title *
             </label>
-            <input 
-              type="text" 
+            <input
+              type="text"
               required
               value={formData.name}
               onChange={e => setFormData({ ...formData, name: e.target.value })}
@@ -919,7 +939,7 @@ const EditProjectView = ({ project, onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Project Type
             </label>
-            <select 
+            <select
               value={formData.projectType}
               onChange={e => setFormData({ ...formData, projectType: e.target.value })}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
@@ -934,7 +954,7 @@ const EditProjectView = ({ project, onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Processing Stage
             </label>
-            <select 
+            <select
               value={formData.stageNum}
               onChange={e => {
                 const stgNum = Number(e.target.value);
@@ -953,7 +973,7 @@ const EditProjectView = ({ project, onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Sub-Status / Hold Reason
             </label>
-            <select 
+            <select
               value={formData.subStatus}
               onChange={e => setFormData({ ...formData, subStatus: e.target.value })}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
@@ -968,7 +988,7 @@ const EditProjectView = ({ project, onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Govt Department
             </label>
-            <select 
+            <select
               value={formData.govtDepartment}
               onChange={e => setFormData({ ...formData, govtDepartment: e.target.value })}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
@@ -983,8 +1003,8 @@ const EditProjectView = ({ project, onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Authority Person
             </label>
-            <input 
-              type="text" 
+            <input
+              type="text"
               value={formData.assignedTo}
               onChange={e => setFormData({ ...formData, assignedTo: e.target.value })}
               style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}

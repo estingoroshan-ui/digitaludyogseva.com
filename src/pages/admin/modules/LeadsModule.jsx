@@ -34,6 +34,7 @@ import {
   MessageCircle,
   Check
 } from 'lucide-react';
+import { CustomFilterBar } from '../components/CustomFilterBar';
 
 export const LeadsModule = () => {
   const { currentPath, navigate, matchPath } = useRouter();
@@ -184,7 +185,23 @@ export const LeadsModule = () => {
   // -------------------------------------------------------------
   // VIEW: MAIN ADVANCED LEAD MANAGEMENT TABLE (MATCHING IMAGE 2)
   // -------------------------------------------------------------
+  const [activeCustomFilter, setActiveCustomFilter] = useState(null);
+  const [customStatuses, setCustomStatuses] = useState([]);
+
   const filteredLeads = activeLeads.filter(lead => {
+    // Saved Custom Filter criteria
+    if (activeCustomFilter?.criteria) {
+      const cr = activeCustomFilter.criteria;
+      if (cr.status && !(lead.stage || '').toLowerCase().includes(cr.status.toLowerCase())) return false;
+      if (cr.keyword) {
+        const kw = cr.keyword.toLowerCase();
+        const hit = (lead.name || '').toLowerCase().includes(kw) || (lead.business_name || '').toLowerCase().includes(kw) || (lead.company || '').toLowerCase().includes(kw) || (lead.phone || lead.mobile || '').includes(kw);
+        if (!hit) return false;
+      }
+      if (cr.minAmount && Number(lead.value || 0) < Number(cr.minAmount)) return false;
+      if (cr.dateFrom && lead.date && String(lead.date).slice(0, 10) < cr.dateFrom) return false;
+    }
+
     // Search
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
@@ -272,6 +289,15 @@ export const LeadsModule = () => {
           </button>
         </div>
       </div>
+
+      {/* Custom Status & Custom Filter Builder */}
+      <CustomFilterBar
+        module="leads"
+        activeFilterId={activeCustomFilter?.id}
+        onApplyFilter={(f) => setActiveCustomFilter(f)}
+        onClearFilter={() => setActiveCustomFilter(null)}
+        onStatusesLoaded={(st) => setCustomStatuses(st)}
+      />
 
       {/* 5 Summary KPI Cards matching Image 2 */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '14px', marginBottom: '20px' }}>
