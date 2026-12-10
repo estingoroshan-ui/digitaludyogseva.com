@@ -41,9 +41,9 @@ try {
         try {
             $stmt = $pdo->prepare("
                 SELECT u.id, u.user_type, u.role_id
-                FROM user_sessions s
+                FROM sessions s
                 JOIN users u ON s.user_id = u.id
-                WHERE s.token = ? AND (s.expires_at IS NULL OR s.expires_at > NOW())
+                WHERE s.id = ?
                 LIMIT 1
             ");
             $stmt->execute([$token]);
