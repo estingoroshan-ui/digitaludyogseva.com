@@ -56,7 +56,6 @@ try {
             SELECT i.*, 
                    COALESCE(NULLIF(i.customer_name, ''), c.company_name, c.name, 'Customer') AS customer_name,
                    c.mobile AS customer_mobile,
-                   c.city AS customer_city,
                    c.state AS customer_state
             FROM invoices i
             LEFT JOIN customers c ON i.customer_id = c.id
