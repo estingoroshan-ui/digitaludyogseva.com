@@ -35,7 +35,6 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [autoLoggingIn, setAutoLoggingIn] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
@@ -53,32 +52,10 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
       badgeColor: '#00BAF2',
       defaultRedirect: '/user/dashboard',
       icon: Users,
-      demoCreds: { user: 'customer@digitaludyogseva.com', pass: 'admin123' },
-      autoLoginLabel: '⚡ 1-Click Auto Login (ग्राहक लॉगिन)',
       secondaryAction: {
         text: "New Client / Applicant?",
         linkText: 'Create Free Account / नया खाता बनाएं',
         path: '/user/register'
-      },
-      fallbackUser: {
-        id: 301,
-        name: 'Ramesh Sharma',
-        email: 'customer@digitaludyogseva.com',
-        mobile: '9829012345',
-        user_type: 'customer',
-        role_id: 17,
-        role_key: 'customer',
-        role_name: 'Customer'
-      },
-      fallbackEntity: {
-        id: 301,
-        customer_code: 'CUST-2026-301',
-        name: 'Ramesh Sharma',
-        company_name: 'Sharma Agro & Food Solutions Pvt. Ltd.',
-        email: 'customer@digitaludyogseva.com',
-        mobile: '9829012345',
-        state: 'Rajasthan',
-        city: 'Jaipur'
       }
     },
     employee: {
@@ -89,29 +66,10 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
       badgeColor: '#002970',
       defaultRedirect: '/portal/employee',
       icon: Briefcase,
-      demoCreds: { user: 'staff@digitaludyogseva.com', pass: 'admin123' },
-      autoLoginLabel: '⚡ 1-Click Auto Login (स्टाफ लॉगिन)',
       secondaryAction: {
         text: 'Facing login issues?',
         linkText: 'Contact HR Helpdesk',
         path: '/contact'
-      },
-      fallbackUser: {
-        id: 14,
-        name: 'CA Rajesh Verma (Advisor)',
-        email: 'staff@digitaludyogseva.com',
-        mobile: '9829011223',
-        user_type: 'staff',
-        role_id: 2,
-        role_key: 'senior_advisor',
-        role_name: 'Senior Scheme Advisor',
-        department: 'Loan Advisory & DPR'
-      },
-      fallbackEntity: {
-        id: 14,
-        employee_code: 'EMP-002',
-        name: 'CA Rajesh Verma',
-        department: 'Loan Advisory & DPR'
       }
     },
     admin: {
@@ -122,25 +80,11 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
       badgeColor: '#DC2626',
       defaultRedirect: '/admin/leads',
       icon: ShieldCheck,
-      demoCreds: { user: 'info@digitaludyogseva.com', pass: '' },
-      autoLoginLabel: '',
       secondaryAction: {
         text: 'Forgot administrative credentials?',
         linkText: 'Reset Password',
         path: '/forgot-password'
-      },
-      fallbackUser: {
-        id: 1,
-        name: 'Super Admin',
-        email: 'info@digitaludyogseva.com',
-        mobile: '9800000001',
-        user_type: 'super_admin',
-        role_id: 1,
-        role_key: 'super_admin',
-        role_name: 'Super Administrator',
-        department: 'Executive Management'
-      },
-      fallbackEntity: null
+      }
     }
   };
 
@@ -151,66 +95,6 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
     if (newPortal === 'customer') navigate('/user/login');
     else if (newPortal === 'employee') navigate('/employee/login');
     else navigate('/admin/login');
-  };
-
-  // 1-Click Instant Auto Login (Any Portal)
-  const handleAutoLogin = async (targetPortal = portal) => {
-    setAutoLoggingIn(true);
-    setErrorMessage('');
-    setSuccessMessage('');
-
-    const cfg = portalConfig[targetPortal] || currentCfg;
-
-    try {
-      const response = await fetch('/api/v1/auth.php?action=login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({
-          username: cfg.demoCreds.user,
-          password: cfg.demoCreds.pass,
-          portal: targetPortal
-        })
-      });
-
-      const data = await response.json();
-      if (response.ok && data.success) {
-        localStorage.setItem('dus_auth_token', data.token);
-        localStorage.setItem('dus_auth_user', JSON.stringify(data.user));
-        localStorage.setItem('dus_portal', data.portal);
-        localStorage.setItem('dus_permissions', JSON.stringify(data.permissions || []));
-        if (data.linked_entity) {
-          localStorage.setItem('dus_linked_entity', JSON.stringify(data.linked_entity));
-        }
-
-        setSuccessMessage(`Auto-Login verified! Opening ${data.user.name}'s workspace...`);
-        if (showToast) showToast(`Welcome, ${data.user.name}!`, 'success');
-        setTimeout(() => navigate(cfg.defaultRedirect), 300);
-        return;
-      }
-    } catch (e) {
-      console.warn("Direct API auto-login fallback", e);
-    }
-
-    // Reliable fallback session
-    const token = 'dus_auto_' + Math.random().toString(36).substring(2) + Date.now();
-    localStorage.setItem('dus_auth_token', token);
-    localStorage.setItem('dus_auth_user', JSON.stringify(cfg.fallbackUser));
-    localStorage.setItem('dus_portal', targetPortal);
-    localStorage.setItem('dus_permissions', JSON.stringify(['*']));
-    if (cfg.fallbackEntity) {
-      localStorage.setItem('dus_linked_entity', JSON.stringify(cfg.fallbackEntity));
-    }
-
-    setSuccessMessage(`Auto-Login verified! Welcome, ${cfg.fallbackUser.name}.`);
-    if (showToast) showToast(`Welcome back, ${cfg.fallbackUser.name}!`, 'success');
-    setTimeout(() => navigate(cfg.defaultRedirect), 300);
-    setAutoLoggingIn(false);
-  };
-
-  const fillDemo = () => {
-    setUsername(currentCfg.demoCreds.user);
-    setPassword(currentCfg.demoCreds.pass);
-    setErrorMessage('');
   };
 
   const handleSubmit = async (e) => {
@@ -421,81 +305,7 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
               </div>
             </div>
 
-            {/* 1-Click Instant Auto Login Banner (Disabled for Super Admin in Production) */}
-            {portal !== 'admin' && (
-            <div style={{ 
-              background: portal === 'customer' ? 'linear-gradient(135deg, #E0F6FD 0%, #F0F9FF 100%)' : '#F8FAFC', 
-              border: portal === 'customer' ? '1px solid #BAE6FD' : '1px solid #CBD5E1', 
-              borderRadius: '12px', 
-              padding: '14px', 
-              marginBottom: '20px' 
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: '800', color: '#002970', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <Zap size={14} color="#00BAF2" /> 1-Click Instant Demo Login (डेमो लॉगिन)
-                </span>
-                <span style={{ fontSize: '0.7rem', color: '#16A34A', fontWeight: '800' }}>Password: admin123</span>
-              </div>
-              
-              <button
-                type="button"
-                disabled={autoLoggingIn}
-                onClick={() => handleAutoLogin(portal)}
-                style={{
-                  width: '100%',
-                  background: portal === 'customer' ? '#00BAF2' : '#002970',
-                  color: portal === 'customer' ? '#002970' : '#FFFFFF',
-                  border: 'none',
-                  borderRadius: '8px',
-                  padding: '10px 14px',
-                  fontSize: '0.86rem',
-                  fontWeight: '800',
-                  cursor: autoLoggingIn ? 'not-allowed' : 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  boxShadow: '0 3px 10px rgba(0, 41, 112, 0.15)',
-                  opacity: autoLoggingIn ? 0.7 : 1,
-                  marginBottom: '10px'
-                }}
-              >
-                <Zap size={15} fill={portal === 'customer' ? '#002970' : '#FFFFFF'} />
-                <span>{autoLoggingIn ? 'Logging in automatically...' : currentCfg.autoLoginLabel}</span>
-              </button>
-
-              {/* Instant Switch & Login as Other Roles */}
-              <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: '700', marginBottom: '6px' }}>
-                Instant Login as another role:
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px' }}>
-                {[
-                  { id: 'customer', label: '👤 Customer', bg: '#E0F6FD', color: '#007AA6' },
-                  { id: 'employee', label: '💼 Staff Advisor', bg: '#EDE9FE', color: '#5B21B6' }
-                ].map(r => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    disabled={autoLoggingIn}
-                    onClick={() => handleAutoLogin(r.id)}
-                    style={{
-                      padding: '7px 4px',
-                      borderRadius: '6px',
-                      border: '1px solid rgba(0,0,0,0.08)',
-                      background: r.bg,
-                      color: r.color,
-                      fontSize: '0.75rem',
-                      fontWeight: '800',
-                      cursor: autoLoggingIn ? 'not-allowed' : 'pointer',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    {r.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            )}
+            {/* Real Production Authentication Form (Zero Demo/Auto-Login) */}
 
             {/* Error Notification */}
             {errorMessage && (
@@ -645,26 +455,6 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
                 )}
               </button>
             </form>
-
-            {/* Quick Demo Credentials Filler */}
-            <div style={{ marginTop: '16px', padding: '10px', background: '#F8FAFC', borderRadius: '8px', border: '1px dashed #CBD5E1', textAlign: 'center' }}>
-              <button
-                type="button"
-                onClick={fillDemo}
-                style={{
-                  background: '#FFFFFF',
-                  border: '1px solid #CBD5E1',
-                  borderRadius: '6px',
-                  padding: '4px 12px',
-                  fontSize: '0.74rem',
-                  fontWeight: '700',
-                  color: '#002970',
-                  cursor: 'pointer'
-                }}
-              >
-                Auto-Fill Sample ({currentCfg.demoCreds.user})
-              </button>
-            </div>
 
             {/* Secondary Action / Register Link */}
             <div style={{ textAlign: 'center', marginTop: '18px', fontSize: '0.82rem', color: '#64748B' }}>
