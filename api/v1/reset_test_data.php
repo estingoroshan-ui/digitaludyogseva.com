@@ -28,12 +28,17 @@ try {
         throw new Exception("Database connection not established.");
     }
 
-    // Verify Admin Authorization via Bearer token or user_sessions
+    // Verify Admin Authorization via Bearer token (Header or JSON body)
+    $rawBody = file_get_contents('php://input');
+    $jsonBody = json_decode($rawBody, true) ?: [];
     $headers = function_exists('getallheaders') ? getallheaders() : [];
-    $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? ($_SERVER['HTTP_AUTHORIZATION'] ?? '');
+    $authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? ($_SERVER['HTTP_AUTHORIZATION'] ?? ($_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? ''));
     $token = '';
     if (preg_match('/Bearer\s+(.*)$/i', $authHeader, $matches)) {
         $token = trim($matches[1]);
+    }
+    if (empty($token) && !empty($jsonBody['token'])) {
+        $token = trim($jsonBody['token']);
     }
 
     $isAuthorized = false;
