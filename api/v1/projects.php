@@ -139,29 +139,57 @@ try {
         } catch (Throwable $e) {}
 
         if (!$project) {
-            // High-fidelity fallback
-            $project = [
-                'id' => $id,
-                'case_code' => is_numeric($id) ? ('PRJ-' . (1000 + (int)$id)) : $id,
-                'project_name' => 'Amit Enterprises - PMEGP Loan Dossier',
-                'customer_name' => 'Amit Enterprises',
-                'customer_id' => 1,
-                'customer_mobile' => '9829012345',
-                'customer_city' => 'Jaipur',
-                'customer_state' => 'Rajasthan',
-                'scheme' => 'PMEGP Subsidy Scheme',
-                'department' => 'Project Appraisal Desk',
-                'current_stage' => 'Document Verification',
-                'stage_number' => 4,
-                'total_stages' => 23,
-                'progress_percent' => 38,
-                'required_loan_amount' => 2500000,
-                'status' => 'In Progress',
-                'assigned_to' => 'Credit Team'
-            ];
+            http_response_code(404);
+            echo json_encode(['status' => false, 'message' => 'Project not found in database.']);
+            exit;
         }
 
         echo json_encode(['status' => true, 'data' => $project]);
+        exit;
+    }
+
+    // -------------------------------------------------------------
+    // ACTION: CREATE PROJECT
+    // -------------------------------------------------------------
+    if ($action === 'create') {
+        $projectName = trim($inputData['project_name'] ?? '');
+        $customerId = !empty($inputData['customer_id']) ? (int)$inputData['customer_id'] : null;
+        $department = trim($inputData['department'] ?? $inputData['scheme'] ?? 'Credit Appraisal Desk');
+        $currentStage = trim($inputData['current_stage'] ?? '1. Digital Udyog Seva (Office Prep)');
+        $priority = trim($inputData['priority'] ?? 'Medium');
+        $reqLoan = (float)($inputData['required_loan_amount'] ?? $inputData['loan_amount'] ?? 0);
+        $totalAmount = (float)($inputData['total_amount'] ?? 0);
+
+        if (empty($projectName)) {
+            http_response_code(400);
+            echo json_encode(['status' => false, 'message' => 'Project Name is required.']);
+            exit;
+        }
+
+        $caseCode = 'PRJ-' . date('Y') . '-' . rand(1000, 9999);
+        $stmt = $pdo->prepare("
+            INSERT INTO cases (case_code, project_name, customer_id, department, current_stage, priority, status, progress_percent, total_amount, paid_amount, required_loan_amount, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, 'In Progress', 15, ?, 0, ?, NOW())
+        ");
+        $stmt->execute([$caseCode, $projectName, $customerId, $department, $currentStage, $priority, $totalAmount, $reqLoan]);
+        $newId = (int)$pdo->lastInsertId();
+
+        echo json_encode([
+            'status' => true,
+            'message' => 'Project created in database: ' . $caseCode,
+            'data' => [
+                'id' => $newId,
+                'case_code' => $caseCode,
+                'project_name' => $projectName,
+                'customer_id' => $customerId,
+                'department' => $department,
+                'current_stage' => $currentStage,
+                'priority' => $priority,
+                'status' => 'In Progress',
+                'progress_percent' => 15,
+                'required_loan_amount' => $reqLoan
+            ]
+        ]);
         exit;
     }
 
@@ -173,10 +201,8 @@ try {
         $nextStage = $inputData['next_stage'] ?? 'Next Stage Completed';
         $progress = (int)($inputData['progress'] ?? 50);
 
-        try {
-            $stmt = $pdo->prepare("UPDATE cases SET current_stage = ?, progress_percent = ? WHERE id = ?");
-            $stmt->execute([$nextStage, $progress, $id]);
-        } catch (Throwable $e) {}
+        $stmt = $pdo->prepare("UPDATE cases SET current_stage = ?, progress_percent = ? WHERE id = ?");
+        $stmt->execute([$nextStage, $progress, $id]);
 
         echo json_encode([
             'status' => true,

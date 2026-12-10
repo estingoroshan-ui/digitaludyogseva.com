@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useRouter } from '../../../router/Router';
+import React, { useState, useEffect } from 'react';
+import { useRouter, getApiUrl } from '../../../router/Router';
 import { useApp } from '../../../context/AppContext';
 import { 
   Briefcase, 
@@ -109,101 +109,53 @@ export const ProjectsModule = () => {
   const editMatch = matchPath('/admin/projects/:id/edit');
   const detailMatch = !isCreateRoute && !editMatch ? matchPath('/admin/projects/:id') : null;
 
-  const [projectsList, setProjectsList] = useState([
-    {
-      id: 1,
-      code: 'PRJ-1024',
-      name: 'Amit Enterprises - PMEGP Expansion',
-      customer: 'Amit Enterprises',
-      projectType: 'Govt Loan & Subsidy',
-      scheme: 'PMEGP Subsidy Loan',
-      govtDepartment: 'KVIC (Khadi & Village Industries)',
-      loanAmount: 2500000,
-      sanctioned: 0,
-      stageNum: 3,
-      currentStage: '3. Bank Underwriting & Sanction',
-      subStatus: 'Bank Query Raised',
-      progress: 70,
-      status: 'In Progress',
-      internalDesk: 'Operations',
-      assignedTo: 'CA Rajesh Verma',
-      targetBank: 'State Bank of India (SBI)',
-      startDate: '2026-10-15',
-      deadline: '2026-12-15'
-    },
-    {
-      id: 2,
-      code: 'PRJ-1025',
-      name: 'Sharma Industries - IT & Call Center Setup',
-      customer: 'Sharma Industries',
-      projectType: 'Call Center / BPO Setup',
-      scheme: 'MUDRA Tarun + IT Setup',
-      govtDepartment: 'DIC / Udyog Bhawan',
-      loanAmount: 1500000,
-      sanctioned: 1500000,
-      stageNum: 4,
-      currentStage: '4. Subsidy Claim & Closure',
-      subStatus: 'Subsidy Claim Submitted to Dept',
-      progress: 90,
-      status: 'Verification',
-      internalDesk: 'Support',
-      assignedTo: 'Neha Sharma',
-      targetBank: 'Bank of Baroda',
-      startDate: '2026-10-02',
-      deadline: '2026-11-30'
-    },
-    {
-      id: 3,
-      code: 'PRJ-1026',
-      name: 'ABC Manufacturing - State Subsidy & DPR',
-      customer: 'ABC Manufacturing Pvt Ltd',
-      projectType: 'Govt Loan & Subsidy',
-      scheme: 'RIPS State Industrial Subsidy',
-      govtDepartment: 'DIC / Udyog Bhawan',
-      loanAmount: 4500000,
-      sanctioned: 0,
-      stageNum: 1,
-      currentStage: '1. Digital Udyog Seva (Office Prep)',
-      subStatus: 'Hold: Customer Documents Pending',
-      progress: 25,
-      status: 'Pending',
-      internalDesk: 'Support',
-      assignedTo: 'Pooja Sharma (Support)',
-      targetBank: 'HDFC Bank',
-      startDate: '2026-11-01',
-      deadline: '2026-12-30'
-    },
-    {
-      id: 4,
-      code: 'PRJ-1027',
-      name: 'Goyal Agro - Food Processing (PMFME)',
-      customer: 'Goyal Agro Tech',
-      projectType: 'Govt Loan & Subsidy',
-      scheme: 'PMFME Agro Processing',
-      govtDepartment: 'MoFPI (Food Processing)',
-      loanAmount: 2000000,
-      sanctioned: 1800000,
-      stageNum: 2,
-      currentStage: '2. Government Department',
-      subStatus: 'Interview Scheduled / Pending',
-      progress: 50,
-      status: 'In Progress',
-      internalDesk: 'Operations',
-      assignedTo: 'Virendra Singh',
-      targetBank: 'Punjab National Bank',
-      startDate: '2026-09-10',
-      deadline: '2026-11-28'
-    }
-  ]);
+  const [projectsList, setProjectsList] = useState([]);
+  const [reloadTick, setReloadTick] = useState(0);
+
+  useEffect(() => {
+    let isMounted = true;
+    fetch(getApiUrl('api/v1/projects.php?action=list'))
+      .then(res => res.json())
+      .then(res => {
+        if (!isMounted) return;
+        if (res.status && Array.isArray(res.data)) {
+          const mapped = res.data.map(p => ({
+            id: p.id,
+            code: p.case_code || `PRJ-${p.id}`,
+            name: p.project_name || 'MSME Project',
+            customer: p.customer_name || 'Customer',
+            projectType: 'Govt Loan & Subsidy',
+            scheme: p.department || 'Credit Appraisal',
+            govtDepartment: p.department || 'Credit Appraisal Desk',
+            loanAmount: Number(p.required_loan_amount || 0),
+            sanctioned: Number(p.sanctioned_amount || 0),
+            stageNum: Math.max(1, Math.min(4, Math.ceil((Number(p.progress_percent || 25)) / 25))),
+            currentStage: p.current_stage || '1. Digital Udyog Seva (Office Prep)',
+            subStatus: p.status || 'In Progress',
+            progress: Number(p.progress_percent || 0),
+            status: p.status || 'In Progress',
+            internalDesk: 'Operations',
+            assignedTo: p.assigned_to || 'Project Team',
+            targetBank: 'Scheduled Bank',
+            startDate: p.created_at ? String(p.created_at).split(' ')[0] : '',
+            deadline: ''
+          }));
+          setProjectsList(mapped);
+        } else {
+          setProjectsList([]);
+        }
+      })
+      .catch(() => {
+        if (isMounted) setProjectsList([]);
+      });
+    return () => { isMounted = false; };
+  }, [reloadTick]);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStageFilter] = useState('All');
   const [typeFilter, setTypeFilter] = useState('All');
   const [stageRemark, setStageRemark] = useState('');
-  const [stageLogs, setStageLogs] = useState([
-    { time: 'Today, 11:30 AM', text: 'Bank Query Raised — Requested latest 6-month GST 3B summary', by: 'CA Rajesh Verma' },
-    { time: '25 Nov 2026', text: 'Forwarded from KVIC Department to SBI Commercial Branch', by: 'Operations Desk' }
-  ]);
+  const [stageLogs, setStageLogs] = useState([]);
   const stageFilter = statusFilter;
 
   // -------------------------------------------------------------
@@ -213,21 +165,31 @@ export const ProjectsModule = () => {
     return (
       <CreateProjectView 
         onCancel={() => navigate('/admin/projects')}
-        onSave={(newProj) => {
+        onSave={async (newProj) => {
           const stageObj = STAGE_OPTIONS.find(s => s.id === Number(newProj.stageNum)) || STAGE_OPTIONS[0];
-          const item = {
-            id: Date.now(),
-            code: `PRJ-${Date.now().toString().slice(-4)}`,
-            currentStage: stageObj.label,
-            progress: stageObj.id * 25,
-            sanctioned: 0,
-            status: 'In Progress',
-            startDate: new Date().toISOString().split('T')[0],
-            ...newProj
-          };
-          setProjectsList([item, ...projectsList]);
-          showToast(`Project ${newProj.name} created successfully`, 'success');
-          navigate('/admin/projects');
+          try {
+            const res = await fetch(getApiUrl('api/v1/projects.php?action=create'), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                project_name: newProj.name || `${newProj.customer} - ${newProj.scheme}`,
+                department: newProj.govtDepartment || newProj.scheme || 'Credit Appraisal Desk',
+                current_stage: stageObj.label,
+                required_loan_amount: Number(newProj.loanAmount || 0),
+                priority: 'Medium'
+              })
+            });
+            const data = await res.json();
+            if (res.ok && data.status) {
+              showToast(`Project ${newProj.name} saved to database.`, 'success');
+              setReloadTick(t => t + 1);
+              navigate('/admin/projects');
+            } else {
+              showToast(data.message || 'Failed to save project.', 'error');
+            }
+          } catch (err) {
+            showToast('Network error saving project.', 'error');
+          }
         }}
       />
     );

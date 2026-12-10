@@ -43,13 +43,13 @@ export const AppProvider = ({ children }) => {
   const [aiTemplates, setAiTemplates] = useState(aiTemplatesMaster);
   const [externalConsultants, setExternalConsultants] = useState(externalConsultantsMaster);
 
-  // Core Data State
-  const [leads, setLeads] = useState(initial360Leads);
-  const [customers, setCustomers] = useState(initialCustomers);
-  const [projects, setProjects] = useState(initialProjects);
-  const [estimates, setEstimates] = useState(initialEstimates);
-  const [applications, setApplications] = useState(sampleApplications);
-  const [loanCases, setLoanCases] = useState(initialLoanCases);
+  // Core Data State (Production Mode: No Mock Seed Data)
+  const [leads, setLeads] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [estimates, setEstimates] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [loanCases, setLoanCases] = useState([]);
 
   // Business Hub Cabins, Franchises & Trading State
   const [cabins, setCabins] = useState(businessHubCabinsMaster);

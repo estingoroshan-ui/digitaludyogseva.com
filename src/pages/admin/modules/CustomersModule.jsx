@@ -42,7 +42,9 @@ export const CustomersModule = () => {
   const [page, setPage] = useState(1);
   const recordsPerPage = 25;
 
-  // Fetch real customers from database API
+  const [reloadTick, setReloadTick] = useState(0);
+
+  // Fetch real customers from database API (100% Production Mode)
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
@@ -53,23 +55,26 @@ export const CustomersModule = () => {
       .then(res => res.json())
       .then(res => {
         if (!isMounted) return;
-        if (res.status && Array.isArray(res.data) && res.data.length > 0) {
+        if (res.status && Array.isArray(res.data)) {
           setCustomerList(res.data);
-          setTotalCount(res.total || 319);
+          setTotalCount(res.total || res.data.length);
         } else {
-          // Fallback if local server db offline
-          setCustomerList(getDefaultCustomers());
+          setCustomerList([]);
+          setTotalCount(0);
         }
       })
       .catch(() => {
-        if (isMounted) setCustomerList(getDefaultCustomers());
+        if (isMounted) {
+          setCustomerList([]);
+          setTotalCount(0);
+        }
       })
       .finally(() => {
         if (isMounted) setLoading(false);
       });
 
     return () => { isMounted = false; };
-  }, [page, searchTerm]);
+  }, [page, searchTerm, reloadTick]);
 
   // -------------------------------------------------------------
   // VIEW: CREATE CUSTOMER (/admin/customers/create)
@@ -78,9 +83,24 @@ export const CustomersModule = () => {
     return (
       <CreateCustomerView 
         onCancel={() => navigate('/admin/customers')}
-        onSave={(newCust) => {
-          showToast(`Customer ${newCust.name} successfully registered.`, 'success');
-          navigate('/admin/customers');
+        onSave={async (newCust) => {
+          try {
+            const res = await fetch(getApiUrl('api/v1/customers.php?action=create'), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(newCust)
+            });
+            const data = await res.json();
+            if (res.ok && data.status) {
+              showToast(`Customer ${newCust.name} saved to database.`, 'success');
+              setReloadTick(t => t + 1);
+              navigate('/admin/customers');
+            } else {
+              showToast(data.message || 'Failed to save customer.', 'error');
+            }
+          } catch (err) {
+            showToast('Network error saving customer.', 'error');
+          }
         }}
       />
     );

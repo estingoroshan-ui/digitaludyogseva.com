@@ -65,15 +65,15 @@ export const AdminLayout = ({ children }) => {
     setExpandedGroups(prev => ({ ...prev, [groupKey]: !prev[groupKey] }));
   };
 
-  // Dynamic Metrics for Sidebar Badges
+  // Dynamic Metrics for Sidebar Badges (100% Real DB Counts)
   const [metrics, setMetrics] = useState({
-    total_leads: 769,
-    total_customers: 319,
-    active_projects: 86,
-    total_documents: 142,
-    total_employees: 16,
-    present_today: 14,
-    monthly_payroll: '₹6.80L'
+    total_leads: 0,
+    total_customers: 0,
+    active_projects: 0,
+    total_documents: 0,
+    total_employees: 0,
+    present_today: 0,
+    monthly_payroll: '₹0'
   });
 
   useEffect(() => {
@@ -82,11 +82,15 @@ export const AdminLayout = ({ children }) => {
       .then(res => res.json())
       .then(res => {
         if (isMounted && res.status && res.data && res.data.metrics) {
+          const m = res.data.metrics;
           setMetrics(prev => ({
             ...prev,
-            total_leads: res.data.metrics.total_leads || 769,
-            total_customers: res.data.metrics.total_customers || 319,
-            active_projects: res.data.metrics.active_projects || 86
+            total_leads: m.total_leads ?? 0,
+            total_customers: m.total_customers ?? 0,
+            active_projects: m.active_projects ?? 0,
+            total_documents: m.total_documents ?? 0,
+            total_employees: m.total_employees ?? 0,
+            present_today: m.present_employees ?? 0
           }));
         }
       })

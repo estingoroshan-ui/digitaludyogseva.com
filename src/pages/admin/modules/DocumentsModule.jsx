@@ -44,197 +44,47 @@ export const DocumentsModule = () => {
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(100);
 
-  // 8 Dashboard KPI metrics
+  // 8 Dashboard KPI metrics (100% Real DB Counts)
   const [stats, setStats] = useState({
-    totalDocs: 142,
-    verifiedDocs: 98,
-    pendingDocs: 32,
-    rejectedDocs: 6,
-    expiredDocs: 4,
-    missingDocs: 18,
-    requestedDocs: 24,
-    recentlyUploaded: 12
+    totalDocs: 0,
+    verifiedDocs: 0,
+    pendingDocs: 0,
+    rejectedDocs: 0,
+    expiredDocs: 0,
+    missingDocs: 0,
+    requestedDocs: 0,
+    recentlyUploaded: 0
   });
+  const [reloadTick, setReloadTick] = useState(0);
 
-  // Document Vault State
-  const [documents, setDocuments] = useState([
-    {
-      id: 1,
-      doc_code: 'DOC-2026-101',
-      title: 'Udyam Registration Certificate',
-      customer_name: 'Sharma Agro Solutions Pvt. Ltd.',
-      customer_code: 'CUST-301',
-      lead_name: 'Sharma Agro Solutions',
-      project_name: 'PMEGP Agro Processing Unit',
-      category: 'Business Registration',
-      sub_category: 'MSME / Udyam',
-      file_size: '1.2 MB',
-      file_type: 'PDF',
-      upload_date: '20 Nov 2026',
-      uploaded_by: 'Client Portal',
-      status: 'Verified',
-      verified_by: 'Sunita Choudhary',
-      verification_date: '21 Nov 2026',
-      notes: 'Udyam number UDYAM-RJ-14-0029141 verified active.'
-    },
-    {
-      id: 2,
-      doc_code: 'DOC-2026-102',
-      title: 'Detailed Project Report (DPR) - ₹25 Lakhs',
-      customer_name: 'Sharma Agro Solutions Pvt. Ltd.',
-      customer_code: 'CUST-301',
-      lead_name: 'Sharma Agro Solutions',
-      project_name: 'PMEGP Agro Processing Unit',
-      category: 'Project Reports & DPR',
-      sub_category: 'Bank Viability Report',
-      file_size: '3.8 MB',
-      file_type: 'PDF',
-      upload_date: '22 Nov 2026',
-      uploaded_by: 'Pooja Verma (DPR Specialist)',
-      status: 'Verified',
-      verified_by: 'Rajesh Verma',
-      verification_date: '23 Nov 2026',
-      notes: 'DSCR 2.14, IRR 28.5%, BEP 38.2%. Compliant with KVIC guidelines.'
-    },
-    {
-      id: 3,
-      doc_code: 'DOC-2026-103',
-      title: 'GST Return GSTR-3B (Last 6 Months)',
-      customer_name: 'Amit Enterprises',
-      customer_code: 'CUST-302',
-      lead_name: 'Amit Enterprises',
-      project_name: 'MUDRA Working Capital Expansion',
-      category: 'Financial Documents',
-      sub_category: 'GST Returns',
-      file_size: '4.2 MB',
-      file_type: 'PDF',
-      upload_date: '21 Nov 2026',
-      uploaded_by: 'Amit Kumar',
-      status: 'Verified',
-      verified_by: 'Priyanka Sen',
-      verification_date: '22 Nov 2026',
-      notes: 'Nil default detected. Monthly turnover verified with bank statements.'
-    },
-    {
-      id: 4,
-      doc_code: 'DOC-2026-104',
-      title: 'Plant & Machinery Quotation with Proforma Invoice',
-      customer_name: 'Sharma Agro Solutions Pvt. Ltd.',
-      customer_code: 'CUST-301',
-      lead_name: 'Sharma Agro Solutions',
-      project_name: 'PMEGP Agro Processing Unit',
-      category: 'Quotations & Invoices',
-      sub_category: 'OEM Supplier Quotation',
-      file_size: '850 KB',
-      file_type: 'PDF',
-      upload_date: '23 Nov 2026',
-      uploaded_by: 'Client Portal',
-      status: 'Under Review',
-      verified_by: 'Pending Assignment',
-      verification_date: null,
-      notes: 'Awaiting GST compliance validation on supplier quotation.'
-    },
-    {
-      id: 5,
-      doc_code: 'DOC-2026-105',
-      title: 'Bank Sanction Letter - Bank of Baroda',
-      customer_name: 'Goyal Agro Tech',
-      customer_code: 'CUST-304',
-      lead_name: 'Goyal Agro Tech',
-      project_name: 'State Subsidy Solar Cold Room',
-      category: 'Bank Sanction & Letters',
-      sub_category: 'Term Loan Sanction',
-      file_size: '1.5 MB',
-      file_type: 'PDF',
-      upload_date: '18 Nov 2026',
-      uploaded_by: 'Meenakshi Jain',
-      status: 'Verified',
-      verified_by: 'Anil Tyagi',
-      verification_date: '19 Nov 2026',
-      notes: 'Sanctioned ₹15.00 Lakhs @ 8.65% ROI. Margin 10% deposited.'
-    },
-    {
-      id: 6,
-      doc_code: 'DOC-2026-106',
-      title: 'Land Possession & Rent Agreement Deed',
-      customer_name: 'ABC Manufacturing Pvt Ltd',
-      customer_code: 'CUST-303',
-      lead_name: 'ABC Manufacturing',
-      project_name: 'CGTMSE Engineering Workshop',
-      category: 'Legal & Property',
-      sub_category: 'Registered Lease Deed',
-      file_size: '6.4 MB',
-      file_type: 'PDF',
-      upload_date: '24 Nov 2026',
-      uploaded_by: 'Deepak Rawat',
-      status: 'Under Review',
-      verified_by: 'Pending Verification',
-      verification_date: null,
-      notes: '5-year lease verified. Sub-registrar stamp attached.'
-    },
-    {
-      id: 7,
-      doc_code: 'DOC-2026-107',
-      title: 'Audited Balance Sheet & P&L (FY 2024-25)',
-      customer_name: 'Amit Enterprises',
-      customer_code: 'CUST-302',
-      lead_name: 'Amit Enterprises',
-      project_name: 'MUDRA Working Capital Expansion',
-      category: 'Financial Documents',
-      sub_category: 'Audited Financials',
-      file_size: '2.9 MB',
-      file_type: 'PDF',
-      upload_date: '19 Nov 2026',
-      uploaded_by: 'Client Portal',
-      status: 'Verified',
-      verified_by: 'Rajesh Verma',
-      verification_date: '20 Nov 2026',
-      notes: 'UDIN verified on ICAI portal. CA certified.'
-    },
-    {
-      id: 8,
-      doc_code: 'DOC-2026-108',
-      title: 'Electricity Bill & Factory NOC',
-      customer_name: 'Khandelwal Engineering Works',
-      customer_code: 'CUST-305',
-      lead_name: 'Khandelwal Engineering',
-      project_name: 'PMEGP Tool Room Unit',
-      category: 'Legal & Property',
-      sub_category: 'Utility Bill',
-      file_size: '620 KB',
-      file_type: 'PDF',
-      upload_date: '15 Nov 2026',
-      uploaded_by: 'Client Portal',
-      status: 'Expired',
-      verified_by: 'Sunita Choudhary',
-      verification_date: '16 Nov 2026',
-      notes: 'Bill is older than 3 months. Fresh latest bill requested from client.'
-    }
-  ]);
+  // Document Vault State (Strictly from DB)
+  const [documents, setDocuments] = useState([]);
 
-  // Load from backend API if available
+  // Load from backend API
   useEffect(() => {
     fetch(getApiUrl('api/v1/documents.php?action=list'))
       .then(res => res.json())
       .then(data => {
-        if (data.success && data.documents && data.documents.length > 0) {
+        if (data.success && Array.isArray(data.documents)) {
           setDocuments(data.documents);
           if (data.stats) {
             setStats({
-              totalDocs: data.stats.total_documents,
-              verifiedDocs: data.stats.verified,
-              pendingDocs: data.stats.pending,
-              rejectedDocs: data.stats.rejected,
-              expiredDocs: data.stats.expired,
-              missingDocs: data.stats.missing,
-              requestedDocs: data.stats.requested,
-              recentlyUploaded: data.stats.recently_uploaded
+              totalDocs: data.stats.total_documents || 0,
+              verifiedDocs: data.stats.verified || 0,
+              pendingDocs: data.stats.pending || 0,
+              rejectedDocs: data.stats.rejected || 0,
+              expiredDocs: data.stats.expired || 0,
+              missingDocs: data.stats.missing || 0,
+              requestedDocs: data.stats.requested || 0,
+              recentlyUploaded: data.stats.recently_uploaded || 0
             });
           }
+        } else {
+          setDocuments([]);
         }
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => setDocuments([]));
+  }, [reloadTick]);
 
   // Filter Logic
   const filteredDocs = documents.filter(doc => {
@@ -759,10 +609,24 @@ export const DocumentsModule = () => {
       {showUploadModal && (
         <UploadDocumentModal 
           onClose={() => setShowUploadModal(false)}
-          onUpload={(newDoc) => {
-            setDocuments([newDoc, ...documents]);
-            setShowUploadModal(false);
-            showToast(`Document ${newDoc.title} uploaded successfully`, 'success');
+          onUpload={async (newDoc) => {
+            try {
+              const res = await fetch(getApiUrl('api/v1/documents.php?action=upload'), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newDoc)
+              });
+              const data = await res.json();
+              if (res.ok && data.success) {
+                setShowUploadModal(false);
+                setReloadTick(t => t + 1);
+                showToast(`Document ${newDoc.title} saved to database.`, 'success');
+              } else {
+                showToast(data.message || 'Failed to upload document.', 'error');
+              }
+            } catch (err) {
+              showToast('Network error uploading document.', 'error');
+            }
           }}
         />
       )}

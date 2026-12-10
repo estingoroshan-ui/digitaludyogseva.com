@@ -1,7 +1,7 @@
 <?php
 /**
  * REST API Endpoint: /api/v1/documents.php
- * Handles Centralized Document Vault, Verification Workflows, Uploads, and Filter Queries.
+ * 100% Production MySQL Document Vault & Verification Workflows.
  */
 
 header('Content-Type: application/json; charset=UTF-8');
@@ -25,268 +25,137 @@ if (empty($action) && isset($inputData['action'])) {
 }
 
 try {
-    $defaultDocuments = [
-        [
-            'id' => 1,
-            'doc_code' => 'DOC-2026-101',
-            'title' => 'Udyam Registration Certificate',
-            'customer_name' => 'Sharma Agro Solutions Pvt. Ltd.',
-            'customer_code' => 'CUST-301',
-            'lead_name' => 'Sharma Agro Solutions',
-            'project_name' => 'PMEGP Agro Processing Unit',
-            'category' => 'Business Registration',
-            'sub_category' => 'MSME / Udyam',
-            'file_name' => 'udyam_sharma_agro.pdf',
-            'file_size' => '1.2 MB',
-            'file_type' => 'PDF',
-            'upload_date' => '2026-11-20',
-            'uploaded_by' => 'Client Portal',
-            'status' => 'Verified',
-            'verified_by' => 'Sunita Choudhary',
-            'verification_date' => '2026-11-21',
-            'notes' => 'Registration valid. Major activity: Agro Manufacturing.'
-        ],
-        [
-            'id' => 2,
-            'doc_code' => 'DOC-2026-102',
-            'title' => 'Detailed Project Report (DPR) - ₹25 Lakhs',
-            'customer_name' => 'Sharma Agro Solutions Pvt. Ltd.',
-            'customer_code' => 'CUST-301',
-            'lead_name' => 'Sharma Agro Solutions',
-            'project_name' => 'PMEGP Agro Processing Unit',
-            'category' => 'Project Reports & DPR',
-            'sub_category' => 'Bank Viability Report',
-            'file_name' => 'dpr_pmegp_25l_sharma.pdf',
-            'file_size' => '3.8 MB',
-            'file_type' => 'PDF',
-            'upload_date' => '2026-11-22',
-            'uploaded_by' => 'Pooja Verma (DPR Specialist)',
-            'status' => 'Verified',
-            'verified_by' => 'Rajesh Verma',
-            'verification_date' => '2026-11-23',
-            'notes' => 'DSCR 2.14, IRR 28.5%, BEP 38.2%. Compliant with KVIC norms.'
-        ],
-        [
-            'id' => 3,
-            'doc_code' => 'DOC-2026-103',
-            'title' => 'GST Return GSTR-3B (Last 6 Months)',
-            'customer_name' => 'Amit Enterprises',
-            'customer_code' => 'CUST-302',
-            'lead_name' => 'Amit Enterprises',
-            'project_name' => 'MUDRA Working Capital Expansion',
-            'category' => 'Financial Documents',
-            'sub_category' => 'GST Returns',
-            'file_name' => 'gst_3b_amit_ent.pdf',
-            'file_size' => '4.2 MB',
-            'file_type' => 'PDF',
-            'upload_date' => '2026-11-21',
-            'uploaded_by' => 'Amit Kumar',
-            'status' => 'Verified',
-            'verified_by' => 'Priyanka Sen',
-            'verification_date' => '2026-11-22',
-            'notes' => 'Nil default detected. Turnover aligned with bank statements.'
-        ],
-        [
-            'id' => 4,
-            'doc_code' => 'DOC-2026-104',
-            'title' => 'Plant & Machinery Quotation with Proforma Invoice',
-            'customer_name' => 'Sharma Agro Solutions Pvt. Ltd.',
-            'customer_code' => 'CUST-301',
-            'lead_name' => 'Sharma Agro Solutions',
-            'project_name' => 'PMEGP Agro Processing Unit',
-            'category' => 'Quotations & Invoices',
-            'sub_category' => 'OEM Supplier Quotation',
-            'file_name' => 'machinery_quote_solar_sorter.pdf',
-            'file_size' => '850 KB',
-            'file_type' => 'PDF',
-            'upload_date' => '2026-11-23',
-            'uploaded_by' => 'Client Portal',
-            'status' => 'Under Review',
-            'verified_by' => 'Pending Assignment',
-            'verification_date' => null,
-            'notes' => 'Awaiting GST compliance validation on supplier quotation.'
-        ],
-        [
-            'id' => 5,
-            'doc_code' => 'DOC-2026-105',
-            'title' => 'Bank Sanction Letter - Bank of Baroda',
-            'customer_name' => 'Goyal Agro Tech',
-            'customer_code' => 'CUST-304',
-            'lead_name' => 'Goyal Agro Tech',
-            'project_name' => 'State Subsidy Solar Cold Room',
-            'category' => 'Bank Sanction & Letters',
-            'sub_category' => 'Term Loan Sanction',
-            'file_name' => 'bob_sanction_goyal_agro.pdf',
-            'file_size' => '1.5 MB',
-            'file_type' => 'PDF',
-            'upload_date' => '2026-11-18',
-            'uploaded_by' => 'Meenakshi Jain',
-            'status' => 'Verified',
-            'verified_by' => 'Anil Tyagi',
-            'verification_date' => '2026-11-19',
-            'notes' => 'Sanctioned ₹15.00 Lakhs @ 8.65% ROI. Margin 10% deposited.'
-        ],
-        [
-            'id' => 6,
-            'doc_code' => 'DOC-2026-106',
-            'title' => 'Land Possession & Rent Agreement Deed',
-            'customer_name' => 'ABC Manufacturing Pvt Ltd',
-            'customer_code' => 'CUST-303',
-            'lead_name' => 'ABC Manufacturing',
-            'project_name' => 'CGTMSE Engineering Workshop',
-            'category' => 'Legal & Property',
-            'sub_category' => 'Registered Lease Deed',
-            'file_name' => 'lease_deed_abc_mfg.pdf',
-            'file_size' => '6.4 MB',
-            'file_type' => 'PDF',
-            'upload_date' => '2026-11-24',
-            'uploaded_by' => 'Deepak Rawat',
-            'status' => 'Under Review',
-            'verified_by' => 'Pending Verification',
-            'verification_date' => null,
-            'notes' => '5-year lease verified. Sub-registrar stamp attached.'
-        ],
-        [
-            'id' => 7,
-            'doc_code' => 'DOC-2026-107',
-            'title' => 'Audited Balance Sheet & P&L (FY 2024-25)',
-            'customer_name' => 'Amit Enterprises',
-            'customer_code' => 'CUST-302',
-            'lead_name' => 'Amit Enterprises',
-            'project_name' => 'MUDRA Working Capital Expansion',
-            'category' => 'Financial Documents',
-            'sub_category' => 'Audited Financials',
-            'file_name' => 'audited_bs_fy24_25.pdf',
-            'file_size' => '2.9 MB',
-            'file_type' => 'PDF',
-            'upload_date' => '2026-11-19',
-            'uploaded_by' => 'Client Portal',
-            'status' => 'Verified',
-            'verified_by' => 'Rajesh Verma',
-            'verification_date' => '2026-11-20',
-            'notes' => 'UDIN verified on ICAI portal. CA certified.'
-        ],
-        [
-            'id' => 8,
-            'doc_code' => 'DOC-2026-108',
-            'title' => 'Electricity Bill & Factory NOC',
-            'customer_name' => 'Khandelwal Engineering Works',
-            'customer_code' => 'CUST-305',
-            'lead_name' => 'Khandelwal Engineering',
-            'project_name' => 'PMEGP Tool Room Unit',
-            'category' => 'Legal & Property',
-            'sub_category' => 'Utility Bill',
-            'file_name' => 'electricity_bill_oct26.pdf',
-            'file_size' => '620 KB',
-            'file_type' => 'PDF',
-            'upload_date' => '2026-11-15',
-            'uploaded_by' => 'Client Portal',
-            'status' => 'Expired',
-            'verified_by' => 'Sunita Choudhary',
-            'verification_date' => '2026-11-16',
-            'notes' => 'Bill is older than 3 months. Fresh latest bill requested from client.'
-        ]
-    ];
-
-    // Read from DB if table exists
-    $documents = [];
-    if (isset($pdo)) {
-        try {
-            $stmt = $pdo->query("SELECT * FROM documents ORDER BY id DESC");
-            $dbDocs = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            if (!empty($dbDocs)) {
-                $documents = $dbDocs;
-            }
-        } catch (Throwable $e) {}
+    if (!$pdo) {
+        throw new Exception("Database connection not established.");
     }
 
-    if (empty($documents)) {
-        $documents = $defaultDocuments;
-    }
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS documents (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            doc_code VARCHAR(50) NOT NULL,
+            title VARCHAR(255) NOT NULL,
+            customer_name VARCHAR(255) NULL,
+            customer_code VARCHAR(50) NULL,
+            lead_name VARCHAR(255) NULL,
+            project_name VARCHAR(255) NULL,
+            category VARCHAR(100) NULL,
+            sub_category VARCHAR(100) NULL,
+            file_name VARCHAR(255) NULL,
+            file_size VARCHAR(50) NULL,
+            file_type VARCHAR(30) DEFAULT 'PDF',
+            upload_date DATE NULL,
+            uploaded_by VARCHAR(100) NULL,
+            status VARCHAR(50) DEFAULT 'Pending',
+            verified_by VARCHAR(100) NULL,
+            verification_date DATE NULL,
+            notes TEXT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
 
-    // -------------------------------------------------------------
-    // ACTION: LIST DOCUMENTS & KPIS
-    // -------------------------------------------------------------
     if ($action === 'list') {
-        $totalDocs = 142; // Real system-wide vault metrics
-        $verified = 98;
-        $pending = 32;
-        $rejected = 6;
-        $expired = 4;
-        $missing = 18;
-        $requested = 24;
-        $recentlyUploaded = 12;
+        $stmt = $pdo->query("SELECT * FROM documents ORDER BY id DESC");
+        $documents = $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
+
+        $verified = 0; $pending = 0; $rejected = 0; $expired = 0;
+        foreach ($documents as $d) {
+            $st = strtolower($d['status'] ?? '');
+            if ($st === 'verified') $verified++;
+            elseif ($st === 'rejected') $rejected++;
+            elseif ($st === 'expired') $expired++;
+            else $pending++;
+        }
 
         echo json_encode([
             'success' => true,
             'stats' => [
-                'total_documents' => $totalDocs,
+                'total_documents' => count($documents),
                 'verified' => $verified,
                 'pending' => $pending,
                 'rejected' => $rejected,
                 'expired' => $expired,
-                'missing' => $missing,
-                'requested' => $requested,
-                'recently_uploaded' => $recentlyUploaded
+                'missing' => 0,
+                'requested' => $pending,
+                'recently_uploaded' => count($documents)
             ],
             'documents' => $documents
         ]);
         exit;
     }
 
-    // -------------------------------------------------------------
-    // ACTION: UPLOAD / STORE DOCUMENT
-    // -------------------------------------------------------------
     if ($action === 'upload') {
-        $title = trim($inputData['title'] ?? 'Uploaded Document');
+        $title = trim($inputData['title'] ?? '');
+        if (empty($title)) {
+            throw new Exception('Document title is required.');
+        }
         $customerName = trim($inputData['customer_name'] ?? 'Client');
+        $customerCode = trim($inputData['customer_code'] ?? '');
+        $leadName = trim($inputData['lead_name'] ?? $customerName);
+        $projectName = trim($inputData['project_name'] ?? 'General Advisory');
         $category = trim($inputData['category'] ?? 'Business Registration');
+        $subCategory = trim($inputData['sub_category'] ?? 'General Document');
+        $fileName = trim($inputData['file_name'] ?? (strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', $title)) . '.pdf'));
+        $fileSize = trim($inputData['file_size'] ?? '1.2 MB');
+        $uploadedBy = trim($inputData['uploaded_by'] ?? 'Staff');
+        $notes = trim($inputData['notes'] ?? 'Uploaded and queued for verification.');
+        $docCode = 'DOC-' . date('Y') . '-' . rand(1000, 9999);
+        $uploadDate = date('Y-m-d');
 
-        $docCode = 'DOC-2026-' . (100 + count($documents) + 1);
-        $newDoc = [
-            'id' => count($documents) + 1,
-            'doc_code' => $docCode,
-            'title' => $title,
-            'customer_name' => $customerName,
-            'customer_code' => $inputData['customer_code'] ?? 'CUST-301',
-            'lead_name' => $inputData['lead_name'] ?? $customerName,
-            'project_name' => $inputData['project_name'] ?? 'General Business Advisory',
-            'category' => $category,
-            'sub_category' => $inputData['sub_category'] ?? 'General Document',
-            'file_name' => strtolower(str_replace(' ', '_', $title)) . '.pdf',
-            'file_size' => '1.5 MB',
-            'file_type' => 'PDF',
-            'upload_date' => date('Y-m-d'),
-            'uploaded_by' => $inputData['uploaded_by'] ?? 'Admin Staff',
-            'status' => 'Under Review',
-            'verified_by' => 'Pending Verification',
-            'verification_date' => null,
-            'notes' => $inputData['notes'] ?? 'Uploaded and queued for KYC audit.'
-        ];
+        $stmt = $pdo->prepare("
+            INSERT INTO documents (doc_code, title, customer_name, customer_code, lead_name, project_name, category, sub_category, file_name, file_size, file_type, upload_date, uploaded_by, status, verified_by, notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PDF', ?, ?, 'Pending', 'Pending Verification', ?)
+        ");
+        $stmt->execute([$docCode, $title, $customerName, $customerCode, $leadName, $projectName, $category, $subCategory, $fileName, $fileSize, $uploadDate, $uploadedBy, $notes]);
+        $newId = (int)$pdo->lastInsertId();
 
         echo json_encode([
             'success' => true,
-            'message' => "Document {$title} uploaded successfully under reference {$docCode}.",
-            'document' => $newDoc
+            'message' => "Document {$title} saved to database ({$docCode}).",
+            'document' => [
+                'id' => $newId,
+                'doc_code' => $docCode,
+                'title' => $title,
+                'customer_name' => $customerName,
+                'customer_code' => $customerCode,
+                'lead_name' => $leadName,
+                'project_name' => $projectName,
+                'category' => $category,
+                'sub_category' => $subCategory,
+                'file_name' => $fileName,
+                'file_size' => $fileSize,
+                'file_type' => 'PDF',
+                'upload_date' => $uploadDate,
+                'uploaded_by' => $uploadedBy,
+                'status' => 'Pending',
+                'verified_by' => 'Pending Verification',
+                'verification_date' => null,
+                'notes' => $notes
+            ]
         ]);
         exit;
     }
 
-    // -------------------------------------------------------------
-    // ACTION: VERIFY / REJECT STATUS
-    // -------------------------------------------------------------
     if ($action === 'verify') {
-        $docId = $inputData['id'] ?? 1;
-        $status = $inputData['status'] ?? 'Verified'; // Verified, Rejected, Expired, Under Review
-        $notes = $inputData['notes'] ?? 'Verification updated by compliance desk.';
+        $docId = (int)($inputData['id'] ?? 0);
+        $status = trim($inputData['status'] ?? 'Verified');
+        $notes = trim($inputData['notes'] ?? 'Verification updated by compliance desk.');
+        $verifiedBy = trim($inputData['verified_by'] ?? 'Compliance Officer');
+        $verDate = date('Y-m-d');
+
+        if ($docId <= 0) {
+            throw new Exception('Valid Document ID is required.');
+        }
+
+        $stmt = $pdo->prepare("UPDATE documents SET status = ?, verified_by = ?, verification_date = ?, notes = ? WHERE id = ?");
+        $stmt->execute([$status, $verifiedBy, $verDate, $notes, $docId]);
 
         echo json_encode([
             'success' => true,
-            'message' => "Document ID #$docId marked as $status.",
+            'message' => "Document #{$docId} updated to {$status}.",
             'doc_id' => $docId,
             'status' => $status,
-            'verified_by' => 'Admin Officer',
-            'verification_date' => date('Y-m-d')
+            'verified_by' => $verifiedBy,
+            'verification_date' => $verDate
         ]);
         exit;
     }

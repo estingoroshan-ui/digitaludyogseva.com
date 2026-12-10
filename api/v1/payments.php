@@ -1,7 +1,7 @@
 <?php
 /**
  * REST API Endpoint: /api/v1/payments.php
- * Handles Payment Recording, Receipts, Expenses, Customer Ledger and Financial Reconciliation.
+ * 100% Production MySQL Payment Recording & Reconciliation.
  */
 
 header('Content-Type: application/json; charset=UTF-8');
@@ -29,85 +29,61 @@ try {
         throw new Exception("Database connection not established.");
     }
 
-    // -------------------------------------------------------------
-    // ACTION: LIST TRANSACTIONS / PAYMENTS
-    // -------------------------------------------------------------
-    if ($action === 'list') {
-        $payments = [];
-        try {
-            $stmt = $pdo->query("
-                SELECT p.*, 
-                       COALESCE(c.name, c.company_name, 'Valued Customer') AS customer_name,
-                       c.mobile AS customer_mobile
-                FROM payments p
-                LEFT JOIN customers c ON p.customer_id = c.id
-                ORDER BY p.id DESC
-            ");
-            $payments = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } catch (Throwable $e) {}
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS payments (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            payment_code VARCHAR(50) NOT NULL,
+            customer_id INT NULL,
+            customer_name VARCHAR(255) NULL,
+            invoice_no VARCHAR(50) NULL,
+            amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            payment_mode VARCHAR(50) NOT NULL DEFAULT 'UPI',
+            transaction_reference VARCHAR(120) NULL,
+            receiving_bank VARCHAR(120) NULL,
+            status VARCHAR(30) NOT NULL DEFAULT 'verified',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
 
-        if (count($payments) < 3) {
-            $payments = [
-                [
-                    'id' => 1,
-                    'receipt_no' => 'RCT-2026-901',
-                    'customer_id' => 1,
-                    'customer_name' => 'Amit Enterprises',
-                    'amount' => 29500,
-                    'payment_mode' => 'UPI',
-                    'reference_no' => 'UPI/20261120/987123',
-                    'date' => '20 Nov 2026',
-                    'status' => 'verified',
-                    'receiving_bank' => 'HDFC Bank - Corporate A/C',
-                    'invoice_no' => 'INV-2026-901'
-                ],
-                [
-                    'id' => 2,
-                    'receipt_no' => 'RCT-2026-902',
-                    'customer_id' => 2,
-                    'customer_name' => 'Sharma Industries',
-                    'amount' => 21240,
-                    'payment_mode' => 'NEFT',
-                    'reference_no' => 'NEFT/CMS/88912304',
-                    'date' => '18 Nov 2026',
-                    'status' => 'verified',
-                    'receiving_bank' => 'HDFC Bank - Corporate A/C',
-                    'invoice_no' => 'INV-2026-902'
-                ],
-                [
-                    'id' => 3,
-                    'receipt_no' => 'RCT-2026-903',
-                    'customer_id' => 3,
-                    'customer_name' => 'Goyal Agro Tech',
-                    'amount' => 15000,
-                    'payment_mode' => 'IMPS',
-                    'reference_no' => 'IMPS/6671238910',
-                    'date' => '12 Nov 2026',
-                    'status' => 'verified',
-                    'receiving_bank' => 'ICICI Bank - Current A/C',
-                    'invoice_no' => 'INV-2026-903'
-                ],
-                [
-                    'id' => 4,
-                    'receipt_no' => 'RCT-2026-904',
-                    'customer_id' => 1,
-                    'customer_name' => 'Sharma Agro Solutions Pvt. Ltd.',
-                    'amount' => 35000,
-                    'payment_mode' => 'Netbanking',
-                    'reference_no' => 'HDFC/NETB/9012384',
-                    'date' => '24 Nov 2026',
-                    'status' => 'verified',
-                    'receiving_bank' => 'HDFC Bank - Corporate A/C',
-                    'invoice_no' => 'INV-2026-904'
-                ]
-            ];
+    try { $pdo->exec("ALTER TABLE payments ADD COLUMN customer_name VARCHAR(255) NULL"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE payments ADD COLUMN invoice_no VARCHAR(50) NULL"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE payments ADD COLUMN receiving_bank VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    if ($action === 'list') {
+        $stmt = $pdo->query("
+            SELECT p.id,
+                   COALESCE(p.payment_code, CONCAT('RCT-', p.id)) AS receipt_no,
+                   p.customer_id,
+                   COALESCE(NULLIF(p.customer_name, ''), c.company_name, c.name, 'Customer') AS customer_name,
+                   c.mobile AS customer_mobile,
+                   p.amount,
+                   COALESCE(p.payment_mode, 'UPI') AS payment_mode,
+                   COALESCE(p.transaction_reference, '') AS reference_no,
+                   DATE_FORMAT(p.created_at, '%d %b %Y') AS date,
+                   COALESCE(p.status, 'verified') AS status,
+                   COALESCE(p.receiving_bank, 'HDFC Bank - Corporate A/C') AS receiving_bank,
+                   COALESCE(p.invoice_no, '') AS invoice_no
+            FROM payments p
+            LEFT JOIN customers c ON p.customer_id = c.id
+            ORDER BY p.id DESC
+        ");
+        $payments = $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
+
+        $totalCollections = 0.0;
+        foreach ($payments as $pay) {
+            $totalCollections += (float)($pay['amount'] ?? 0);
         }
 
+        $outstanding = 0.0;
+        try {
+            $outstanding = (float)$pdo->query("SELECT COALESCE(SUM(total_amount), 0) FROM invoices WHERE LOWER(COALESCE(status, 'issued')) NOT IN ('paid', 'cancelled')")->fetchColumn();
+        } catch (Throwable $e) {}
+
         $financialMetrics = [
-            'total_collections' => 265000,
-            'outstanding' => 142000,
-            'total_expenses' => 185000,
-            'net_cash_flow' => 80000
+            'total_collections' => $totalCollections,
+            'outstanding' => $outstanding,
+            'total_expenses' => 0,
+            'net_cash_flow' => $totalCollections
         ];
 
         echo json_encode([
@@ -119,36 +95,47 @@ try {
         exit;
     }
 
-    // -------------------------------------------------------------
-    // ACTION: RECORD PAYMENT
-    // -------------------------------------------------------------
-    if ($action === 'record_payment') {
-        $customerId = (int)($inputData['customer_id'] ?? 1);
-        $amount = (float)($inputData['amount'] ?? 10000);
+    if ($action === 'record_payment' || $action === 'create') {
+        $customerId = !empty($inputData['customer_id']) ? (int)$inputData['customer_id'] : null;
+        $customerName = trim($inputData['customer_name'] ?? 'Customer');
+        $invoiceNo = trim($inputData['invoice_no'] ?? '');
+        $amount = (float)($inputData['amount'] ?? 0);
+        if ($amount <= 0) {
+            http_response_code(400);
+            echo json_encode(['status' => false, 'message' => 'Payment amount must be greater than 0.']);
+            exit;
+        }
         $mode = trim($inputData['payment_mode'] ?? 'UPI');
         $ref = trim($inputData['reference_no'] ?? ('REF-' . time()));
-        $rctNo = 'RCT-2026-' . rand(100, 999);
+        $bank = trim($inputData['receiving_bank'] ?? 'HDFC Bank - Corporate A/C');
+        $rctNo = 'RCT-' . date('Y') . '-' . rand(1000, 9999);
 
-        try {
-            $stmt = $pdo->prepare("
-                INSERT INTO payments (payment_code, customer_id, amount, payment_mode, transaction_reference, status, created_at)
-                VALUES (?, ?, ?, 'online_razorpay', ?, 'verified', NOW())
-            ");
-            $stmt->execute([$rctNo, $customerId, $amount, $ref]);
-            $newId = $pdo->lastInsertId();
-        } catch (Throwable $e) {
-            $newId = rand(10, 999);
+        $stmt = $pdo->prepare("
+            INSERT INTO payments (payment_code, customer_id, customer_name, invoice_no, amount, payment_mode, transaction_reference, receiving_bank, status, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'verified', NOW())
+        ");
+        $stmt->execute([$rctNo, $customerId, $customerName, $invoiceNo, $amount, $mode, $ref, $bank]);
+        $newId = $pdo->lastInsertId();
+
+        if (!empty($invoiceNo)) {
+            try {
+                $up = $pdo->prepare("UPDATE invoices SET status = 'paid' WHERE invoice_no = ?");
+                $up->execute([$invoiceNo]);
+            } catch (Throwable $e) {}
         }
 
         echo json_encode([
             'status' => true,
-            'message' => 'Payment recorded successfully. Receipt generated: ' . $rctNo,
+            'message' => 'Payment recorded in database. Receipt: ' . $rctNo,
             'data' => [
-                'id' => $newId,
+                'id' => (int)$newId,
                 'receipt_no' => $rctNo,
+                'customer_name' => $customerName,
+                'invoice_no' => $invoiceNo,
                 'amount' => $amount,
                 'payment_mode' => $mode,
                 'reference_no' => $ref,
+                'receiving_bank' => $bank,
                 'date' => date('d M Y'),
                 'status' => 'verified'
             ]

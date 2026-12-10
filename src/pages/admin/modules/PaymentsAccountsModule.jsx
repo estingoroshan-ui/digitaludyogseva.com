@@ -43,32 +43,33 @@ export const PaymentsAccountsModule = () => {
 
   // Transactions data
   const [transactions, setTransactions] = useState([]);
+  const [reloadTick, setReloadTick] = useState(0);
   const [metrics, setMetrics] = useState({
-    total_collections: 265000,
-    outstanding: 142000,
-    total_expenses: 185000,
-    net_cash_flow: 80000
+    total_collections: 0,
+    outstanding: 0,
+    total_expenses: 0,
+    net_cash_flow: 0
   });
 
-  // Fetch real payment transactions
+  // Fetch real payment transactions (100% Production Mode)
   useEffect(() => {
     let isMounted = true;
     fetch(getApiUrl('api/v1/payments.php?action=list'))
       .then(res => res.json())
       .then(res => {
         if (!isMounted) return;
-        if (res.status && Array.isArray(res.data) && res.data.length > 0) {
+        if (res.status && Array.isArray(res.data)) {
           setTransactions(res.data);
           if (res.metrics) setMetrics(res.metrics);
         } else {
-          setTransactions(getDefaultTransactions());
+          setTransactions([]);
         }
       })
       .catch(() => {
-        if (isMounted) setTransactions(getDefaultTransactions());
+        if (isMounted) setTransactions([]);
       });
     return () => { isMounted = false; };
-  }, []);
+  }, [reloadTick]);
 
   const tabsRow1 = ['Transactions', 'Receipts', 'Outstanding', 'Customer Ledger', 'Expenses'];
   const tabsRow2 = ['Bank Accounts', 'Cashbook', 'Refunds', 'Reconciliation', 'Reports'];
@@ -86,31 +87,36 @@ export const PaymentsAccountsModule = () => {
     return true;
   });
 
-  const handleRecordPaymentSubmit = (formData) => {
-    const newTx = {
-      id: Date.now(),
-      receipt_no: 'RCT-2026-' + Math.floor(905 + Math.random() * 50),
-      customer_id: 1,
-      customer_name: formData.customer_name || 'Sharma Agro Solutions Pvt. Ltd.',
-      amount: parseFloat(formData.amount) || 25000,
-      payment_mode: formData.mode || 'UPI',
-      reference_no: formData.ref_no || ('HDFC/UPI/' + Date.now().toString().slice(-6)),
-      date: 'Today',
-      status: 'verified',
-      receiving_bank: formData.bank || 'HDFC Bank - Corporate A/C',
-      invoice_no: formData.invoice_no || 'INV-2026-904'
-    };
-
-    setTransactions([newTx, ...transactions]);
-    setMetrics(prev => ({
-      ...prev,
-      total_collections: prev.total_collections + newTx.amount,
-      outstanding: Math.max(0, prev.outstanding - newTx.amount),
-      net_cash_flow: prev.net_cash_flow + newTx.amount
-    }));
-
-    setRecordPaymentModalOpen(false);
-    showToast(`Payment of ₹${newTx.amount.toLocaleString('en-IN')} recorded. Receipt ${newTx.receipt_no} generated!`, 'success');
+  const handleRecordPaymentSubmit = async (formData) => {
+    const amount = parseFloat(formData.amount) || 0;
+    if (amount <= 0) {
+      showToast('Please enter a valid payment amount.', 'error');
+      return;
+    }
+    try {
+      const res = await fetch(getApiUrl('api/v1/payments.php?action=record_payment'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_name: formData.customer_name || 'Customer',
+          amount,
+          payment_mode: formData.mode || 'UPI',
+          reference_no: formData.ref_no || ('TXN-' + Date.now().toString().slice(-6)),
+          receiving_bank: formData.bank || 'HDFC Bank - Corporate A/C',
+          invoice_no: formData.invoice_no || ''
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.status) {
+        setRecordPaymentModalOpen(false);
+        setReloadTick(t => t + 1);
+        showToast(data.message || `Payment of ₹${amount.toLocaleString('en-IN')} saved to database.`, 'success');
+      } else {
+        showToast(data.message || 'Failed to record payment.', 'error');
+      }
+    } catch (err) {
+      showToast('Network error recording payment.', 'error');
+    }
   };
 
   const handleAddExpenseSubmit = (formData) => {

@@ -45,56 +45,61 @@ export const BillingInvoicesModule = () => {
     { label: 'Financial Accounts', path: '/admin/accounts' }
   ];
 
-  const [invoices, setInvoices] = useState([
-    {
-      id: 1,
-      invoiceNo: 'INV-2026-0842',
-      customer: 'Amit Enterprises',
-      service: 'PMEGP Subsidy Loan Dossier & DPR Preparation',
-      subtotal: 25000,
-      gst: 4500,
-      total: 29500,
-      status: 'Paid',
-      date: '2026-11-20',
-      paymentMode: 'UPI / Bank Transfer'
-    },
-    {
-      id: 2,
-      invoiceNo: 'INV-2026-0843',
-      customer: 'Sharma Industries',
-      service: 'MUDRA Tarun CMA Data & Financial Projections',
-      subtotal: 18000,
-      gst: 3240,
-      total: 21240,
-      status: 'Paid',
-      date: '2026-11-18',
-      paymentMode: 'Net Banking'
-    },
-    {
-      id: 3,
-      invoiceNo: 'INV-2026-0844',
-      customer: 'ABC Manufacturing Pvt Ltd',
-      service: 'State Industrial Investment Subsidy Claim Filing',
-      subtotal: 35000,
-      gst: 6300,
-      total: 41300,
-      status: 'Pending',
-      date: '2026-11-15',
-      paymentMode: 'Cheque Pending'
-    }
-  ]);
+  const [invoices, setInvoices] = useState([]);
+  const [payments, setPayments] = useState([]);
+  const [reloadTick, setReloadTick] = useState(0);
 
-  const quotations = [
-    { id: 1, quoteNo: 'QUOT-2026-101', customer: 'Apex BioSolutions', service: 'CGTMSE DPR & Bank Pitch Deck', amount: 35000, validTill: '2026-12-10', status: 'Approved' },
-    { id: 2, quoteNo: 'QUOT-2026-102', customer: 'Goyal Agro Tech', service: 'Food Processing Subsidy & CMA Data', amount: 28000, validTill: '2026-12-15', status: 'Sent' },
-    { id: 3, quoteNo: 'QUOT-2026-103', customer: 'Pooja Fashion Hub', service: 'PMEGP 35% Subsidy End-to-End Filing', amount: 25000, validTill: '2026-12-05', status: 'Draft' }
-  ];
+  useEffect(() => {
+    let isMounted = true;
+    fetch(getApiUrl('api/v1/invoices.php?action=list'))
+      .then(res => res.json())
+      .then(res => {
+        if (!isMounted) return;
+        if (res.status && Array.isArray(res.data)) {
+          const mapped = res.data.map(inv => ({
+            id: inv.id,
+            invoiceNo: inv.invoice_no,
+            customer: inv.customer_name || 'Customer',
+            service: inv.service_name || 'Consultancy Service',
+            subtotal: Number(inv.subtotal || 0),
+            gst: Number(inv.tax_amount || 0),
+            total: Number(inv.total_amount || 0),
+            status: String(inv.status || 'issued').toLowerCase() === 'paid' ? 'Paid' : 'Pending',
+            date: inv.created_at ? String(inv.created_at).split(' ')[0] : '',
+            paymentMode: 'PhonePe / Bank Transfer'
+          }));
+          setInvoices(mapped);
+        } else {
+          setInvoices([]);
+        }
+      })
+      .catch(() => { if (isMounted) setInvoices([]); });
 
-  const payments = [
-    { id: 1, receiptNo: 'RCT-2026-901', customer: 'Amit Enterprises', amount: 29500, mode: 'UPI / Razorpay', refNo: 'TXN-98234871', date: '2026-11-20' },
-    { id: 2, receiptNo: 'RCT-2026-902', customer: 'Sharma Industries', amount: 21240, mode: 'HDFC NEFT', refNo: 'HDFC-8827361', date: '2026-11-18' },
-    { id: 3, receiptNo: 'RCT-2026-903', customer: 'Goyal Agro Tech', amount: 15000, mode: 'IMPS', refNo: 'IMPS-1192837', date: '2026-11-12' }
-  ];
+    fetch(getApiUrl('api/v1/payments.php?action=list'))
+      .then(res => res.json())
+      .then(res => {
+        if (!isMounted) return;
+        if (res.status && Array.isArray(res.data)) {
+          const mapped = res.data.map(p => ({
+            id: p.id,
+            receiptNo: p.receipt_no,
+            customer: p.customer_name || 'Customer',
+            amount: Number(p.amount || 0),
+            mode: p.payment_mode || 'UPI',
+            refNo: p.reference_no || '',
+            date: p.date || ''
+          }));
+          setPayments(mapped);
+        } else {
+          setPayments([]);
+        }
+      })
+      .catch(() => { if (isMounted) setPayments([]); });
+
+    return () => { isMounted = false; };
+  }, [reloadTick]);
+
+  const quotations = [];
 
   const servicesMaster = [
     { id: 1, name: 'PMEGP Subsidy Loan Dossier (Mfg)', category: 'Govt Loan Advisory', fee: 25000, govFee: 0, turnaround: '7-10 Days' },
@@ -107,30 +112,34 @@ export const BillingInvoicesModule = () => {
     { id: 8, name: 'State Industrial Investment Subsidy Claim (RIPS)', category: 'Govt Loan Advisory', fee: 40000, govFee: 0, turnaround: '15-20 Days' }
   ];
 
-  const handleCreateInvoiceSubmit = (e) => {
+  const handleCreateInvoiceSubmit = async (e) => {
     e.preventDefault();
     if (!newInvoiceData.customer) {
       showToast('Please specify customer name', 'error');
       return;
     }
     const subtotal = Number(newInvoiceData.subtotal);
-    const gst = Math.round(subtotal * 0.18);
-    const total = subtotal + gst;
-    const inv = {
-      id: Date.now(),
-      invoiceNo: `INV-2026-${Date.now().toString().slice(-4)}`,
-      customer: newInvoiceData.customer,
-      service: newInvoiceData.service,
-      subtotal,
-      gst,
-      total,
-      status: 'Pending',
-      date: new Date().toISOString().split('T')[0],
-      paymentMode: newInvoiceData.paymentMode
-    };
-    setInvoices([inv, ...invoices]);
-    setShowCreateModal(false);
-    showToast(`Invoice ${inv.invoiceNo} generated for ${newInvoiceData.customer}`, 'success');
+    try {
+      const res = await fetch(getApiUrl('api/v1/invoices.php?action=create'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_name: newInvoiceData.customer,
+          service_name: newInvoiceData.service,
+          subtotal
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.status) {
+        setShowCreateModal(false);
+        setReloadTick(t => t + 1);
+        showToast(`Invoice ${data.data?.invoice_no || ''} saved to database for ${newInvoiceData.customer}`, 'success');
+      } else {
+        showToast(data.message || 'Failed to save invoice.', 'error');
+      }
+    } catch (err) {
+      showToast('Network error saving invoice.', 'error');
+    }
   };
 
   return (

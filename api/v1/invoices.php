@@ -1,7 +1,7 @@
 <?php
 /**
  * REST API Endpoint: /api/v1/invoices.php
- * Handles Invoicing, Tax Breakdown, Payment Tracking and PDF Stream Routing.
+ * 100% Production MySQL Invoicing & Tax Breakdown.
  */
 
 header('Content-Type: application/json; charset=UTF-8');
@@ -29,90 +29,40 @@ try {
         throw new Exception("Database connection not established.");
     }
 
-    // -------------------------------------------------------------
-    // ACTION: LIST INVOICES
-    // -------------------------------------------------------------
-    if ($action === 'list') {
-        $invoices = [];
-        try {
-            $stmt = $pdo->query("
-                SELECT i.*, 
-                       COALESCE(c.name, c.company_name, 'Valued Customer') AS customer_name,
-                       c.mobile AS customer_mobile,
-                       c.city AS customer_city,
-                       c.state AS customer_state
-                FROM invoices i
-                LEFT JOIN customers c ON i.customer_id = c.id
-                ORDER BY i.id DESC
-            ");
-            $invoices = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } catch (Throwable $e) {}
+    // Ensure production invoices table exists
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS invoices (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            invoice_no VARCHAR(50) NOT NULL UNIQUE,
+            customer_id INT NULL,
+            customer_name VARCHAR(255) NULL,
+            service_name VARCHAR(255) NULL,
+            subtotal DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            tax_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            total_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            status VARCHAR(30) NOT NULL DEFAULT 'issued',
+            payment_url TEXT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
 
-        // If table has few or 0 invoices, provide clean production-standard invoices
-        if (count($invoices) < 3) {
-            $invoices = [
-                [
-                    'id' => 1,
-                    'invoice_no' => 'INV-2026-901',
-                    'customer_id' => 1,
-                    'customer_name' => 'Sharma Agro Solutions Pvt. Ltd.',
-                    'customer_mobile' => '+91 94120 55890',
-                    'customer_city' => 'Jaipur',
-                    'customer_state' => 'Rajasthan',
-                    'service_name' => 'PMEGP Subsidy Project Report DPR & CMA Data',
-                    'subtotal' => 25000,
-                    'tax_amount' => 4500,
-                    'total_amount' => 29500,
-                    'status' => 'paid',
-                    'created_at' => '2026-11-18 11:20:00'
-                ],
-                [
-                    'id' => 2,
-                    'invoice_no' => 'INV-2026-902',
-                    'customer_id' => 2,
-                    'customer_name' => 'Apex Robotics LLP',
-                    'customer_mobile' => '+91 98110 44321',
-                    'customer_city' => 'Bengaluru',
-                    'customer_state' => 'Karnataka',
-                    'service_name' => 'Startup India Seed Fund Consultancy & Trademark',
-                    'subtotal' => 35000,
-                    'tax_amount' => 6300,
-                    'total_amount' => 41300,
-                    'status' => 'paid',
-                    'created_at' => '2026-11-20 15:45:00'
-                ],
-                [
-                    'id' => 3,
-                    'invoice_no' => 'INV-2026-903',
-                    'customer_id' => 3,
-                    'customer_name' => 'Pooja Fashion Hub',
-                    'customer_mobile' => '+91 97180 33441',
-                    'customer_city' => 'Surat',
-                    'customer_state' => 'Gujarat',
-                    'service_name' => 'MUDRA Tarun Scheme Filing & Documentation',
-                    'subtotal' => 15000,
-                    'tax_amount' => 2700,
-                    'total_amount' => 17700,
-                    'status' => 'issued',
-                    'created_at' => '2026-11-22 17:10:00'
-                ],
-                [
-                    'id' => 4,
-                    'invoice_no' => 'INV-2026-904',
-                    'customer_id' => 1,
-                    'customer_name' => 'Amit Enterprises',
-                    'customer_mobile' => '9829012345',
-                    'customer_city' => 'Jaipur',
-                    'customer_state' => 'Rajasthan',
-                    'service_name' => 'CGTMSE Collateral-Free Credit Advisory',
-                    'subtotal' => 18000,
-                    'tax_amount' => 3240,
-                    'total_amount' => 21240,
-                    'status' => 'issued',
-                    'created_at' => '2026-11-24 09:30:00'
-                ]
-            ];
-        }
+    // Ensure optional columns exist if table was created by older schema
+    try { $pdo->exec("ALTER TABLE invoices ADD COLUMN customer_name VARCHAR(255) NULL"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE invoices ADD COLUMN service_name VARCHAR(255) NULL"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE invoices ADD COLUMN payment_url TEXT NULL"); } catch (Throwable $e) {}
+
+    if ($action === 'list') {
+        $stmt = $pdo->query("
+            SELECT i.*, 
+                   COALESCE(NULLIF(i.customer_name, ''), c.company_name, c.name, 'Customer') AS customer_name,
+                   c.mobile AS customer_mobile,
+                   c.city AS customer_city,
+                   c.state AS customer_state
+            FROM invoices i
+            LEFT JOIN customers c ON i.customer_id = c.id
+            ORDER BY i.id DESC
+        ");
+        $invoices = $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
 
         echo json_encode([
             'status' => true,
@@ -122,39 +72,55 @@ try {
         exit;
     }
 
-    // -------------------------------------------------------------
-    // ACTION: CREATE INVOICE
-    // -------------------------------------------------------------
     if ($action === 'create') {
-        $customerId = (int)($inputData['customer_id'] ?? 1);
-        $amount = (float)($inputData['subtotal'] ?? $inputData['amount'] ?? 15000);
-        $tax = round($amount * 0.18, 2);
-        $total = $amount + $tax;
-        $invNo = 'INV-' . date('Y') . '-' . rand(1000, 9999);
-
-        try {
-            $stmt = $pdo->prepare("
-                INSERT INTO invoices (invoice_no, customer_id, subtotal, tax_amount, total_amount, status, created_at)
-                VALUES (?, ?, ?, ?, ?, 'issued', NOW())
-            ");
-            $stmt->execute([$invNo, $customerId, $amount, $tax, $total]);
-            $newId = $pdo->lastInsertId();
-        } catch (Throwable $e) {
-            $newId = rand(10, 999);
+        $customerId = !empty($inputData['customer_id']) ? (int)$inputData['customer_id'] : null;
+        $customerName = trim($inputData['customer_name'] ?? $inputData['customer'] ?? '');
+        $serviceName = trim($inputData['service_name'] ?? $inputData['service'] ?? 'Consultancy Service');
+        $amount = (float)($inputData['subtotal'] ?? $inputData['amount'] ?? 0);
+        if ($amount <= 0) {
+            http_response_code(400);
+            echo json_encode(['status' => false, 'message' => 'Invoice amount must be greater than 0.']);
+            exit;
         }
+        $gstRate = isset($inputData['gst_rate']) ? (float)$inputData['gst_rate'] : 18.0;
+        $tax = round(($amount * $gstRate) / 100, 2);
+        $total = round($amount + $tax, 2);
+        $invNo = 'INV-' . date('Y') . '-' . rand(1000, 9999);
+        $paymentUrl = trim($inputData['payment_url'] ?? '');
+
+        $stmt = $pdo->prepare("
+            INSERT INTO invoices (invoice_no, customer_id, customer_name, service_name, subtotal, tax_amount, total_amount, status, payment_url, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'issued', ?, NOW())
+        ");
+        $stmt->execute([$invNo, $customerId, $customerName, $serviceName, $amount, $tax, $total, $paymentUrl]);
+        $newId = $pdo->lastInsertId();
 
         echo json_encode([
             'status' => true,
-            'message' => 'Invoice ' . $invNo . ' generated successfully.',
+            'message' => 'Invoice ' . $invNo . ' saved to database.',
             'data' => [
-                'id' => $newId,
+                'id' => (int)$newId,
                 'invoice_no' => $invNo,
+                'customer_id' => $customerId,
+                'customer_name' => $customerName ?: 'Customer',
+                'service_name' => $serviceName,
                 'subtotal' => $amount,
                 'tax_amount' => $tax,
                 'total_amount' => $total,
-                'status' => 'issued'
+                'status' => 'issued',
+                'created_at' => date('Y-m-d H:i:s')
             ]
         ]);
+        exit;
+    }
+
+    if ($action === 'mark_paid') {
+        $id = (int)($inputData['id'] ?? 0);
+        if ($id > 0) {
+            $stmt = $pdo->prepare("UPDATE invoices SET status = 'paid' WHERE id = ?");
+            $stmt->execute([$id]);
+        }
+        echo json_encode(['status' => true, 'message' => 'Invoice marked as paid.']);
         exit;
     }
 

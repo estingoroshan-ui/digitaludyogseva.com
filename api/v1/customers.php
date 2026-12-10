@@ -148,99 +148,51 @@ try {
         $customer = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$customer) {
-            // Check if looking for demo customer CUST-301
-            $customer = [
-                'id' => 301,
-                'customer_code' => 'CUST-301',
-                'name' => 'Sunil Kumar Sharma',
-                'company_name' => 'Sharma Agro Solutions Pvt. Ltd.',
-                'mobile' => '+91 94120 55890',
-                'email' => 'sunil@sharmaagro.in',
-                'gstin' => '08AAECS1234F1Z5',
-                'pan' => 'AAECS1234F',
-                'business_type' => 'Private Limited',
-                'industry' => 'Agro & Food Processing',
-                'city' => 'Jaipur',
-                'state' => 'Rajasthan',
-                'address' => 'Plot 44, Agro Park Phase 2, Sitapura Industrial Area, Jaipur',
-                'kyc_status' => 'Verified',
-                'created_at' => '2026-08-15 10:30:00'
-            ];
+            http_response_code(404);
+            echo json_encode(['status' => false, 'message' => 'Customer not found in database.']);
+            exit;
         }
 
         // Fetch linked projects
-        $projectsStmt = $pdo->prepare("
-            SELECT id, case_code, project_name, department, current_stage, 
-                   status, progress_percent, total_amount, paid_amount, required_loan_amount
-            FROM cases WHERE customer_id = ? ORDER BY id DESC
-        ");
-        $projectsStmt->execute([$customer['id']]);
-        $projects = $projectsStmt->fetchAll(PDO::FETCH_ASSOC);
+        $projects = [];
+        try {
+            $projectsStmt = $pdo->prepare("
+                SELECT id, case_code, project_name, department, current_stage, 
+                       status, progress_percent, total_amount, paid_amount, required_loan_amount
+                FROM cases WHERE customer_id = ? ORDER BY id DESC
+            ");
+            $projectsStmt->execute([$customer['id']]);
+            $projects = $projectsStmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {}
 
-        if (empty($projects)) {
-            $projects = [
-                [
-                    'id' => 101,
-                    'case_code' => 'PRJ-1024',
-                    'project_name' => 'PMEGP Business Loan',
-                    'current_stage' => 'Documentation & Verification',
-                    'department' => 'Credit Appraisal Desk',
-                    'status' => 'In Progress',
-                    'progress_percent' => 65,
-                    'loan_amount' => 2500000
-                ],
-                [
-                    'id' => 102,
-                    'case_code' => 'PRJ-1025',
-                    'project_name' => 'State Subsidy Application',
-                    'current_stage' => 'Eligibility Assessment',
-                    'department' => 'Subsidy Department',
-                    'status' => 'In Progress',
-                    'progress_percent' => 25,
-                    'loan_amount' => 1500000
-                ]
-            ];
+        // Fetch linked invoices from DB
+        $invoices = [];
+        try {
+            $invStmt = $pdo->prepare("SELECT id, invoice_no, DATE_FORMAT(created_at, '%Y-%m-%d') AS date, total_amount AS amount, status, service_name AS service FROM invoices WHERE customer_id = ? ORDER BY id DESC");
+            $invStmt->execute([$customer['id']]);
+            $invoices = $invStmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {}
+
+        $totalBilled = 0.0;
+        $received = 0.0;
+        foreach ($invoices as $inv) {
+            $amt = (float)($inv['amount'] ?? 0);
+            $totalBilled += $amt;
+            if (strtolower($inv['status'] ?? '') === 'paid') {
+                $received += $amt;
+            }
         }
 
-        // Fetch linked invoices
-        $invoices = [
-            [
-                'id' => 1,
-                'invoice_no' => 'INV-2026-904',
-                'date' => '2026-11-15',
-                'due_date' => '2026-11-30',
-                'amount' => 35000,
-                'status' => 'Paid',
-                'service' => 'PMEGP DPR & Subsidy Consultation'
-            ],
-            [
-                'id' => 2,
-                'invoice_no' => 'INV-2026-918',
-                'date' => '2026-11-20',
-                'due_date' => '2026-12-05',
-                'amount' => 10000,
-                'status' => 'Unpaid',
-                'service' => 'CMA Formulation & Bank Liaisoning'
-            ]
-        ];
-
-        // Financial summary
         $financialSummary = [
-            'total_billed' => 45000,
-            'received' => 35000,
-            'outstanding' => 10000,
+            'total_billed' => $totalBilled,
+            'received' => $received,
+            'outstanding' => max(0, $totalBilled - $received),
             'total_refunds' => 0,
             'active_projects' => count($projects),
-            'completed_projects' => 1
+            'completed_projects' => 0
         ];
 
-        // Recent Activity
-        $recentActivity = [
-            ['title' => 'Payment received', 'desc' => 'Rs. 15,000 received via Netbanking', 'time' => 'Today, 02:30 PM'],
-            ['title' => 'Document uploaded', 'desc' => 'Bank Statement (Last 6 Months)', 'time' => 'Yesterday, 04:15 PM'],
-            ['title' => 'Follow-up scheduled', 'desc' => 'Credit team discussion scheduled', 'time' => 'Tomorrow, 11:00 AM'],
-            ['title' => 'Project stage updated', 'desc' => 'PMEGP moved to Document Verification', 'time' => '2 days ago']
-        ];
+        $recentActivity = [];
 
         echo json_encode([
             'status' => true,

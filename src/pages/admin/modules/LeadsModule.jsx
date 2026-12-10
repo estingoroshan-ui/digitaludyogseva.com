@@ -60,37 +60,41 @@ export const LeadsModule = () => {
   const editMatch = matchPath('/admin/leads/:id/edit');
   const detailMatch = !isCreateRoute && !editMatch ? matchPath('/admin/leads/:id') : null;
 
-  // Fetch leads from backend API
+  const [reloadTick, setReloadTick] = useState(0);
+
+  // Fetch leads from backend API (100% Production Mode)
   useEffect(() => {
     let isMounted = true;
-    fetch(getApiUrl('api/v1/lead_engine.php?action=list'))
+    setLoading(true);
+    fetch(getApiUrl('api/v1/leads.php'))
       .then(res => res.json())
       .then(res => {
-        if (isMounted && res.status && Array.isArray(res.data) && res.data.length > 0) {
+        if (!isMounted) return;
+        if ((res.status === 'success' || res.status === true) && Array.isArray(res.data)) {
           setDbLeads(res.data);
         } else {
-          setDbLeads(getDefaultLeads());
+          setDbLeads([]);
         }
       })
       .catch(() => {
-        if (isMounted) setDbLeads(getDefaultLeads());
+        if (isMounted) setDbLeads([]);
       })
       .finally(() => {
         if (isMounted) setLoading(false);
       });
 
     return () => { isMounted = false; };
-  }, []);
+  }, [reloadTick]);
 
-  const activeLeads = dbLeads.length > 0 ? dbLeads : getDefaultLeads();
+  const activeLeads = dbLeads;
 
-  // Summary counts matching Image 2
+  // Real summary counts computed from database leads
   const summaryMetrics = {
-    all: 769,
-    new: 82,
-    followups: 46,
-    qualified: 124,
-    converted: 319
+    all: activeLeads.length,
+    new: activeLeads.filter(l => (l.stage || '').toLowerCase().includes('new')).length,
+    followups: activeLeads.filter(l => (l.stage || '').toLowerCase().includes('follow') || (l.stage || '').toLowerCase().includes('appointment')).length,
+    qualified: activeLeads.filter(l => (l.stage || '').toLowerCase().includes('qualif') || (l.stage || '').toLowerCase().includes('eligib')).length,
+    converted: activeLeads.filter(l => (l.stage || '').toLowerCase().includes('convert')).length
   };
 
   // -------------------------------------------------------------
@@ -100,9 +104,30 @@ export const LeadsModule = () => {
     return (
       <CreateLeadView 
         onCancel={() => navigate('/admin/leads')}
-        onSave={(newLead) => {
-          showToast(`Lead for ${newLead.name} created successfully.`, 'success');
-          navigate('/admin/leads');
+        onSave={async (newLead) => {
+          try {
+            const res = await fetch(getApiUrl('api/v1/leads.php'), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name: newLead.name,
+                phone: newLead.phone || newLead.mobile,
+                email: newLead.email || '',
+                value: newLead.value || 0,
+                source: newLead.source || 'Admin CRM Form'
+              })
+            });
+            const data = await res.json();
+            if (res.ok && (data.status === 'success' || data.status === true)) {
+              showToast(`Lead for ${newLead.name} saved to database.`, 'success');
+              setReloadTick(t => t + 1);
+              navigate('/admin/leads');
+            } else {
+              showToast(data.message || 'Failed to save lead.', 'error');
+            }
+          } catch (err) {
+            showToast('Network error saving lead.', 'error');
+          }
         }}
       />
     );
@@ -118,9 +143,24 @@ export const LeadsModule = () => {
       <EditLeadView 
         lead={currentLead}
         onCancel={() => navigate(`/admin/leads/${leadId}`)}
-        onSave={(updated) => {
-          showToast(`Lead #${leadId} updated successfully.`, 'success');
-          navigate(`/admin/leads/${leadId}`);
+        onSave={async (updated) => {
+          try {
+            const res = await fetch(getApiUrl('api/v1/leads.php'), {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: leadId, stage: updated.stage })
+            });
+            const data = await res.json();
+            if (res.ok && (data.status === 'success' || data.status === true)) {
+              showToast(`Lead #${leadId} updated in database.`, 'success');
+              setReloadTick(t => t + 1);
+              navigate(`/admin/leads/${leadId}`);
+            } else {
+              showToast(data.message || 'Failed to update lead.', 'error');
+            }
+          } catch (err) {
+            showToast('Network error updating lead.', 'error');
+          }
         }}
       />
     );
