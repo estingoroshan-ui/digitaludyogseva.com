@@ -35,13 +35,51 @@ try {
         exit;
     }
 
+    if ($action === 'save_smtp') {
+        $token = trim($inputData['token'] ?? '');
+        if (empty($token)) {
+            $headers = function_exists('getallheaders') ? getallheaders() : [];
+            $ah = $headers['Authorization'] ?? $headers['authorization'] ?? ($_SERVER['HTTP_AUTHORIZATION'] ?? '');
+            if (preg_match('/Bearer\s+(.*)$/i', $ah, $m)) $token = trim($m[1]);
+        }
+        $stmt = $pdo->prepare("SELECT u.id, u.role_id, u.user_type FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.id = ? LIMIT 1");
+        $stmt->execute([$token]);
+        $adm = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$adm || ((int)$adm['role_id'] !== 1 && $adm['user_type'] !== 'admin' && $adm['user_type'] !== 'super_admin')) {
+            http_response_code(401);
+            echo json_encode(['status' => false, 'message' => 'Unauthorized: Super Admin token required.']);
+            exit;
+        }
+
+        Mailer::ensure_smtp_table();
+        $host = trim($inputData['host'] ?? 'smtp.hostinger.com');
+        $port = (int)($inputData['port'] ?? 465);
+        $enc  = trim($inputData['encryption'] ?? 'ssl');
+        $user = trim($inputData['username'] ?? 'info@digitaludyogseva.com');
+        $pass = (string)($inputData['password'] ?? '');
+        $fromEmail = trim($inputData['from_email'] ?? 'info@digitaludyogseva.com');
+        $fromName  = trim($inputData['from_name'] ?? 'Digital Udyog Seva');
+
+        $up = $pdo->prepare("
+            INSERT INTO smtp_settings (id, host, port, encryption, username, password, from_email, from_name)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE host=VALUES(host), port=VALUES(port), encryption=VALUES(encryption), username=VALUES(username), password=VALUES(password), from_email=VALUES(from_email), from_name=VALUES(from_name)
+        ");
+        $up->execute([$host, $port, $enc, $user, $pass, $fromEmail, $fromName]);
+        echo json_encode(['status' => true, 'message' => "SMTP settings saved for {$user} ({$host}:{$port})."]);
+        exit;
+    }
+
     if ($action === 'test') {
         $to = trim($inputData['to_email'] ?? 'info@digitaludyogseva.com');
         $ok = Mailer::send_test_email($to);
         echo json_encode([
             'status' => true,
             'dispatched' => $ok,
-            'message' => "Test notification dispatched from info@digitaludyogseva.com to {$to}."
+            'error' => $ok ? null : Mailer::$lastError,
+            'message' => $ok
+                ? "Test email delivered via SMTP from info@digitaludyogseva.com to {$to}."
+                : ("SMTP dispatch failed: " . Mailer::$lastError)
         ]);
         exit;
     }

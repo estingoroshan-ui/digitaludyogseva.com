@@ -7,17 +7,49 @@ if (file_exists(__DIR__ . '/../config/app.php')) {
 class Mailer {
     const DEFAULT_FROM_EMAIL = 'info@digitaludyogseva.com';
     const DEFAULT_FROM_NAME  = 'Digital Udyog Seva';
+    public static $lastError = '';
+
+    public static function ensure_smtp_table() {
+        global $pdo;
+        if (!$pdo) return;
+        try {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS smtp_settings (
+                    id INT PRIMARY KEY,
+                    host VARCHAR(255) NOT NULL DEFAULT 'smtp.hostinger.com',
+                    port INT NOT NULL DEFAULT 465,
+                    encryption VARCHAR(20) NOT NULL DEFAULT 'ssl',
+                    username VARCHAR(255) NOT NULL DEFAULT 'info@digitaludyogseva.com',
+                    password VARCHAR(255) NOT NULL DEFAULT '',
+                    from_email VARCHAR(255) NOT NULL DEFAULT 'info@digitaludyogseva.com',
+                    from_name VARCHAR(255) NOT NULL DEFAULT 'Digital Udyog Seva',
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ");
+        } catch (Throwable $e) {}
+    }
 
     public static function get_config() {
+        global $pdo;
+        if ($pdo) {
+            self::ensure_smtp_table();
+            try {
+                $row = $pdo->query("SELECT * FROM smtp_settings WHERE id = 1 LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+                if ($row && !empty($row['password'])) {
+                    return $row;
+                }
+            } catch (Throwable $e) {}
+        }
+
         $get = function($k, $def) {
             return function_exists('get_setting') ? get_setting($k, $def) : $def;
         };
         return [
-            'host'       => $get('smtp_host', 'localhost'),
-            'port'       => $get('smtp_port', '587'),
-            'encryption' => $get('smtp_encryption', 'tls'),
-            'username'   => $get('smtp_username', self::DEFAULT_FROM_EMAIL),
-            'password'   => $get('smtp_password', ''),
+            'host'       => getenv('SMTP_HOST') ?: $get('smtp_host', 'smtp.hostinger.com'),
+            'port'       => (int)(getenv('SMTP_PORT') ?: $get('smtp_port', 465)),
+            'encryption' => getenv('SMTP_ENC') ?: $get('smtp_encryption', 'ssl'),
+            'username'   => getenv('SMTP_USER') ?: $get('smtp_username', self::DEFAULT_FROM_EMAIL),
+            'password'   => getenv('SMTP_PASS') ?: $get('smtp_password', ''),
             'from_email' => self::DEFAULT_FROM_EMAIL,
             'from_name'  => $get('smtp_from_name', self::DEFAULT_FROM_NAME)
         ];
@@ -41,9 +73,96 @@ class Mailer {
         </div>";
     }
 
+    private static function smtp_read($sock) {
+        $resp = '';
+        while ($line = fgets($sock, 515)) {
+            $resp .= $line;
+            if (strlen($line) < 4 || substr($line, 3, 1) === ' ') {
+                break;
+            }
+        }
+        return $resp;
+    }
+
+    private static function smtp_cmd($sock, $cmd, $expectedCode) {
+        if ($cmd !== null) {
+            fwrite($sock, $cmd . "\r\n");
+        }
+        $resp = self::smtp_read($sock);
+        $code = (int)substr(trim($resp), 0, 3);
+        if ($code !== $expectedCode) {
+            self::$lastError = "SMTP Error ({$code}): " . trim($resp);
+            return false;
+        }
+        return true;
+    }
+
+    public static function send_via_smtp($cfg, $to_email, $subject, $body_html) {
+        self::$lastError = '';
+        $host = $cfg['host'] ?: 'smtp.hostinger.com';
+        $port = (int)($cfg['port'] ?: 465);
+        $enc  = strtolower($cfg['encryption'] ?: 'ssl');
+        $user = $cfg['username'] ?: self::DEFAULT_FROM_EMAIL;
+        $pass = $cfg['password'] ?: '';
+        $fromEmail = $cfg['from_email'] ?: self::DEFAULT_FROM_EMAIL;
+        $fromName  = $cfg['from_name'] ?: self::DEFAULT_FROM_NAME;
+
+        if (empty($pass)) {
+            self::$lastError = 'SMTP password not configured.';
+            return false;
+        }
+
+        $remote = ($enc === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;
+        $errno = 0; $errstr = '';
+        $sock = @stream_socket_client($remote, $errno, $errstr, 15);
+        if (!$sock) {
+            self::$lastError = "Connection failed: {$errstr} ({$errno})";
+            return false;
+        }
+        stream_set_timeout($sock, 15);
+
+        if (!self::smtp_cmd($sock, null, 220)) { fclose($sock); return false; }
+        if (!self::smtp_cmd($sock, "EHLO digitaludyogseva.com", 250)) { fclose($sock); return false; }
+
+        if ($enc === 'tls') {
+            if (!self::smtp_cmd($sock, "STARTTLS", 220)) { fclose($sock); return false; }
+            if (!@stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+                self::$lastError = 'STARTTLS negotiation failed.';
+                fclose($sock);
+                return false;
+            }
+            if (!self::smtp_cmd($sock, "EHLO digitaludyogseva.com", 250)) { fclose($sock); return false; }
+        }
+
+        if (!self::smtp_cmd($sock, "AUTH LOGIN", 334)) { fclose($sock); return false; }
+        if (!self::smtp_cmd($sock, base64_encode($user), 334)) { fclose($sock); return false; }
+        if (!self::smtp_cmd($sock, base64_encode($pass), 235)) { fclose($sock); return false; }
+
+        if (!self::smtp_cmd($sock, "MAIL FROM:<{$fromEmail}>", 250)) { fclose($sock); return false; }
+        if (!self::smtp_cmd($sock, "RCPT TO:<{$to_email}>", 250)) { fclose($sock); return false; }
+        if (!self::smtp_cmd($sock, "DATA", 354)) { fclose($sock); return false; }
+
+        $encodedSub = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+        $msg  = "Date: " . date('r') . "\r\n";
+        $msg .= "From: {$fromName} <{$fromEmail}>\r\n";
+        $msg .= "To: <{$to_email}>\r\n";
+        $msg .= "Reply-To: {$fromEmail}\r\n";
+        $msg .= "Subject: {$encodedSub}\r\n";
+        $msg .= "MIME-Version: 1.0\r\n";
+        $msg .= "Content-Type: text/html; charset=UTF-8\r\n";
+        $msg .= "Content-Transfer-Encoding: base64\r\n\r\n";
+        $msg .= chunk_split(base64_encode($body_html)) . "\r\n.";
+
+        if (!self::smtp_cmd($sock, $msg, 250)) { fclose($sock); return false; }
+        self::smtp_cmd($sock, "QUIT", 221);
+        fclose($sock);
+        return true;
+    }
+
     public static function send($to_email, $subject, $body_html, $event_type = 'general') {
         $to_email = trim((string)$to_email);
         if (empty($to_email) || !filter_var($to_email, FILTER_VALIDATE_EMAIL)) {
+            self::$lastError = 'Invalid recipient email.';
             return false;
         }
 
@@ -51,14 +170,15 @@ class Mailer {
         $fromEmail = $config['from_email'] ?: self::DEFAULT_FROM_EMAIL;
         $fromName  = $config['from_name'] ?: self::DEFAULT_FROM_NAME;
 
-        $headers  = "MIME-Version: 1.0\r\n";
-        $headers .= "Content-type: text/html; charset=UTF-8\r\n";
-        $headers .= "From: {$fromName} <{$fromEmail}>\r\n";
-        $headers .= "Reply-To: {$fromEmail}\r\n";
-        $headers .= "X-Mailer: PHP/" . phpversion();
-
-        $success = @mail($to_email, $subject, $body_html, $headers, "-f{$fromEmail}");
-        if (!$success) {
+        $success = false;
+        if (!empty($config['password'])) {
+            $success = self::send_via_smtp($config, $to_email, $subject, $body_html);
+        } else {
+            $headers  = "MIME-Version: 1.0\r\n";
+            $headers .= "Content-type:text/html;charset=UTF-8\r\n";
+            $headers .= "From: {$fromName} <{$fromEmail}>\r\n";
+            $headers .= "Reply-To: {$fromEmail}\r\n";
+            $headers .= "X-Mailer: PHP/" . phpversion();
             $success = @mail($to_email, $subject, $body_html, $headers);
         }
 
@@ -81,7 +201,7 @@ class Mailer {
                     INSERT INTO email_logs (to_email, from_email, subject, event_type, status)
                     VALUES (?, ?, ?, ?, ?)
                 ");
-                $stmt->execute([$to_email, $fromEmail, $subject, $event_type, $success ? 'sent' : 'queued']);
+                $stmt->execute([$to_email, $fromEmail, $subject, $event_type, $success ? 'sent' : 'failed']);
             }
         } catch (Throwable $e) {}
 
@@ -181,8 +301,8 @@ class Mailer {
         $subject = "Digital Udyog Seva CRM - Email System Active (info@digitaludyogseva.com)";
         $body = self::wrap_html("SMTP / Mail Verification", "
             <h2 style='color: #002970; margin-top: 0;'>Email Notification System Active!</h2>
-            <p>This test email was sent from <strong>info@digitaludyogseva.com</strong>.</p>
-            <p>All CRM notifications (Forgot Password, Invoices, Payments, Proposals, and Project Stage Updates) are now enabled.</p>
+            <p>This test email was delivered via authenticated Hostinger SMTP from <strong>info@digitaludyogseva.com</strong>.</p>
+            <p>All CRM notifications (Forgot Password, Invoices, Payments, Proposals, and Project Stage Updates) are now live.</p>
         ");
         return self::send($target_email, $subject, $body, 'test');
     }
