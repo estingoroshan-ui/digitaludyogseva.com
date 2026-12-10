@@ -122,8 +122,8 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
       badgeColor: '#DC2626',
       defaultRedirect: '/admin/leads',
       icon: ShieldCheck,
-      demoCreds: { user: 'admin@digitaludyogseva.com', pass: 'admin123' },
-      autoLoginLabel: '⚡ 1-Click Auto Login (एडमिन लॉगिन)',
+      demoCreds: { user: 'info@digitaludyogseva.com', pass: '' },
+      autoLoginLabel: '',
       secondaryAction: {
         text: 'Forgot administrative credentials?',
         linkText: 'Reset Password',
@@ -132,7 +132,7 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
       fallbackUser: {
         id: 1,
         name: 'Super Admin',
-        email: 'admin@digitaludyogseva.com',
+        email: 'info@digitaludyogseva.com',
         mobile: '9800000001',
         user_type: 'super_admin',
         role_id: 1,
@@ -421,7 +421,8 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
               </div>
             </div>
 
-            {/* 1-Click Instant Auto Login Banner */}
+            {/* 1-Click Instant Auto Login Banner (Disabled for Super Admin in Production) */}
+            {portal !== 'admin' && (
             <div style={{ 
               background: portal === 'customer' ? 'linear-gradient(135deg, #E0F6FD 0%, #F0F9FF 100%)' : '#F8FAFC', 
               border: portal === 'customer' ? '1px solid #BAE6FD' : '1px solid #CBD5E1', 
@@ -442,7 +443,7 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
                 onClick={() => handleAutoLogin(portal)}
                 style={{
                   width: '100%',
-                  background: portal === 'customer' ? '#00BAF2' : (portal === 'employee' ? '#002970' : '#DC2626'),
+                  background: portal === 'customer' ? '#00BAF2' : '#002970',
                   color: portal === 'customer' ? '#002970' : '#FFFFFF',
                   border: 'none',
                   borderRadius: '8px',
@@ -467,11 +468,10 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
               <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: '700', marginBottom: '6px' }}>
                 Instant Login as another role:
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px' }}>
                 {[
                   { id: 'customer', label: '👤 Customer', bg: '#E0F6FD', color: '#007AA6' },
-                  { id: 'employee', label: '💼 Staff Advisor', bg: '#EDE9FE', color: '#5B21B6' },
-                  { id: 'admin', label: '🛡️ Super Admin', bg: '#FEE2E2', color: '#991B1B' }
+                  { id: 'employee', label: '💼 Staff Advisor', bg: '#EDE9FE', color: '#5B21B6' }
                 ].map(r => (
                   <button
                     key={r.id}
@@ -495,6 +495,7 @@ export const LoginPage = ({ initialPortal = 'admin' }) => {
                 ))}
               </div>
             </div>
+            )}
 
             {/* Error Notification */}
             {errorMessage && (

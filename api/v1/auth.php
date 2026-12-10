@@ -21,6 +21,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/../../db.php';
 require_once __DIR__ . '/../../includes/auth.php';
+require_once __DIR__ . '/../../classes/Mailer.php';
 
 $action = $_GET['action'] ?? ($_POST['action'] ?? '');
 $rawInput = file_get_contents('php://input');
@@ -533,12 +534,47 @@ try {
             VALUES (?, ?, ?, ?, 0)
         ")->execute([$email, $resetToken, $portal, $expiresAt]);
 
+        Mailer::send_forgot_password($email, $user['name'], $resetToken, $portal);
+
         echo json_encode([
             'success' => true,
-            'message' => 'Password reset token generated successfully. In development/testing, use the token below.',
-            'reset_token' => $resetToken,
+            'message' => "Password reset link and token emailed to {$email} from info@digitaludyogseva.com.",
             'expires_at' => $expiresAt
         ]);
+        exit;
+    }
+
+    // -------------------------------------------------------------
+    // ACTION: UPDATE SUPER ADMIN CREDENTIALS (TOKEN-PROTECTED)
+    // -------------------------------------------------------------
+    if ($action === 'update_super_admin_credentials') {
+        $token = get_auth_token_from_header();
+        if (empty($token) && !empty($inputData['token'])) {
+            $token = trim($inputData['token']);
+        }
+        $stmt = $pdo->prepare("SELECT u.id, u.user_type, u.role_id FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.id = ? LIMIT 1");
+        $stmt->execute([$token]);
+        $adm = $stmt->fetch();
+        if (!$adm || ((int)$adm['role_id'] !== 1 && $adm['user_type'] !== 'admin' && $adm['user_type'] !== 'super_admin')) {
+            http_response_code(401);
+            echo json_encode(['success' => false, 'message' => 'Unauthorized: Super Admin token required.']);
+            exit;
+        }
+
+        $newEmail = strtolower(trim($inputData['email'] ?? 'info@digitaludyogseva.com'));
+        $newPass = (string)($inputData['password'] ?? '');
+        if (empty($newEmail) || empty($newPass)) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Email and password are required.']);
+            exit;
+        }
+        $hash = password_hash($newPass, PASSWORD_BCRYPT);
+        $pdo->prepare("UPDATE users SET email = ?, password_hash = ? WHERE id = ? OR role_id = 1")->execute([$newEmail, $hash, $adm['id']]);
+        try {
+            $pdo->prepare("UPDATE employees SET email = ? WHERE user_id = ?")->execute([$newEmail, $adm['id']]);
+        } catch (Throwable $e) {}
+
+        echo json_encode(['success' => true, 'message' => "Super Admin credentials updated to {$newEmail}."]);
         exit;
     }
 

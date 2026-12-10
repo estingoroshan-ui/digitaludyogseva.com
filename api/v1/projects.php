@@ -15,6 +15,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
 }
 
 require_once __DIR__ . '/../../db.php';
+require_once __DIR__ . '/../../classes/Mailer.php';
 
 $action = $_GET['action'] ?? ($_POST['action'] ?? 'list');
 $rawInput = file_get_contents('php://input');
@@ -203,6 +204,28 @@ try {
 
         $stmt = $pdo->prepare("UPDATE cases SET current_stage = ?, progress_percent = ? WHERE id = ?");
         $stmt->execute([$nextStage, $progress, $id]);
+
+        // Notify Client via Email on Stage Change
+        try {
+            $cs = $pdo->prepare("
+                SELECT c.case_code, c.project_name, COALESCE(cust.name, cust.company_name, 'Client') AS cust_name, cust.email AS cust_email
+                FROM cases c
+                LEFT JOIN customers cust ON c.customer_id = cust.id
+                WHERE c.id = ? LIMIT 1
+            ");
+            $cs->execute([$id]);
+            $row = $cs->fetch(PDO::FETCH_ASSOC);
+            if ($row && !empty($row['cust_email'])) {
+                Mailer::send_project_stage_notification(
+                    $row['cust_email'],
+                    $row['cust_name'],
+                    $row['case_code'] ?: ('PRJ-' . $id),
+                    $row['project_name'] ?: 'MSME Project',
+                    $nextStage,
+                    $progress
+                );
+            }
+        } catch (Throwable $e) {}
 
         echo json_encode([
             'status' => true,

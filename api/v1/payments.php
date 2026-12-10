@@ -15,6 +15,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
 }
 
 require_once __DIR__ . '/../../db.php';
+require_once __DIR__ . '/../../classes/Mailer.php';
 
 $action = $_GET['action'] ?? ($_POST['action'] ?? 'list');
 $rawInput = file_get_contents('php://input');
@@ -122,6 +123,26 @@ try {
                 $up = $pdo->prepare("UPDATE invoices SET status = 'paid' WHERE invoice_no = ?");
                 $up->execute([$invoiceNo]);
             } catch (Throwable $e) {}
+        }
+
+        // Dispatch Payment Receipt Email from info@digitaludyogseva.com
+        $custEmail = trim($inputData['customer_email'] ?? '');
+        if (empty($custEmail) && $customerId) {
+            try {
+                $es = $pdo->prepare("SELECT email FROM customers WHERE id = ? LIMIT 1");
+                $es->execute([$customerId]);
+                $custEmail = (string)($es->fetchColumn() ?: '');
+            } catch (Throwable $e) {}
+        }
+        if (empty($custEmail) && !empty($customerName)) {
+            try {
+                $es = $pdo->prepare("SELECT email FROM customers WHERE name = ? OR company_name = ? LIMIT 1");
+                $es->execute([$customerName, $customerName]);
+                $custEmail = (string)($es->fetchColumn() ?: '');
+            } catch (Throwable $e) {}
+        }
+        if (!empty($custEmail)) {
+            Mailer::send_payment_receipt($custEmail, $customerName, $rctNo, $amount, $mode, $invoiceNo);
         }
 
         echo json_encode([
