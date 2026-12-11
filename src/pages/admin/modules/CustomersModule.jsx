@@ -44,6 +44,7 @@ export const CustomersModule = () => {
   const recordsPerPage = 25;
 
   const [reloadTick, setReloadTick] = useState(0);
+  const [activeCustomFilter, setActiveCustomFilter] = useState(null);
 
   // Fetch real customers from database API (100% Production Mode)
   useEffect(() => {
@@ -144,8 +145,6 @@ export const CustomersModule = () => {
   // -------------------------------------------------------------
   // VIEW: CUSTOMERS DIRECTORY (/admin/customers)
   // -------------------------------------------------------------
-  const [activeCustomFilter, setActiveCustomFilter] = useState(null);
-
   const filteredCustomers = customerList.filter(c => {
     if (activeCustomFilter?.criteria) {
       const cr = activeCustomFilter.criteria;

@@ -112,6 +112,7 @@ export const ProjectsModule = () => {
 
   const [projectsList, setProjectsList] = useState([]);
   const [reloadTick, setReloadTick] = useState(0);
+  const [activeCustomFilter, setActiveCustomFilter] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -504,8 +505,6 @@ export const ProjectsModule = () => {
   // -------------------------------------------------------------
   // VIEW 2: MAIN PROJECTS LIST (/admin/projects)
   // -------------------------------------------------------------
-  const [activeCustomFilter, setActiveCustomFilter] = useState(null);
-
   const filteredProjects = projectsList.filter(p => {
     if (activeCustomFilter?.criteria) {
       const cr = activeCustomFilter.criteria;

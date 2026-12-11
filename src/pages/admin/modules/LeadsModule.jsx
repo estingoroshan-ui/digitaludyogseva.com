@@ -61,7 +61,13 @@ export const LeadsModule = () => {
   const editMatch = matchPath('/admin/leads/:id/edit');
   const detailMatch = !isCreateRoute && !editMatch ? matchPath('/admin/leads/:id') : null;
 
+  const [activeCustomFilter, setActiveCustomFilter] = useState(null);
+  const [customStatuses, setCustomStatuses] = useState([]);
+  const [followupNote, setFollowupNote] = useState('');
+  const [followupLeadId, setFollowupLeadId] = useState('');
+  const [followupDate, setFollowupDate] = useState(new Date().toISOString().split('T')[0]);
   const [reloadTick, setReloadTick] = useState(0);
+  const isFollowupsRoute = currentPath === '/admin/follow-ups';
 
   // Fetch leads from backend API (100% Production Mode)
   useEffect(() => {
@@ -173,6 +179,18 @@ export const LeadsModule = () => {
   if (detailMatch) {
     const leadId = detailMatch.id;
     const currentLead = activeLeads.find(l => String(l.id) === String(leadId)) || activeLeads[0];
+    if (!currentLead) {
+      return (
+        <div className="paytm-card" style={{ padding: '40px', textAlign: 'center' }}>
+          <div style={{ fontSize: '1rem', fontWeight: 700, color: '#002970', marginBottom: '12px' }}>
+            {loading ? 'Loading Lead Dossier...' : 'Lead not found in database.'}
+          </div>
+          <button type="button" onClick={() => navigate('/admin/leads')} className="paytm-btn paytm-btn-primary paytm-btn-sm">
+            ← Back to Leads
+          </button>
+        </div>
+      );
+    }
     return (
       <LeadDetailDossierView 
         lead={currentLead}
@@ -183,11 +201,118 @@ export const LeadsModule = () => {
   }
 
   // -------------------------------------------------------------
+  // VIEW: FOLLOW-UPS CALENDAR (/admin/follow-ups)
+  // -------------------------------------------------------------
+  if (isFollowupsRoute) {
+    const scheduledLeads = activeLeads.filter(l => (l.stage || '').toLowerCase().includes('follow') || (l.stage || '').toLowerCase().includes('appointment') || l.next_followup_date);
+    return (
+      <div>
+        <div className="paytm-page-header">
+          <div>
+            <h2 style={{ fontSize: '1.45rem', fontWeight: '800', color: '#002970', margin: 0 }}>
+              Follow-ups Calendar &amp; Call Schedule
+            </h2>
+            <p style={{ fontSize: '0.85rem', color: '#64748B', margin: '4px 0 0' }}>
+              Today&apos;s scheduled client calls, overdue follow-ups &amp; upcoming reminders
+            </p>
+          </div>
+          <button type="button" onClick={() => navigate('/admin/leads')} className="paytm-btn paytm-btn-outline paytm-btn-sm">
+            View All Leads
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px', marginBottom: '20px' }}>
+          <div className="paytm-card" style={{ padding: '16px 20px', borderLeft: '4px solid #00BAF2' }}>
+            <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '700' }}>TOTAL ACTIVE LEADS</div>
+            <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#002970', marginTop: '4px' }}>{activeLeads.length}</div>
+          </div>
+          <div className="paytm-card" style={{ padding: '16px 20px', borderLeft: '4px solid #F59E0B' }}>
+            <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '700' }}>FOLLOW-UPS / APPOINTMENTS</div>
+            <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#F59E0B', marginTop: '4px' }}>{scheduledLeads.length}</div>
+          </div>
+          <div className="paytm-card" style={{ padding: '16px 20px', borderLeft: '4px solid #16A34A' }}>
+            <div style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '700' }}>SELECTED DATE</div>
+            <div style={{ fontSize: '1.15rem', fontWeight: '800', color: '#16A34A', marginTop: '8px' }}>{followupDate}</div>
+          </div>
+        </div>
+
+        {/* Quick Schedule Follow-up Form */}
+        <div className="paytm-card" style={{ padding: '18px 20px', marginBottom: '20px' }}>
+          <h3 style={{ margin: '0 0 12px', fontSize: '1rem', fontWeight: '800', color: '#002970' }}>Schedule a Follow-up Call</h3>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1.5fr auto', gap: '10px', alignItems: 'end' }}>
+            <div>
+              <label className="paytm-form-label">Select Lead</label>
+              <select className="paytm-form-control" value={followupLeadId} onChange={e => setFollowupLeadId(e.target.value)}>
+                <option value="">-- Choose Lead --</option>
+                {activeLeads.map(l => (
+                  <option key={l.id} value={l.id}>{l.name} ({l.phone || l.mobile || 'No Phone'})</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="paytm-form-label">Follow-up Date</label>
+              <input type="date" className="paytm-form-control" value={followupDate} onChange={e => setFollowupDate(e.target.value)} />
+            </div>
+            <div>
+              <label className="paytm-form-label">Call Note / Agenda</label>
+              <input type="text" className="paytm-form-control" placeholder="e.g. Collect ITR & Bank Statement" value={followupNote} onChange={e => setFollowupNote(e.target.value)} />
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!followupLeadId) { showToast('Please select a lead.', 'error'); return; }
+                try {
+                  const res = await fetch(getApiUrl('api/v1/leads.php'), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: followupLeadId, stage: 'Appointment Scheduled' })
+                  });
+                  const d = await res.json();
+                  if (res.ok && d.status === 'success') {
+                    showToast(`Follow-up scheduled for ${followupDate}.`, 'success');
+                    setFollowupNote('');
+                    setReloadTick(t => t + 1);
+                  }
+                } catch { showToast('Failed to schedule follow-up.', 'error'); }
+              }}
+              className="paytm-btn paytm-btn-primary"
+              style={{ height: '42px' }}
+            >
+              Schedule Call
+            </button>
+          </div>
+        </div>
+
+        {/* Scheduled Follow-ups List */}
+        <div className="paytm-card" style={{ padding: '18px 20px' }}>
+          <h3 style={{ margin: '0 0 12px', fontSize: '1rem', fontWeight: '800', color: '#002970' }}>Scheduled Follow-ups Queue</h3>
+          {scheduledLeads.length === 0 ? (
+            <div style={{ padding: '24px', textAlign: 'center', color: '#64748B', fontSize: '0.9rem' }}>
+              No follow-ups scheduled yet. Select a lead above to schedule a call.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {scheduledLeads.map(l => (
+                <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderRadius: '10px', border: '1px solid #E2E8F0', background: '#F8FAFC' }}>
+                  <div>
+                    <div style={{ fontWeight: '800', color: '#002970', fontSize: '0.92rem' }}>{l.name}</div>
+                    <div style={{ fontSize: '0.78rem', color: '#64748B' }}>{l.phone || l.mobile} • Stage: {l.stage}</div>
+                  </div>
+                  <button type="button" onClick={() => navigate(`/admin/leads/${l.id}`)} className="paytm-btn paytm-btn-outline paytm-btn-sm">
+                    Open Lead
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // -------------------------------------------------------------
   // VIEW: MAIN ADVANCED LEAD MANAGEMENT TABLE (MATCHING IMAGE 2)
   // -------------------------------------------------------------
-  const [activeCustomFilter, setActiveCustomFilter] = useState(null);
-  const [customStatuses, setCustomStatuses] = useState([]);
-
   const filteredLeads = activeLeads.filter(lead => {
     // Saved Custom Filter criteria
     if (activeCustomFilter?.criteria) {

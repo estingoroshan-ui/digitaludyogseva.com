@@ -361,12 +361,28 @@ export const EligibilityScorecardModule = () => {
         </div>
 
         <div style={{ background: '#FFFFFF', borderRadius: '12px', padding: '18px 20px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: '600', color: '#64748B' }}>Eligible PMEGP Subsidy</div>
-          <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#16A34A', marginTop: '4px' }}>
-            {pmegpSubsidyPercent}% (₹{(pmegpSubsidyAmount / 100000).toFixed(2)}L)
+          <div style={{ fontSize: '0.8rem', fontWeight: '600', color: '#64748B' }}>
+            {targetScheme.includes('Bank') || targetScheme.includes('NBFC') || targetScheme.includes('CGTMSE')
+              ? 'Bank SOP Eligible Credit'
+              : targetScheme.includes('MUDRA')
+              ? 'MUDRA Eligible Tier'
+              : 'Eligible Scheme Subsidy'}
+          </div>
+          <div style={{ fontSize: '1.65rem', fontWeight: '800', color: '#16A34A', marginTop: '4px' }}>
+            {targetScheme.includes('Bank') || targetScheme.includes('NBFC') || targetScheme.includes('CGTMSE')
+              ? `₹${(bankTermLoanAmount / 100000).toFixed(2)}L`
+              : targetScheme.includes('MUDRA')
+              ? (totalProjectCost <= 50000 ? 'Shishu (≤₹50K)' : totalProjectCost <= 500000 ? 'Kishore (≤₹5L)' : 'Tarun (≤₹20L)')
+              : `${pmegpSubsidyPercent}% (₹${(pmegpSubsidyAmount / 100000).toFixed(2)}L)`}
           </div>
           <div style={{ fontSize: '0.76rem', color: '#16A34A', marginTop: '2px', fontWeight: '700' }}>
-            Non-Refundable Government Grant
+            {targetScheme.includes('Bank') || targetScheme.includes('NBFC')
+              ? 'Per Bank Credit SOP & DSCR'
+              : targetScheme.includes('CGTMSE')
+              ? 'Collateral-Free Guarantee Cover'
+              : targetScheme.includes('MUDRA')
+              ? 'Zero Collateral Govt Loan'
+              : 'Non-Refundable Government Grant'}
           </div>
         </div>
 
@@ -460,13 +476,15 @@ export const EligibilityScorecardModule = () => {
 
                 <div>
                   <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
-                    Target Government Scheme / Program
+                    Target Scheme / Bank Credit SOP
                   </label>
                   <select
                     value={targetScheme}
                     onChange={(e) => setTargetScheme(e.target.value)}
                     style={{ width: '100%', padding: '10px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.88rem' }}
                   >
+                    <option value="Bank Term Loan / CC Limit (Standard Bank SOP)">Bank Term Loan / CC Limit (Standard Bank SOP)</option>
+                    <option value="NBFC / MSME Unsecured Business Loan SOP">NBFC / MSME Business Loan SOP</option>
                     <option value="All Schemes (Multi-Scheme Assessment)">All Schemes (Multi-Scheme Comparison)</option>
                     <option value="PMEGP (15%-35% Margin Money)">PMEGP Business Loan (15%–35% Subsidy)</option>
                     <option value="PMFME (Food & Agro Processing - 35%)">PMFME Food &amp; Agro Processing (35% up to ₹10L)</option>
