@@ -32,7 +32,20 @@ export const EligibilityScorecardModule = () => {
   const { showToast } = useApp();
 
   const isScorecardOnly = currentPath === '/admin/scorecards';
-  const [assessmentStep, setAssessmentStep] = useState(1);
+  const [assessmentStep, setAssessmentStep] = useState(0);
+
+  // Saved Score Cards History (MySQL)
+  const [savedScorecards, setSavedScorecards] = useState([]);
+  const [activeScorecardCode, setActiveScorecardCode] = useState('');
+  const [savingScorecard, setSavingScorecard] = useState(false);
+
+  // Extra Printed Score Card fields
+  const [whatsappNo, setWhatsappNo] = useState('');
+  const [alreadyBusinessActivity, setAlreadyBusinessActivity] = useState('');
+  const [businessAddress, setBusinessAddress] = useState('');
+  const [pastSubsidyAvailed, setPastSubsidyAvailed] = useState('No');
+  const [pastLoanAmount, setPastLoanAmount] = useState(0);
+  const [presentLoanDetails, setPresentLoanDetails] = useState('');
 
   // -------------------------------------------------------------
   // COMPREHENSIVE 8-STAGE PARAMETERS STATE
@@ -74,7 +87,170 @@ export const EligibilityScorecardModule = () => {
         }
       })
       .catch(() => {});
+
+    loadSavedScorecards();
   }, []);
+
+  const loadSavedScorecards = () => {
+    fetch(getApiUrl('api/v1/scorecards.php?action=list'))
+      .then(r => r.json())
+      .then(d => {
+        if (d.status && Array.isArray(d.data)) {
+          setSavedScorecards(d.data);
+        }
+      })
+      .catch(() => {});
+  };
+
+  const handleNewBlankScorecard = () => {
+    setActiveScorecardCode('');
+    setCustomerName('');
+    setFirmName('');
+    setApplicantMobile('');
+    setWhatsappNo('');
+    setApplicantEmail('');
+    setApplicantAge(30);
+    setApplicantGender('Male');
+    setSocialCategory('General');
+    setExactCibilScore('');
+    setAnyDpdSettlement('No');
+    setAlreadyBusinessActivity('');
+    setExistingInvestment(0);
+    setIndustrySector('');
+    setBusinessAddress('');
+    setPremisesType('Own');
+    setPastSubsidyAvailed('No');
+    setBankAccountDetails('');
+    setHasExistingLoan('No');
+    setPastLoanAmount(0);
+    setLoanRepaymentStatus('Regular');
+    setPresentLoanDetails('');
+    setMachineryCost(0);
+    setBuildingCost(0);
+    setWorkingCapital(0);
+    setItrYearsFiled('No');
+    setLatestTurnover(0);
+    setCollateralOffered('No');
+    setCollateralValue(0);
+    setFdInsuranceDetails('');
+    setLandPropertyValue(0);
+    setMachineryAssetValue(0);
+    setOtherAssetValue(0);
+    setTotalLiabilities(0);
+    setNetWorthValue(0);
+    setLocationAdvantage('');
+    setMarketTieups('No');
+    setMarketTieupDetails('');
+    setMonthlySelfIncome(0);
+    setBusinessAnnualIncome(0);
+    setFamilyOtherIncome(0);
+    setDependentsCount(0);
+    setEducationLevel('');
+    setPastExperienceYears('');
+    setConsultantNotes('');
+    setAssessmentStep(0);
+    showToast('Blank Score Card ready for new client entry.', 'info');
+  };
+
+  const handleLoadScorecard = (sc) => {
+    if (!sc || !sc.payload) return;
+    const p = sc.payload;
+    setActiveScorecardCode(sc.scorecard_code || '');
+    setCustomerName(p.customerName ?? sc.applicant_name ?? '');
+    setFirmName(p.firmName ?? sc.firm_name ?? '');
+    setApplicantMobile(p.applicantMobile ?? sc.mobile ?? '');
+    setWhatsappNo(p.whatsappNo ?? '');
+    setApplicantEmail(p.applicantEmail ?? sc.email ?? '');
+    setApplicantAge(p.applicantAge ?? 30);
+    setApplicantGender(p.applicantGender ?? 'Male');
+    setSocialCategory(p.socialCategory ?? 'General');
+    setExactCibilScore(p.exactCibilScore ?? sc.cibil_score ?? '');
+    setAnyDpdSettlement(p.anyDpdSettlement ?? 'No');
+    setAlreadyBusinessActivity(p.alreadyBusinessActivity ?? '');
+    setExistingInvestment(p.existingInvestment ?? 0);
+    setIndustrySector(p.industrySector ?? '');
+    setBusinessAddress(p.businessAddress ?? '');
+    setPremisesType(p.premisesType ?? 'Own');
+    setPastSubsidyAvailed(p.pastSubsidyAvailed ?? 'No');
+    setBankAccountDetails(p.bankAccountDetails ?? '');
+    setHasExistingLoan(p.hasExistingLoan ?? 'No');
+    setPastLoanAmount(p.pastLoanAmount ?? 0);
+    setLoanRepaymentStatus(p.loanRepaymentStatus ?? 'Regular');
+    setPresentLoanDetails(p.presentLoanDetails ?? '');
+    setMachineryCost(p.machineryCost ?? 0);
+    setBuildingCost(p.buildingCost ?? 0);
+    setWorkingCapital(p.workingCapital ?? 0);
+    setItrYearsFiled(p.itrYearsFiled ?? 'No');
+    setLatestTurnover(p.latestTurnover ?? 0);
+    setCollateralOffered(p.collateralOffered ?? 'No');
+    setCollateralValue(p.collateralValue ?? 0);
+    setFdInsuranceDetails(p.fdInsuranceDetails ?? '');
+    setLandPropertyValue(p.landPropertyValue ?? 0);
+    setMachineryAssetValue(p.machineryAssetValue ?? 0);
+    setOtherAssetValue(p.otherAssetValue ?? 0);
+    setTotalLiabilities(p.totalLiabilities ?? 0);
+    setNetWorthValue(p.netWorthValue ?? 0);
+    setLocationAdvantage(p.locationAdvantage ?? '');
+    setMarketTieups(p.marketTieups ?? 'No');
+    setMarketTieupDetails(p.marketTieupDetails ?? '');
+    setMonthlySelfIncome(p.monthlySelfIncome ?? 0);
+    setBusinessAnnualIncome(p.businessAnnualIncome ?? 0);
+    setFamilyOtherIncome(p.familyOtherIncome ?? 0);
+    setDependentsCount(p.dependentsCount ?? 0);
+    setEducationLevel(p.educationLevel ?? '');
+    setPastExperienceYears(p.pastExperienceYears ?? '');
+    setConsultantNotes(p.consultantNotes ?? '');
+    if (p.targetScheme) setTargetScheme(p.targetScheme);
+    showToast(`Loaded Score Card ${sc.scorecard_code} (${sc.applicant_name})`, 'success');
+  };
+
+  const handleSaveScorecardToDb = async () => {
+    if (!customerName.trim()) {
+      showToast('Please enter Applicant Name first.', 'error');
+      return;
+    }
+    setSavingScorecard(true);
+    try {
+      const payload = {
+        customerName, firmName, applicantMobile, whatsappNo, applicantEmail, applicantAge, applicantGender, socialCategory,
+        exactCibilScore, anyDpdSettlement, alreadyBusinessActivity, existingInvestment, industrySector, businessAddress,
+        premisesType, pastSubsidyAvailed, bankAccountDetails, hasExistingLoan, pastLoanAmount, loanRepaymentStatus,
+        presentLoanDetails, machineryCost, buildingCost, workingCapital, itrYearsFiled, latestTurnover,
+        collateralOffered, collateralValue, fdInsuranceDetails, landPropertyValue, machineryAssetValue, otherAssetValue,
+        totalLiabilities, netWorthValue, locationAdvantage, marketTieups, marketTieupDetails, monthlySelfIncome,
+        businessAnnualIncome, familyOtherIncome, dependentsCount, educationLevel, pastExperienceYears, consultantNotes, targetScheme
+      };
+      const res = await fetch(getApiUrl('api/v1/scorecards.php?action=save'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scorecard_code: activeScorecardCode,
+          applicant_name: customerName.trim(),
+          mobile: applicantMobile,
+          email: applicantEmail,
+          firm_name: firmName,
+          project_cost: totalProjectCost,
+          target_scheme: targetScheme,
+          cibil_score: exactCibilScore,
+          total_score: totalScorecardPoints,
+          risk_band: riskBand,
+          payload
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.status) {
+        setActiveScorecardCode(data.scorecard_code);
+        loadSavedScorecards();
+        showToast(`Score Card ${data.scorecard_code} saved permanently to MySQL!`, 'success');
+      } else {
+        showToast(data.message || 'Failed to save Score Card.', 'error');
+      }
+    } catch {
+      showToast('Network error saving Score Card.', 'error');
+    } finally {
+      setSavingScorecard(false);
+    }
+  };
 
   const handleCustomerSelect = (selectedName) => {
     setCustomerName(selectedName);
@@ -345,6 +521,36 @@ export const EligibilityScorecardModule = () => {
         </div>
       </div>
 
+      {/* Saved Score Cards Bar & New Blank Sheet Button */}
+      <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '12px 16px', marginBottom: '18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <strong style={{ fontSize: '0.84rem', color: '#002970' }}>Saved Score Cards ({savedScorecards.length}):</strong>
+          <select
+            value={activeScorecardCode}
+            onChange={e => {
+              const found = savedScorecards.find(s => s.scorecard_code === e.target.value);
+              if (found) handleLoadScorecard(found);
+            }}
+            style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.82rem', minWidth: '240px' }}
+          >
+            <option value="">-- Load Saved Client Score Card --</option>
+            {savedScorecards.map(sc => (
+              <option key={sc.scorecard_code} value={sc.scorecard_code}>
+                {sc.scorecard_code} — {sc.applicant_name} ({sc.total_score}/100)
+              </option>
+            ))}
+          </select>
+        </div>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <button type="button" onClick={handleNewBlankScorecard} style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#F8FAFC', color: '#002970', fontWeight: '700', fontSize: '0.82rem', cursor: 'pointer' }}>
+            + New Blank Score Card
+          </button>
+          <button type="button" disabled={savingScorecard} onClick={handleSaveScorecardToDb} style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#16A34A', color: '#FFFFFF', fontWeight: '700', fontSize: '0.82rem', cursor: 'pointer' }}>
+            {savingScorecard ? 'Saving...' : 'Save Score Card to DB'}
+          </button>
+        </div>
+      </div>
+
       {/* Top 4 KPI Banner */}
       <div style={{
         display: 'grid',
@@ -414,6 +620,7 @@ export const EligibilityScorecardModule = () => {
           {/* Stage Tab Buttons */}
           <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #E2E8F0', paddingBottom: '14px', marginBottom: '20px', overflowX: 'auto' }}>
             {[
+              { num: 0, label: 'Office Score Card (1-Page)' },
               { num: 1, label: 'Applicant' },
               { num: 2, label: 'Social & Area' },
               { num: 3, label: 'Enterprise' },
@@ -439,11 +646,123 @@ export const EligibilityScorecardModule = () => {
                     whiteSpace: 'nowrap'
                   }}
                 >
-                  Step {st.num}: {st.label}
+                  {st.num === 0 ? st.label : `Step ${st.num}: ${st.label}`}
                 </button>
               );
             })}
           </div>
+
+          {/* TAB 0: DIGITAL UDYOG SEVA - 1-PAGE OFFICE SCORE CARD */}
+          {assessmentStep === 0 && (
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', borderBottom: '2px solid #002970', paddingBottom: '10px' }}>
+                <div>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: '900', color: '#002970', margin: 0 }}>
+                    DIGITAL UDYOG SEVA — SCORE CARD
+                  </h3>
+                  <span style={{ fontSize: '0.78rem', color: '#64748B' }}>
+                    Complete 1-Page Client Intake &amp; Eligibility Sheet (Saves to MySQL + Generates 11-Chapter Bank Brief)
+                  </span>
+                </div>
+                <select value={targetScheme} onChange={e => setTargetScheme(e.target.value)} style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid #00BAF2', fontSize: '0.8rem', fontWeight: '700', color: '#002970' }}>
+                  <option value="Bank Term Loan / CC Limit (Standard Bank SOP)">Bank Term Loan / CC Limit (Bank SOP)</option>
+                  <option value="PMEGP (15%-35% Margin Money)">PMEGP (15%-35% Subsidy)</option>
+                  <option value="MUDRA (Shishu / Kishor / Tarun)">MUDRA Yojana</option>
+                  <option value="CGTMSE (Collateral-Free Term Loan)">CGTMSE Credit Guarantee</option>
+                  <option value="PMFME (Food & Agro Processing - 35%)">PMFME (35% Subsidy)</option>
+                  <option value="State Industrial Subsidy (RIPS)">State MSME Subsidy (RIPS)</option>
+                  <option value="Stand-Up India (SC/ST/Women)">Stand-Up India</option>
+                </select>
+              </div>
+
+              {/* 1. Application Details */}
+              <div style={{ marginBottom: '16px', background: '#F8FAFC', padding: '12px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: '800', color: '#002970', marginBottom: '8px', textDecoration: 'underline' }}>1. Application Details</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                  <div><label className="paytm-form-label">Name *</label><input className="paytm-form-control" value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="Applicant Full Name" /></div>
+                  <div><label className="paytm-form-label">Gender</label><select className="paytm-form-control" value={applicantGender} onChange={e => setApplicantGender(e.target.value)}><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
+                  <div><label className="paytm-form-label">Age</label><input type="number" className="paytm-form-control" value={applicantAge} onChange={e => setApplicantAge(e.target.value)} /></div>
+                  <div><label className="paytm-form-label">Category</label><select className="paytm-form-control" value={socialCategory} onChange={e => setSocialCategory(e.target.value)}><option value="General">General</option><option value="OBC">OBC</option><option value="SC">SC</option><option value="ST">ST</option><option value="Special">Special (Women/Minority)</option></select></div>
+                  <div><label className="paytm-form-label">Mobile No.</label><input className="paytm-form-control" value={applicantMobile} onChange={e => setApplicantMobile(e.target.value)} placeholder="10-digit mobile" /></div>
+                  <div><label className="paytm-form-label">WhatsApp No.</label><input className="paytm-form-control" value={whatsappNo} onChange={e => setWhatsappNo(e.target.value)} placeholder="WhatsApp number" /></div>
+                  <div><label className="paytm-form-label">Email ID</label><input type="email" className="paytm-form-control" value={applicantEmail} onChange={e => setApplicantEmail(e.target.value)} placeholder="client@gmail.com" /></div>
+                  <div><label className="paytm-form-label">CIBIL Score</label><input className="paytm-form-control" value={exactCibilScore} onChange={e => setExactCibilScore(e.target.value)} placeholder="e.g. 748" /></div>
+                  <div><label className="paytm-form-label">Any DPD / Settlement?</label><select className="paytm-form-control" value={anyDpdSettlement} onChange={e => setAnyDpdSettlement(e.target.value)}><option value="No">No</option><option value="Yes">Yes</option></select></div>
+                </div>
+              </div>
+
+              {/* 2. Business Information */}
+              <div style={{ marginBottom: '16px', background: '#F8FAFC', padding: '12px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: '800', color: '#002970', marginBottom: '8px', textDecoration: 'underline' }}>2. Business Information</div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div><label className="paytm-form-label">Already Business Activity</label><input className="paytm-form-control" value={alreadyBusinessActivity} onChange={e => setAlreadyBusinessActivity(e.target.value)} placeholder="e.g. Dairy Farm / Tractor Dealership" /></div>
+                  <div><label className="paytm-form-label">Investment Already Working (Rs.)</label><input type="number" className="paytm-form-control" value={existingInvestment} onChange={e => setExistingInvestment(e.target.value)} /></div>
+                  <div><label className="paytm-form-label">Proposed Business Activity</label><input className="paytm-form-control" value={industrySector} onChange={e => setIndustrySector(e.target.value)} placeholder="New / Expansion Activity" /></div>
+                  <div><label className="paytm-form-label">Firm Name</label><input className="paytm-form-control" value={firmName} onChange={e => setFirmName(e.target.value)} placeholder="Enterprise / Firm Name" /></div>
+                  <div><label className="paytm-form-label">Business Address</label><input className="paytm-form-control" value={businessAddress} onChange={e => setBusinessAddress(e.target.value)} placeholder="Full address with pincode" /></div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    <div><label className="paytm-form-label">Premises</label><select className="paytm-form-control" value={premisesType} onChange={e => setPremisesType(e.target.value)}><option value="Own">Own</option><option value="Rental">Rental</option></select></div>
+                    <div><label className="paytm-form-label">Past Subsidy (5 Yr)?</label><select className="paytm-form-control" value={pastSubsidyAvailed} onChange={e => setPastSubsidyAvailed(e.target.value)}><option value="No">No</option><option value="Yes">Yes</option></select></div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Banking & Loan Details */}
+              <div style={{ marginBottom: '16px', background: '#F8FAFC', padding: '12px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: '800', color: '#002970', marginBottom: '8px', textDecoration: 'underline' }}>3. Banking &amp; Loan Details</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                  <div><label className="paytm-form-label">Bank Account Details</label><input className="paytm-form-control" value={bankAccountDetails} onChange={e => setBankAccountDetails(e.target.value)} placeholder="e.g. HDFC Saving / SBI Current" /></div>
+                  <div><label className="paytm-form-label">Any Past Loan?</label><select className="paytm-form-control" value={hasExistingLoan} onChange={e => setHasExistingLoan(e.target.value)}><option value="No">No</option><option value="Yes">Yes</option></select></div>
+                  <div><label className="paytm-form-label">Past Loan Amount (Rs.) &amp; Status</label><div style={{ display: 'flex', gap: '6px' }}><input type="number" className="paytm-form-control" value={pastLoanAmount} onChange={e => setPastLoanAmount(e.target.value)} /><select className="paytm-form-control" value={loanRepaymentStatus} onChange={e => setLoanRepaymentStatus(e.target.value)}><option value="Regular">Regular</option><option value="OD">OD</option><option value="NPA">NPA</option></select></div></div>
+                  <div><label className="paytm-form-label">Present Loan Details / EMI</label><input className="paytm-form-control" value={presentLoanDetails} onChange={e => setPresentLoanDetails(e.target.value)} placeholder="e.g. 7 Lac / 8K interest" /></div>
+                  <div><label className="paytm-form-label">Project Cost (Rs.)</label><input type="number" className="paytm-form-control" value={machineryCost} onChange={e => setMachineryCost(Number(e.target.value))} placeholder="Total Project Cost" /></div>
+                  <div><label className="paytm-form-label">ITR Filed (Years) &amp; Latest Turnover</label><div style={{ display: 'flex', gap: '6px' }}><input className="paytm-form-control" value={itrYearsFiled} onChange={e => setItrYearsFiled(e.target.value)} placeholder="e.g. 3 Yrs / No" /><input type="number" className="paytm-form-control" value={latestTurnover} onChange={e => setLatestTurnover(e.target.value)} placeholder="Turnover ₹" /></div></div>
+                </div>
+              </div>
+
+              {/* 4. Collateral & Assets */}
+              <div style={{ marginBottom: '16px', background: '#F8FAFC', padding: '12px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: '800', color: '#002970', marginBottom: '8px', textDecoration: 'underline' }}>4. Collateral &amp; Assets (with Proof)</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+                  <div><label className="paytm-form-label">Collateral Value (Rs.)</label><input type="number" className="paytm-form-control" value={collateralValue} onChange={e => setCollateralValue(e.target.value)} /></div>
+                  <div><label className="paytm-form-label">FD / Insurance / KCC</label><input className="paytm-form-control" value={fdInsuranceDetails} onChange={e => setFdInsuranceDetails(e.target.value)} placeholder="e.g. KCC / FD 10L" /></div>
+                  <div><label className="paytm-form-label">Land / Property (Rs.)</label><input type="number" className="paytm-form-control" value={landPropertyValue} onChange={e => setLandPropertyValue(e.target.value)} /></div>
+                  <div><label className="paytm-form-label">Machinery (Rs.)</label><input type="number" className="paytm-form-control" value={machineryAssetValue} onChange={e => setMachineryAssetValue(e.target.value)} /></div>
+                  <div><label className="paytm-form-label">Other Assets (Rs.)</label><input type="number" className="paytm-form-control" value={otherAssetValue} onChange={e => setOtherAssetValue(e.target.value)} /></div>
+                  <div><label className="paytm-form-label">Liabilities (Rs.)</label><input type="number" className="paytm-form-control" value={totalLiabilities} onChange={e => setTotalLiabilities(e.target.value)} /></div>
+                  <div><label className="paytm-form-label">Net Worth (Rs.)</label><input type="number" className="paytm-form-control" value={netWorthValue} onChange={e => setNetWorthValue(e.target.value)} /></div>
+                </div>
+              </div>
+
+              {/* 5. Business Positioning & Personal Background */}
+              <div style={{ marginBottom: '16px', background: '#F8FAFC', padding: '12px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: '800', color: '#002970', marginBottom: '8px', textDecoration: 'underline' }}>5. Business Positioning &amp; Personal Background</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                  <div><label className="paytm-form-label">Location Advantage</label><input className="paytm-form-control" value={locationAdvantage} onChange={e => setLocationAdvantage(e.target.value)} placeholder="Why this area/city?" /></div>
+                  <div><label className="paytm-form-label">Market Tie-ups / Contracts</label><div style={{ display: 'flex', gap: '6px' }}><select className="paytm-form-control" style={{ width: '75px' }} value={marketTieups} onChange={e => setMarketTieups(e.target.value)}><option value="No">No</option><option value="Yes">Yes</option></select><input className="paytm-form-control" value={marketTieupDetails} onChange={e => setMarketTieupDetails(e.target.value)} placeholder="Details" /></div></div>
+                  <div><label className="paytm-form-label">Personal Monthly Income (₹)</label><input type="number" className="paytm-form-control" value={monthlySelfIncome} onChange={e => setMonthlySelfIncome(e.target.value)} /></div>
+                  <div><label className="paytm-form-label">Business Income (₹)</label><input type="number" className="paytm-form-control" value={businessAnnualIncome} onChange={e => setBusinessAnnualIncome(e.target.value)} /></div>
+                  <div><label className="paytm-form-label">Family / Other Income (₹)</label><input type="number" className="paytm-form-control" value={familyOtherIncome} onChange={e => setFamilyOtherIncome(e.target.value)} /></div>
+                  <div><label className="paytm-form-label">Dependents (Members)</label><input type="number" className="paytm-form-control" value={dependentsCount} onChange={e => setDependentsCount(e.target.value)} /></div>
+                  <div><label className="paytm-form-label">Educational Qualification</label><input className="paytm-form-control" value={educationLevel} onChange={e => setEducationLevel(e.target.value)} placeholder="e.g. 12th / Graduate" /></div>
+                  <div><label className="paytm-form-label">Past Business Experience</label><input className="paytm-form-control" value={pastExperienceYears} onChange={e => setPastExperienceYears(e.target.value)} placeholder="e.g. 10 Years / New Startup" /></div>
+                </div>
+                <div style={{ marginTop: '10px' }}>
+                  <label className="paytm-form-label">Special Notes / Field Observations (e.g. Pehle koi loan nahi liya, Zameen dadaji ke name pe hai...)</label>
+                  <textarea rows={2} className="paytm-form-control" value={consultantNotes} onChange={e => setConsultantNotes(e.target.value)} />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                <button type="button" disabled={savingScorecard} onClick={handleSaveScorecardToDb} style={{ padding: '11px 20px', background: '#16A34A', color: '#FFFFFF', border: 'none', borderRadius: '8px', fontWeight: '800', cursor: 'pointer' }}>
+                  {savingScorecard ? 'Saving...' : '✓ Save Score Card to Database'}
+                </button>
+                <button type="button" onClick={() => setShowBankPresentation(true)} style={{ padding: '11px 20px', background: '#002970', color: '#FFFFFF', border: 'none', borderRadius: '8px', fontWeight: '800', cursor: 'pointer' }}>
+                  Generate 11-Chapter Bank Presentation Brief →
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* TAB 1: APPLICANT PROFILE */}
           {assessmentStep === 1 && (
