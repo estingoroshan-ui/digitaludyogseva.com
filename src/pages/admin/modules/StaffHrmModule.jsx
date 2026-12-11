@@ -54,322 +54,18 @@ export const StaffHrmModule = () => {
   const [activeActionMenuId, setActiveActionMenuId] = useState(null);
   const [selectedEmployeeForView, setSelectedEmployeeForView] = useState(null);
 
-  // Stats matching Image 2
+  // Stats (100% Real DB Counts)
   const [stats, setStats] = useState({
-    totalEmployees: 16,
-    presentToday: 14,
-    onLeave: 2,
-    departments: 6,
-    monthlyPayroll: '₹6.80L'
+    totalEmployees: 0,
+    presentToday: 0,
+    onLeave: 0,
+    departments: 0,
+    monthlyPayroll: '₹0.00L'
   });
+  const [reloadTick, setReloadTick] = useState(0);
 
-  // Employee Roster matching Image 2 & 16 full team members
-  const [employeeList, setEmployeeList] = useState([
-    {
-      id: 1,
-      emp_code: 'EMP-001',
-      name: 'Rajesh Verma',
-      avatar: 'RV',
-      department: 'Accounts & Audit',
-      designation: 'Senior CA & Compliance Lead',
-      role: 'Manager',
-      salary: '₹65,000',
-      basic_salary: 65000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:28 AM',
-      branch: 'Head Office Jaipur',
-      reporting_manager: 'Managing Director',
-      joining_date: '2023-04-10',
-      mobile: '9829011223',
-      email: 'rajesh.verma@digitaludyogseva.com'
-    },
-    {
-      id: 2,
-      emp_code: 'EMP-002',
-      name: 'Neha Sharma',
-      avatar: 'NS',
-      department: 'Sales',
-      designation: 'Corporate Sales Lead',
-      role: 'Team Lead',
-      salary: '₹45,000',
-      basic_salary: 45000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:32 AM',
-      branch: 'Head Office Jaipur',
-      reporting_manager: 'Rajesh Verma',
-      joining_date: '2023-06-15',
-      mobile: '9928344556',
-      email: 'neha.sharma@digitaludyogseva.com'
-    },
-    {
-      id: 3,
-      emp_code: 'EMP-003',
-      name: 'Anil Tyagi',
-      avatar: 'AT',
-      department: 'Loan Processing',
-      designation: 'Senior Loan Underwriting Specialist',
-      role: 'Executive',
-      salary: '₹48,000',
-      basic_salary: 48000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:15 AM',
-      branch: 'Delhi Regional Office',
-      reporting_manager: 'Rajesh Verma',
-      joining_date: '2023-08-01',
-      mobile: '9414077889',
-      email: 'anil.tyagi@digitaludyogseva.com'
-    },
-    {
-      id: 4,
-      emp_code: 'EMP-004',
-      name: 'Suresh Patil',
-      avatar: 'SP',
-      department: 'Taxation',
-      designation: 'Tax & MCA Advisory Consultant',
-      role: 'Consultant',
-      salary: '₹40,000',
-      basic_salary: 40000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:40 AM',
-      branch: 'Mumbai Liaison Desk',
-      reporting_manager: 'Rajesh Verma',
-      joining_date: '2023-09-12',
-      mobile: '9784412300',
-      email: 'suresh.patil@digitaludyogseva.com'
-    },
-    {
-      id: 5,
-      emp_code: 'EMP-005',
-      name: 'Rahul Mehta',
-      avatar: 'RM',
-      department: 'Loan Processing',
-      designation: 'Bank Liaison Officer',
-      role: 'Executive',
-      salary: '₹35,000',
-      basic_salary: 35000,
-      status: 'Active',
-      presentToday: false,
-      checkInTime: 'On Approved Leave',
-      branch: 'Head Office Jaipur',
-      reporting_manager: 'Anil Tyagi',
-      joining_date: '2024-01-10',
-      mobile: '9828556677',
-      email: 'rahul.mehta@digitaludyogseva.com'
-    },
-    {
-      id: 6,
-      emp_code: 'EMP-006',
-      name: 'Pooja Verma',
-      avatar: 'PV',
-      department: 'Project Reports / DPR',
-      designation: 'Financial Model Analyst',
-      role: 'Analyst',
-      salary: '₹42,000',
-      basic_salary: 42000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:25 AM',
-      branch: 'Head Office Jaipur',
-      reporting_manager: 'Rajesh Verma',
-      joining_date: '2024-02-01',
-      mobile: '9828114477',
-      email: 'pooja.verma@digitaludyogseva.com'
-    },
-    {
-      id: 7,
-      emp_code: 'EMP-007',
-      name: 'Vikas Yadav',
-      avatar: 'VY',
-      department: 'Sales',
-      designation: 'Government Schemes Consultant',
-      role: 'Executive',
-      salary: '₹38,000',
-      basic_salary: 38000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:30 AM',
-      branch: 'Delhi Regional Office',
-      reporting_manager: 'Neha Sharma',
-      joining_date: '2024-03-15',
-      mobile: '9784332211',
-      email: 'vikas.yadav@digitaludyogseva.com'
-    },
-    {
-      id: 8,
-      emp_code: 'EMP-008',
-      name: 'Sunita Choudhary',
-      avatar: 'SC',
-      department: 'Documentation & KYC',
-      designation: 'KYC Verification Officer',
-      role: 'Officer',
-      salary: '₹32,000',
-      basic_salary: 32000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:20 AM',
-      branch: 'Head Office Jaipur',
-      reporting_manager: 'Anil Tyagi',
-      joining_date: '2024-04-01',
-      mobile: '9829988776',
-      email: 'sunita.c@digitaludyogseva.com'
-    },
-    {
-      id: 9,
-      emp_code: 'EMP-009',
-      name: 'Manish Saini',
-      avatar: 'MS',
-      department: 'IT & Operations',
-      designation: 'Portal & Infrastructure Administrator',
-      role: 'Admin',
-      salary: '₹52,000',
-      basic_salary: 52000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:10 AM',
-      branch: 'Head Office Jaipur',
-      reporting_manager: 'Managing Director',
-      joining_date: '2023-01-15',
-      mobile: '9414556633',
-      email: 'manish.saini@digitaludyogseva.com'
-    },
-    {
-      id: 10,
-      emp_code: 'EMP-010',
-      name: 'Priyanka Sen',
-      avatar: 'PS',
-      department: 'Accounts & Audit',
-      designation: 'Junior Accountant & Tally Specialist',
-      role: 'Executive',
-      salary: '₹28,000',
-      basic_salary: 28000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:35 AM',
-      branch: 'Head Office Jaipur',
-      reporting_manager: 'Rajesh Verma',
-      joining_date: '2024-05-10',
-      mobile: '9784112299',
-      email: 'priyanka.sen@digitaludyogseva.com'
-    },
-    {
-      id: 11,
-      emp_code: 'EMP-011',
-      name: 'Deepak Rawat',
-      avatar: 'DR',
-      department: 'Documentation & KYC',
-      designation: 'Document Dispatch Coordinator',
-      role: 'Coordinator',
-      salary: '₹30,000',
-      basic_salary: 30000,
-      status: 'Active',
-      presentToday: false,
-      checkInTime: 'On Sick Leave',
-      branch: 'Delhi Regional Office',
-      reporting_manager: 'Sunita Choudhary',
-      joining_date: '2024-06-01',
-      mobile: '9829334411',
-      email: 'deepak.rawat@digitaludyogseva.com'
-    },
-    {
-      id: 12,
-      emp_code: 'EMP-012',
-      name: 'Ankit Joshi',
-      avatar: 'AJ',
-      department: 'Sales',
-      designation: 'Tele-calling Executive',
-      role: 'Executive',
-      salary: '₹25,000',
-      basic_salary: 25000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:22 AM',
-      branch: 'Head Office Jaipur',
-      reporting_manager: 'Neha Sharma',
-      joining_date: '2024-07-15',
-      mobile: '9928551122',
-      email: 'ankit.joshi@digitaludyogseva.com'
-    },
-    {
-      id: 13,
-      emp_code: 'EMP-013',
-      name: 'Meenakshi Jain',
-      avatar: 'MJ',
-      department: 'Loan Processing',
-      designation: 'Bank Submission Coordinator',
-      role: 'Coordinator',
-      salary: '₹34,000',
-      basic_salary: 34000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:28 AM',
-      branch: 'Mumbai Liaison Desk',
-      reporting_manager: 'Anil Tyagi',
-      joining_date: '2024-08-01',
-      mobile: '9414223344',
-      email: 'meenakshi.jain@digitaludyogseva.com'
-    },
-    {
-      id: 14,
-      emp_code: 'EMP-014',
-      name: 'Rohit Kumawat',
-      avatar: 'RK',
-      department: 'Project Reports / DPR',
-      designation: 'Draftsman & Project Assistant',
-      role: 'Assistant',
-      salary: '₹29,000',
-      basic_salary: 29000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:30 AM',
-      branch: 'Head Office Jaipur',
-      reporting_manager: 'Pooja Verma',
-      joining_date: '2024-09-01',
-      mobile: '9784998877',
-      email: 'rohit.k@digitaludyogseva.com'
-    },
-    {
-      id: 15,
-      emp_code: 'EMP-015',
-      name: 'Kavita Mishra',
-      avatar: 'KM',
-      department: 'Taxation',
-      designation: 'GST & TDS Compliance Assistant',
-      role: 'Assistant',
-      salary: '₹31,000',
-      basic_salary: 31000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:18 AM',
-      branch: 'Head Office Jaipur',
-      reporting_manager: 'Suresh Patil',
-      joining_date: '2024-10-01',
-      mobile: '9828441188',
-      email: 'kavita.mishra@digitaludyogseva.com'
-    },
-    {
-      id: 16,
-      emp_code: 'EMP-016',
-      name: 'Gaurav Agarwal',
-      avatar: 'GA',
-      department: 'IT & Operations',
-      designation: 'System Support Specialist',
-      role: 'Executive',
-      salary: '₹36,000',
-      basic_salary: 36000,
-      status: 'Active',
-      presentToday: true,
-      checkInTime: '09:25 AM',
-      branch: 'Head Office Jaipur',
-      reporting_manager: 'Manish Saini',
-      joining_date: '2024-10-15',
-      mobile: '9414667788',
-      email: 'gaurav.a@digitaludyogseva.com'
-    }
-  ]);
+  // Employee Roster (Loaded strictly from MySQL)
+  const [employeeList, setEmployeeList] = useState([]);
 
   // Filters State
   const [searchTerm, setSearchTerm] = useState('');
@@ -381,29 +77,29 @@ export const StaffHrmModule = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 4; // Exactly matching Image 2 ("Showing 1-4 of 16 employees")
 
-  // Load from API if available
+  // Load from MySQL API
   useEffect(() => {
     fetch(getApiUrl('api/v1/employees.php?action=list'))
       .then(res => res.json())
       .then(data => {
-        if (data.success && data.employees && data.employees.length > 0) {
+        if (data.success && Array.isArray(data.employees)) {
           setEmployeeList(data.employees.map(e => ({
             ...e,
             salary: e.salary || ('₹' + Number(e.basic_salary).toLocaleString('en-IN'))
           })));
           if (data.stats) {
             setStats({
-              totalEmployees: data.stats.total_employees,
-              presentToday: data.stats.present_today,
-              onLeave: data.stats.on_leave,
-              departments: data.stats.departments,
-              monthlyPayroll: data.stats.monthly_payroll_formatted || '₹6.80L'
+              totalEmployees: data.stats.total_employees ?? 0,
+              presentToday: data.stats.present_today ?? 0,
+              onLeave: data.stats.on_leave ?? 0,
+              departments: data.stats.departments ?? 0,
+              monthlyPayroll: data.stats.monthly_payroll_formatted || '₹0.00L'
             });
           }
         }
       })
       .catch(() => {});
-  }, []);
+  }, [reloadTick]);
 
   // Filter Logic
   const filteredEmployees = employeeList.filter(emp => {
@@ -428,9 +124,8 @@ export const StaffHrmModule = () => {
       <AddEmployeeWizard 
         onCancel={() => navigate('/admin/employees')}
         onComplete={(newEmp) => {
-          setEmployeeList([newEmp, ...employeeList]);
-          setStats(prev => ({ ...prev, totalEmployees: prev.totalEmployees + 1 }));
-          showToast(`Employee ${newEmp.name} (${newEmp.emp_code}) enrolled successfully`, 'success');
+          setReloadTick(t => t + 1);
+          showToast(`Employee ${newEmp.name} (${newEmp.emp_code}) saved to database!`, 'success');
           navigate('/admin/employees');
         }}
       />
@@ -1086,6 +781,7 @@ const AddEmployeeWizard = ({ onCancel, onComplete }) => {
 
     // Step 5: System Access & Login
     officialEmail: '',
+    loginPassword: 'Staff@123',
     loginRole: 'Loan Underwriter',
     systemAccessEnabled: true,
     permissions: {
@@ -1122,38 +818,43 @@ const AddEmployeeWizard = ({ onCancel, onComplete }) => {
     setStep(prev => Math.max(1, prev - 1));
   };
 
-  const handleSubmit = () => {
-    const parts = formData.fullName.trim().split(' ');
-    const avatar = (parts[0]?.[0] || 'E') + (parts[1]?.[0] || 'M');
+  const [submitting, setSubmitting] = useState(false);
 
-    const newEmp = {
-      id: Date.now(),
-      emp_code: formData.empCode,
-      name: formData.fullName,
-      avatar: avatar.toUpperCase(),
-      department: formData.department,
-      designation: formData.designation,
-      role: formData.loginRole,
-      salary: '₹' + Number(formData.basicSalary).toLocaleString('en-IN'),
-      basic_salary: formData.basicSalary,
-      status: 'Active',
-      presentToday: false,
-      checkInTime: 'Not Punched Today',
-      branch: formData.branch,
-      reporting_manager: formData.reportingManager,
-      joining_date: formData.joiningDate,
-      mobile: formData.mobileNumber,
-      email: formData.officialEmail || formData.emailAddress
-    };
+  const handleSubmit = async () => {
+    const emailToUse = (formData.officialEmail || formData.emailAddress || '').trim();
+    if (!formData.fullName.trim() || !formData.mobileNumber.trim() || !emailToUse) {
+      showToast('Full Name, Mobile Number, and Official/Personal Email are required.', 'error');
+      return;
+    }
 
-    // Save to API
-    fetch(getApiUrl('api/v1/employees.php?action=create'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newEmp)
-    }).catch(() => {});
-
-    onComplete(newEmp);
+    setSubmitting(true);
+    try {
+      const res = await fetch(getApiUrl('api/v1/employees.php?action=create'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          emp_code: formData.empCode,
+          name: formData.fullName.trim(),
+          department: formData.department,
+          designation: formData.designation,
+          role: formData.loginRole,
+          basic_salary: formData.basicSalary,
+          mobile: formData.mobileNumber.trim(),
+          email: emailToUse,
+          password: formData.loginPassword || 'Staff@123'
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.employee) {
+        onComplete(data.employee);
+      } else {
+        showToast(data.message || 'Failed to save employee to database.', 'error');
+      }
+    } catch (err) {
+      showToast('Network error saving employee.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -1628,13 +1329,26 @@ const AddEmployeeWizard = ({ onCancel, onComplete }) => {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '24px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
-                  Official Work Email ID
+                  Official Work Email ID (Used for Staff Login) *
                 </label>
                 <input
                   type="email"
                   placeholder="name@digitaludyogseva.com"
                   value={formData.officialEmail}
                   onChange={(e) => handleChange('officialEmail', e.target.value)}
+                  style={{ width: '100%', padding: '11px 14px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.9rem' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                  Staff Portal Password *
+                </label>
+                <input
+                  type="text"
+                  placeholder="Staff@123"
+                  value={formData.loginPassword}
+                  onChange={(e) => handleChange('loginPassword', e.target.value)}
                   style={{ width: '100%', padding: '11px 14px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.9rem' }}
                 />
               </div>
