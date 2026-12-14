@@ -153,6 +153,7 @@ try {
     // ACTION: CREATE PROJECT
     // -------------------------------------------------------------
     if ($action === 'create') {
+        try { $pdo->exec("ALTER TABLE cases MODIFY COLUMN customer_id INT NULL"); } catch (Throwable $e) {}
         $projectName = trim($inputData['project_name'] ?? '');
         $customerId = !empty($inputData['customer_id']) ? (int)$inputData['customer_id'] : null;
         $department = trim($inputData['department'] ?? $inputData['scheme'] ?? 'Credit Appraisal Desk');

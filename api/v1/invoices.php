@@ -51,6 +51,7 @@ try {
     try { $pdo->exec("ALTER TABLE invoices ADD COLUMN customer_name VARCHAR(255) NULL"); } catch (Throwable $e) {}
     try { $pdo->exec("ALTER TABLE invoices ADD COLUMN service_name VARCHAR(255) NULL"); } catch (Throwable $e) {}
     try { $pdo->exec("ALTER TABLE invoices ADD COLUMN payment_url TEXT NULL"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE invoices MODIFY COLUMN customer_id INT NULL"); } catch (Throwable $e) {}
 
     if ($action === 'list') {
         $stmt = $pdo->query("
@@ -75,6 +76,14 @@ try {
     if ($action === 'create') {
         $customerId = !empty($inputData['customer_id']) ? (int)$inputData['customer_id'] : null;
         $customerName = trim($inputData['customer_name'] ?? $inputData['customer'] ?? '');
+        if (empty($customerId) && !empty($customerName)) {
+            try {
+                $cs = $pdo->prepare("SELECT id FROM customers WHERE company_name = ? OR name = ? LIMIT 1");
+                $cs->execute([$customerName, $customerName]);
+                $foundId = (int)($cs->fetchColumn() ?: 0);
+                if ($foundId > 0) $customerId = $foundId;
+            } catch (Throwable $e) {}
+        }
         $serviceName = trim($inputData['service_name'] ?? $inputData['service'] ?? 'Consultancy Service');
         $amount = (float)($inputData['subtotal'] ?? $inputData['amount'] ?? 0);
         if ($amount <= 0) {

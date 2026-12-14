@@ -49,6 +49,7 @@ try {
     try { $pdo->exec("ALTER TABLE payments ADD COLUMN customer_name VARCHAR(255) NULL"); } catch (Throwable $e) {}
     try { $pdo->exec("ALTER TABLE payments ADD COLUMN invoice_no VARCHAR(50) NULL"); } catch (Throwable $e) {}
     try { $pdo->exec("ALTER TABLE payments ADD COLUMN receiving_bank VARCHAR(120) NULL"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE payments MODIFY COLUMN customer_id INT NULL"); } catch (Throwable $e) {}
 
     if ($action === 'list') {
         $stmt = $pdo->query("
