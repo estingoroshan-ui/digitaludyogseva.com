@@ -74,7 +74,9 @@ try {
         'invoices',
         'estimates',
         'cases',
-        'customers'
+        'customers',
+        'eligibility_scorecards',
+        'support_tickets'
     ];
 
     $pdo->exec("SET FOREIGN_KEY_CHECKS = 0");

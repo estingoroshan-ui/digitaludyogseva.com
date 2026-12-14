@@ -97,8 +97,16 @@ export const LeadsModule = () => {
 
   const handleConfirmConvert = async (e) => {
     e.preventDefault();
-    if (!convertForm.name.trim() || !convertForm.company_name.trim() || !convertForm.mobile.trim()) {
-      showToast('Contact Name, Business/Firm Name, and Mobile Number are required to convert!', 'error');
+    const digits = convertForm.mobile.replace(/\D/g, '');
+    if (
+      !convertForm.name.trim() ||
+      convertForm.company_name.trim().length < 2 ||
+      digits.length < 10 ||
+      !convertForm.email.trim() ||
+      !convertForm.city.trim() ||
+      !convertForm.state.trim()
+    ) {
+      showToast('All mandatory criteria (Contact Name, Business/Firm Name, 10-digit Mobile, Email, City & State) must be filled to convert!', 'error');
       return;
     }
     setConverting(true);
@@ -195,8 +203,8 @@ export const LeadsModule = () => {
             <input className="paytm-form-control" required value={convertForm.mobile} onChange={e => setConvertForm({ ...convertForm, mobile: e.target.value })} />
           </div>
           <div className="paytm-form-group">
-            <label className="paytm-form-label">Email Address</label>
-            <input type="email" className="paytm-form-control" placeholder="client@company.in" value={convertForm.email} onChange={e => setConvertForm({ ...convertForm, email: e.target.value })} />
+            <label className="paytm-form-label">Email Address *</label>
+            <input type="email" required className="paytm-form-control" placeholder="client@company.in" value={convertForm.email} onChange={e => setConvertForm({ ...convertForm, email: e.target.value })} />
           </div>
           <div className="paytm-form-group">
             <label className="paytm-form-label">Entity Constitution *</label>

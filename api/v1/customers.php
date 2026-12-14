@@ -62,19 +62,18 @@ try {
         $total = (int)$countStmt->fetchColumn();
 
         // Query customers with linked cases count and total billed
-        // Query customers safely with resilient column selection
+        // Query customers safely (live schema has id, user_id, customer_code, name, company_name, mobile, email, state, created_at)
         $customers = [];
         try {
             $sql = "
-                SELECT c.id, 
+                SELECT c.id,
+                       c.user_id,
                        COALESCE(c.customer_code, '') AS customer_code,
-                       COALESCE(c.name, 'Valued Customer') AS name, 
-                       COALESCE(c.company_name, c.name) AS company_name, 
-                       COALESCE(c.mobile, '') AS mobile, 
-                       COALESCE(c.email, '') AS email, 
-                       COALESCE(c.state, 'Rajasthan') AS state, 
-                       COALESCE(c.city, 'Jaipur') AS city, 
-                       COALESCE(c.gstin, '08AAECS1234F1Z5') AS gstin,
+                       COALESCE(c.name, 'Valued Customer') AS name,
+                       COALESCE(c.company_name, c.name) AS company_name,
+                       COALESCE(c.mobile, '') AS mobile,
+                       COALESCE(c.email, '') AS email,
+                       COALESCE(c.state, 'Rajasthan') AS state,
                        COALESCE(c.created_at, NOW()) AS created_at
                 FROM customers c
                 {$whereClause}
@@ -85,17 +84,7 @@ try {
             $stmt->execute($params);
             $customers = $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (Throwable $e) {
-            // Minimal fallback query
-            try {
-                $sql = "
-                    SELECT c.id, c.name, c.company_name, c.mobile, c.email, c.state
-                    FROM customers c
-                    ORDER BY c.id DESC
-                    LIMIT {$limit} OFFSET {$offset}
-                ";
-                $stmt = $pdo->query($sql);
-                $customers = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            } catch (Throwable $e2) {}
+            throw $e;
         }
 
         // Normalize data fields
@@ -208,55 +197,76 @@ try {
     }
 
     // -------------------------------------------------------------
-    // ACTION: CREATE CUSTOMER
+    // ACTION: CREATE CUSTOMER (Creates linked users row to satisfy FK customers_ibfk_1)
     // -------------------------------------------------------------
     if ($action === 'create') {
         $name = trim($inputData['name'] ?? '');
-        $companyName = trim($inputData['company_name'] ?? $name);
+        $companyName = trim($inputData['company_name'] ?? '');
         $mobile = trim($inputData['mobile'] ?? '');
-        $email = trim($inputData['email'] ?? '');
+        $email = strtolower(trim($inputData['email'] ?? ''));
         $state = trim($inputData['state'] ?? 'Rajasthan');
         $city = trim($inputData['city'] ?? 'Jaipur');
         $gstin = trim($inputData['gstin'] ?? '');
-        $pan = trim($inputData['pan'] ?? '');
-        $businessType = trim($inputData['business_type'] ?? 'Private Limited');
+        $businessType = trim($inputData['business_type'] ?? 'Proprietorship');
 
-        if (empty($name) || empty($mobile)) {
-            echo json_encode(['status' => false, 'message' => 'Customer Name and Mobile are required.']);
+        if (empty($name) || empty($companyName) || empty($mobile)) {
+            http_response_code(400);
+            echo json_encode(['status' => false, 'message' => 'Contact Name, Business/Firm Name, and Mobile Number are required.']);
             exit;
         }
 
-        $code = 'CUST-' . date('Y') . '-' . rand(10000, 99999);
+        $safeDigits = preg_replace('/\D/', '', $mobile);
+        $userEmail = !empty($email) ? $email : ('cust_' . ($safeDigits ?: time()) . '@digitaludyogseva.com');
 
+        $pdo->beginTransaction();
         try {
+            // 1. Resolve or create user in `users` table (required by FK customers_ibfk_1)
+            $uChk = $pdo->prepare("SELECT id FROM users WHERE email = ? OR mobile = ? LIMIT 1");
+            $uChk->execute([$userEmail, $mobile]);
+            $userId = (int)($uChk->fetchColumn() ?: 0);
+
+            if ($userId <= 0) {
+                $tempPass = 'Client@123';
+                $hash = password_hash($tempPass, PASSWORD_BCRYPT);
+                $uIns = $pdo->prepare("
+                    INSERT INTO users (user_type, role_id, name, email, mobile, password_hash, status, created_at)
+                    VALUES ('customer', 17, ?, ?, ?, ?, 'active', NOW())
+                ");
+                $uIns->execute([$name, $userEmail, $mobile, $hash]);
+                $userId = (int)$pdo->lastInsertId();
+            }
+
+            $code = 'CUST-' . date('Y') . '-' . rand(10000, 99999);
+
+            // 2. Insert into `customers` with valid `user_id`
             $stmt = $pdo->prepare("
-                INSERT INTO customers (
-                    customer_code, name, company_name, mobile, email, state, city, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+                INSERT INTO customers (user_id, customer_code, name, company_name, mobile, email, state, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
             ");
-            $stmt->execute([$code, $name, $companyName, $mobile, $email, $state, $city]);
-            $newId = $pdo->lastInsertId();
-        } catch (Throwable $e) {
-            $stmt = $pdo->prepare("
-                INSERT INTO customers (name, mobile, email, created_at)
-                VALUES (?, ?, ?, NOW())
-            ");
-            $stmt->execute([$name, $mobile, $email]);
-            $newId = $pdo->lastInsertId();
+            $stmt->execute([$userId, $code, $name, $companyName, $mobile, $userEmail, $state]);
+            $newId = (int)$pdo->lastInsertId();
+
+            $pdo->commit();
+        } catch (Throwable $txErr) {
+            $pdo->rollBack();
+            throw $txErr;
         }
 
         echo json_encode([
             'status' => true,
-            'message' => 'Customer created successfully.',
+            'message' => 'Customer registered successfully in database.',
             'data' => [
                 'id' => $newId,
+                'user_id' => $userId,
                 'customer_code' => $code,
                 'name' => $name,
                 'company_name' => $companyName,
                 'mobile' => $mobile,
-                'email' => $email,
+                'email' => $userEmail,
                 'state' => $state,
-                'city' => $city
+                'city' => $city,
+                'business_type' => $businessType,
+                'gstin' => $gstin
             ]
         ]);
         exit;
