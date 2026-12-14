@@ -29,6 +29,14 @@ try {
         throw new Exception("Database connection not established.");
     }
 
+    // Ensure optional profile columns exist safely
+    try {
+        $cols = $pdo->query("SHOW COLUMNS FROM customers")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('city', $cols)) $pdo->exec("ALTER TABLE customers ADD COLUMN city VARCHAR(100) NULL");
+        if (!in_array('business_type', $cols)) $pdo->exec("ALTER TABLE customers ADD COLUMN business_type VARCHAR(100) NULL");
+        if (!in_array('gstin', $cols)) $pdo->exec("ALTER TABLE customers ADD COLUMN gstin VARCHAR(32) NULL");
+    } catch (Throwable $e) {}
+
     // -------------------------------------------------------------
     // ACTION: LIST CUSTOMERS
     // -------------------------------------------------------------
@@ -73,7 +81,10 @@ try {
                        COALESCE(c.company_name, c.name) AS company_name,
                        COALESCE(c.mobile, '') AS mobile,
                        COALESCE(c.email, '') AS email,
+                       COALESCE(c.city, '') AS city,
                        COALESCE(c.state, 'Rajasthan') AS state,
+                       COALESCE(c.business_type, '') AS business_type,
+                       COALESCE(c.gstin, '') AS gstin,
                        COALESCE(c.created_at, NOW()) AS created_at
                 FROM customers c
                 {$whereClause}
@@ -248,10 +259,10 @@ try {
 
             // 2. Insert into `customers` with valid `user_id`
             $stmt = $pdo->prepare("
-                INSERT INTO customers (user_id, customer_code, name, company_name, mobile, email, state, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+                INSERT INTO customers (user_id, customer_code, name, company_name, mobile, email, city, state, business_type, gstin, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
             ");
-            $stmt->execute([$userId, $code, $name, $companyName, $mobile, $userEmail, $state]);
+            $stmt->execute([$userId, $code, $name, $companyName, $mobile, $userEmail, $city, $state, $businessType, $gstin]);
             $newId = (int)$pdo->lastInsertId();
 
             $pdo->commit();
@@ -277,6 +288,33 @@ try {
                 'gstin' => $gstin
             ]
         ]);
+        exit;
+    }
+
+    // -------------------------------------------------------------
+    // ACTION: UPDATE CUSTOMER
+    // -------------------------------------------------------------
+    if ($action === 'update') {
+        $id = (int)($inputData['id'] ?? $_GET['id'] ?? 0);
+        if ($id <= 0) {
+            http_response_code(400);
+            echo json_encode(['status' => false, 'message' => 'Customer ID is required.']);
+            exit;
+        }
+        $fields = [];
+        $params = [];
+        foreach (['name', 'company_name', 'mobile', 'email', 'city', 'state', 'business_type', 'gstin'] as $col) {
+            if (isset($inputData[$col])) {
+                $fields[] = "{$col} = ?";
+                $params[] = trim((string)$inputData[$col]);
+            }
+        }
+        if (!empty($fields)) {
+            $params[] = $id;
+            $uStmt = $pdo->prepare("UPDATE customers SET " . implode(', ', $fields) . " WHERE id = ?");
+            $uStmt->execute($params);
+        }
+        echo json_encode(['status' => true, 'message' => 'Customer profile updated in database.']);
         exit;
     }
 

@@ -87,12 +87,7 @@ export const EmployeePortal = () => {
   const [leaveHistory, setLeaveHistory] = useState([]);
 
   // Daily Staff Task Queue
-  const [tasks, setTasks] = useState([
-    { id: 'TSK-101', title: 'Follow up with Sharma Agro on PMEGP DPR sign-off', module: 'leads', due: 'Today, 12:30 PM', priority: 'High', done: false },
-    { id: 'TSK-102', title: 'Verify Udyam & GSTIN certificates in Document Vault', module: 'documents', due: 'Today, 03:00 PM', priority: 'Medium', done: false },
-    { id: 'TSK-103', title: 'Prepare 100-Pt Eligibility Scorecard for Rajeev Textiles', module: 'eligibility', due: 'Today, 05:00 PM', priority: 'High', done: false },
-    { id: 'TSK-104', title: 'Update SBI branch inspection remark on Case #DUS-2026-089', module: 'projects', due: 'Completed', priority: 'Normal', done: true }
-  ]);
+  const [tasks, setTasks] = useState([]);
 
   // Sync live role & permissions from backend /me
   useEffect(() => {

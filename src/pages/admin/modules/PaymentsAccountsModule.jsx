@@ -43,6 +43,9 @@ export const PaymentsAccountsModule = () => {
 
   // Transactions data
   const [transactions, setTransactions] = useState([]);
+  const [customersList, setCustomersList] = useState([]);
+  const [invoicesList, setInvoicesList] = useState([]);
+  const [expensesList, setExpensesList] = useState([]);
   const [reloadTick, setReloadTick] = useState(0);
   const [metrics, setMetrics] = useState({
     total_collections: 0,
@@ -51,7 +54,7 @@ export const PaymentsAccountsModule = () => {
     net_cash_flow: 0
   });
 
-  // Fetch real payment transactions (100% Production Mode)
+  // Fetch real payment transactions, customers & invoices (100% Production Mode)
   useEffect(() => {
     let isMounted = true;
     fetch(getApiUrl('api/v1/payments.php?action=list'))
@@ -68,8 +71,30 @@ export const PaymentsAccountsModule = () => {
       .catch(() => {
         if (isMounted) setTransactions([]);
       });
+
+    fetch(getApiUrl('api/v1/customers.php?action=list'))
+      .then(res => res.json())
+      .then(res => {
+        if (isMounted && res.status && Array.isArray(res.data)) {
+          setCustomersList(res.data);
+        }
+      })
+      .catch(() => {});
+
+    fetch(getApiUrl('api/v1/invoices.php?action=list'))
+      .then(res => res.json())
+      .then(res => {
+        if (isMounted && res.status && Array.isArray(res.data)) {
+          setInvoicesList(res.data);
+        }
+      })
+      .catch(() => {});
+
     return () => { isMounted = false; };
   }, [reloadTick]);
+
+  const outstandingInvoices = invoicesList.filter(i => String(i.status || '').toLowerCase() !== 'paid');
+  const outstandingTotal = outstandingInvoices.reduce((s, i) => s + Number(i.total_amount || 0), 0);
 
   const tabsRow1 = ['Transactions', 'Receipts', 'Outstanding', 'Customer Ledger', 'Expenses'];
   const tabsRow2 = ['Bank Accounts', 'Cashbook', 'Refunds', 'Reconciliation', 'Reports'];
@@ -477,7 +502,7 @@ export const PaymentsAccountsModule = () => {
               Uncollected Milestone Receivables
             </h3>
             <span style={{ fontSize: '0.85rem', color: '#D97706', fontWeight: '700' }}>
-              Total Outstanding: ₹1,42,000
+              Total Outstanding: ₹{outstandingTotal.toLocaleString('en-IN')}
             </span>
           </div>
 
@@ -494,30 +519,35 @@ export const PaymentsAccountsModule = () => {
               </tr>
             </thead>
             <tbody>
-              {[
-                { inv: 'INV-2026-903', cust: 'Pooja Fashion Hub', due: '05-Dec-2026', total: 17700, paid: 7700, balance: 10000 },
-                { inv: 'INV-2026-904', cust: 'Amit Enterprises', due: '09-Dec-2026', total: 21240, paid: 0, balance: 21240 },
-                { inv: 'INV-2026-905', cust: 'Goyal Agro Tech', due: '14-Dec-2026', total: 35000, paid: 15000, balance: 20000 }
-              ].map((row, i) => (
-                <tr key={i}>
-                  <td style={{ fontWeight: '700', color: '#002970' }}>{row.inv}</td>
-                  <td style={{ fontWeight: '600' }}>{row.cust}</td>
-                  <td style={{ color: '#DC2626', fontSize: '0.85rem' }}>{row.due}</td>
-                  <td>₹{row.total.toLocaleString('en-IN')}</td>
-                  <td>₹{row.paid.toLocaleString('en-IN')}</td>
-                  <td style={{ fontWeight: '800', color: '#DC2626' }}>₹{row.balance.toLocaleString('en-IN')}</td>
-                  <td style={{ textAlign: 'right' }}>
-                    <button 
-                      type="button"
-                      onClick={() => setRecordPaymentModalOpen(true)}
-                      className="paytm-btn paytm-btn-primary paytm-btn-sm"
-                      style={{ padding: '4px 10px', fontSize: '0.78rem' }}
-                    >
-                      Record Payment
-                    </button>
+              {outstandingInvoices.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: '#64748B' }}>
+                    No outstanding unpaid invoices.
                   </td>
                 </tr>
-              ))}
+              ) : outstandingInvoices.map((row) => {
+                const total = Number(row.total_amount || 0);
+                return (
+                  <tr key={row.id || row.invoice_no}>
+                    <td style={{ fontWeight: '700', color: '#002970' }}>{row.invoice_no}</td>
+                    <td style={{ fontWeight: '600' }}>{row.customer_name || 'Customer'}</td>
+                    <td style={{ color: '#DC2626', fontSize: '0.85rem' }}>{row.due_date || '-'}</td>
+                    <td>₹{total.toLocaleString('en-IN')}</td>
+                    <td>₹0</td>
+                    <td style={{ fontWeight: '800', color: '#DC2626' }}>₹{total.toLocaleString('en-IN')}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button 
+                        type="button"
+                        onClick={() => setRecordPaymentModalOpen(true)}
+                        className="paytm-btn paytm-btn-primary paytm-btn-sm"
+                        style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                      >
+                        Record Payment
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -533,13 +563,15 @@ export const PaymentsAccountsModule = () => {
               </h3>
               <span style={{ fontSize: '0.82rem', color: '#64748B' }}>Debit / Credit running statements across all engagements</span>
             </div>
-            <a 
-              href={getApiUrl('api/v1/generate_pdf.php?type=invoice&id=INV-2026-904&mode=download')}
-              className="paytm-btn paytm-btn-outline paytm-btn-sm"
-            >
-              <Download size={14} />
-              <span>Export Ledger PDF</span>
-            </a>
+            {invoicesList[0]?.invoice_no && (
+              <a 
+                href={getApiUrl(`api/v1/generate_pdf.php?type=invoice&id=${encodeURIComponent(invoicesList[0].invoice_no)}&mode=download`)}
+                className="paytm-btn paytm-btn-outline paytm-btn-sm"
+              >
+                <Download size={14} />
+                <span>Export Latest Invoice PDF</span>
+              </a>
+            )}
           </div>
 
           <table className="paytm-table">
@@ -550,26 +582,42 @@ export const PaymentsAccountsModule = () => {
                 <th>Transaction Particulars</th>
                 <th>Debit (Billed)</th>
                 <th>Credit (Received)</th>
-                <th>Running Balance</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td>20-Nov-2026</td>
-                <td style={{ fontWeight: '700' }}>Amit Enterprises</td>
-                <td>PMEGP Subsidy DPR Advisory (INV-2026-904)</td>
-                <td>₹21,240</td>
-                <td>—</td>
-                <td style={{ fontWeight: '700', color: '#DC2626' }}>Dr. ₹21,240</td>
-              </tr>
-              <tr>
-                <td>24-Nov-2026</td>
-                <td style={{ fontWeight: '700' }}>Sharma Agro Solutions Pvt. Ltd.</td>
-                <td>UPI Payment Received (RCT-2026-904)</td>
-                <td>—</td>
-                <td style={{ color: '#16A34A', fontWeight: '700' }}>₹35,000</td>
-                <td style={{ fontWeight: '700', color: '#16A34A' }}>Cr. ₹0 (Cleared)</td>
-              </tr>
+              {invoicesList.length === 0 && transactions.length === 0 ? (
+                <tr>
+                  <td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: '#64748B' }}>
+                    No ledger entries recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                <>
+                  {invoicesList.map(inv => (
+                    <tr key={`inv-${inv.id}`}>
+                      <td>{inv.created_at ? String(inv.created_at).split(' ')[0] : '-'}</td>
+                      <td style={{ fontWeight: '700' }}>{inv.customer_name || 'Customer'}</td>
+                      <td>{inv.service_name || 'Consultancy Service'} ({inv.invoice_no})</td>
+                      <td>₹{Number(inv.total_amount || 0).toLocaleString('en-IN')}</td>
+                      <td>—</td>
+                      <td style={{ fontWeight: '700', color: String(inv.status).toLowerCase() === 'paid' ? '#16A34A' : '#DC2626' }}>
+                        {String(inv.status).toLowerCase() === 'paid' ? 'Settled' : 'Due'}
+                      </td>
+                    </tr>
+                  ))}
+                  {transactions.map(t => (
+                    <tr key={`pay-${t.id}`}>
+                      <td>{t.date || '-'}</td>
+                      <td style={{ fontWeight: '700' }}>{t.customer_name || 'Customer'}</td>
+                      <td>{t.payment_mode || 'UPI'} Payment Received ({t.receipt_no})</td>
+                      <td>—</td>
+                      <td style={{ color: '#16A34A', fontWeight: '700' }}>₹{Number(t.amount || 0).toLocaleString('en-IN')}</td>
+                      <td style={{ fontWeight: '700', color: '#16A34A' }}>Credited</td>
+                    </tr>
+                  ))}
+                </>
+              )}
             </tbody>
           </table>
         </div>
@@ -579,24 +627,24 @@ export const PaymentsAccountsModule = () => {
       {(activeTab === 'Bank Accounts' || activeTab === 'Cashbook') && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
           <div className="paytm-card" style={{ borderLeft: '4px solid #002970' }}>
-            <span style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '700' }}>HDFC BANK (PRIMARY CORPORATE)</span>
-            <div style={{ fontSize: '1.6rem', fontWeight: '800', color: '#002970', marginTop: '6px' }}>₹1,45,200</div>
-            <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '4px' }}>A/C: 50200089123456 • IFSC: HDFC0001234</div>
-            <span style={{ fontSize: '0.72rem', color: '#16A34A', fontWeight: '700', marginTop: '8px', display: 'inline-block' }}>✓ Reconciled Today</span>
+            <span style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '700' }}>PRIMARY SETTLEMENT ACCOUNT</span>
+            <div style={{ fontSize: '1.6rem', fontWeight: '800', color: '#002970', marginTop: '6px' }}>₹{Number(metrics.total_collections || 0).toLocaleString('en-IN')}</div>
+            <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '4px' }}>Recorded collections in system</div>
+            <span style={{ fontSize: '0.72rem', color: '#16A34A', fontWeight: '700', marginTop: '8px', display: 'inline-block' }}>✓ Synced with Ledger</span>
           </div>
 
           <div className="paytm-card" style={{ borderLeft: '4px solid #00BAF2' }}>
-            <span style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '700' }}>ICICI BANK (SECONDARY CURRENT)</span>
-            <div style={{ fontSize: '1.6rem', fontWeight: '800', color: '#00BAF2', marginTop: '6px' }}>₹89,800</div>
-            <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '4px' }}>A/C: 001205009841 • IFSC: ICIC0000012</div>
-            <span style={{ fontSize: '0.72rem', color: '#16A34A', fontWeight: '700', marginTop: '8px', display: 'inline-block' }}>✓ Reconciled Today</span>
+            <span style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '700' }}>RECEIVABLES PENDING</span>
+            <div style={{ fontSize: '1.6rem', fontWeight: '800', color: '#00BAF2', marginTop: '6px' }}>₹{outstandingTotal.toLocaleString('en-IN')}</div>
+            <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '4px' }}>{outstandingInvoices.length} unpaid invoices</div>
+            <span style={{ fontSize: '0.72rem', color: '#002970', fontWeight: '700', marginTop: '8px', display: 'inline-block' }}>Live DB Balance</span>
           </div>
 
           <div className="paytm-card" style={{ borderLeft: '4px solid #16A34A' }}>
-            <span style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '700' }}>PETTY CASH ON HAND</span>
-            <div style={{ fontSize: '1.6rem', fontWeight: '800', color: '#16A34A', marginTop: '6px' }}>₹30,000</div>
-            <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '4px' }}>Physical Office Cash Vault (Jaipur HQ)</div>
-            <span style={{ fontSize: '0.72rem', color: '#002970', fontWeight: '700', marginTop: '8px', display: 'inline-block' }}>Audited by Cashier</span>
+            <span style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: '700' }}>RECORDED EXPENSES</span>
+            <div style={{ fontSize: '1.6rem', fontWeight: '800', color: '#16A34A', marginTop: '6px' }}>₹{expensesList.reduce((s, e) => s + Number(e.amount || 0), 0).toLocaleString('en-IN')}</div>
+            <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '4px' }}>Operating &amp; voucher entries</div>
+            <span style={{ fontSize: '0.72rem', color: '#002970', fontWeight: '700', marginTop: '8px', display: 'inline-block' }}>Session Ledger</span>
           </div>
         </div>
       )}
@@ -629,17 +677,18 @@ export const PaymentsAccountsModule = () => {
               </tr>
             </thead>
             <tbody>
-              {[
-                { v: 'VCH-089', cat: 'Office Overhead', desc: 'Corporate Tower Office Lease Rent (Nov)', amt: 65000, mode: 'NEFT', date: '01 Nov' },
-                { v: 'VCH-090', cat: 'Staff Incentives', desc: 'Disbursement commission for PMEGP team', amt: 48000, mode: 'Bank Transfer', date: '10 Nov' },
-                { v: 'VCH-091', cat: 'Statutory Challans', desc: 'MCA SPICe+ & Stamp Paper filing fees', amt: 18500, mode: 'Corporate Card', date: '15 Nov' },
-                { v: 'VCH-092', cat: 'Travel & Survey', desc: 'Industrial Site Survey & Asset Inspection', amt: 12500, mode: 'UPI', date: '19 Nov' }
-              ].map((exp, i) => (
+              {expensesList.length === 0 ? (
+                <tr>
+                  <td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: '#64748B' }}>
+                    No expenses logged yet.
+                  </td>
+                </tr>
+              ) : expensesList.map((exp, i) => (
                 <tr key={i}>
-                  <td style={{ fontWeight: '700', color: '#002970' }}>{exp.v}</td>
-                  <td><span className="paytm-badge paytm-badge-sky">{exp.cat}</span></td>
-                  <td>{exp.desc}</td>
-                  <td style={{ fontWeight: '700' }}>₹{exp.amt.toLocaleString('en-IN')}</td>
+                  <td style={{ fontWeight: '700', color: '#002970' }}>{exp.voucherNo}</td>
+                  <td><span className="paytm-badge paytm-badge-sky">{exp.category}</span></td>
+                  <td>{exp.particulars}</td>
+                  <td style={{ fontWeight: '700' }}>₹{Number(exp.amount || 0).toLocaleString('en-IN')}</td>
                   <td>{exp.mode}</td>
                   <td>{exp.date}</td>
                 </tr>
@@ -666,6 +715,8 @@ export const PaymentsAccountsModule = () => {
       {/* ======================================================= */}
       {recordPaymentModalOpen && (
         <RecordPaymentModal 
+          customersList={customersList}
+          invoicesList={outstandingInvoices}
           onClose={() => setRecordPaymentModalOpen(false)}
           onSubmit={handleRecordPaymentSubmit}
         />
@@ -697,15 +748,19 @@ export const PaymentsAccountsModule = () => {
 // -------------------------------------------------------------
 // HELPER MODALS: RECORD PAYMENT, ADD EXPENSE & VIEW RECEIPT
 // -------------------------------------------------------------
-const RecordPaymentModal = ({ onClose, onSubmit }) => {
+const RecordPaymentModal = ({ customersList = [], invoicesList = [], onClose, onSubmit }) => {
+  const firstCustomer = customersList[0] ? (customersList[0].company_name || customersList[0].name) : '';
+  const firstInvoice = invoicesList[0] ? invoicesList[0].invoice_no : 'Advance';
+  const firstAmount = invoicesList[0] ? String(invoicesList[0].total_amount || '') : '';
+
   const [formData, setFormData] = useState({
-    customer_name: 'Amit Enterprises',
-    invoice_no: 'INV-2026-904',
-    amount: '21240',
+    customer_name: firstCustomer,
+    invoice_no: firstInvoice,
+    amount: firstAmount,
     mode: 'UPI',
     ref_no: '',
     bank: 'HDFC Bank - Corporate A/C',
-    remarks: 'Milestone 2 consultancy fee clearance'
+    remarks: ''
   });
 
   return (
@@ -724,27 +779,56 @@ const RecordPaymentModal = ({ onClose, onSubmit }) => {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             <div className="paytm-form-group">
               <label className="paytm-form-label">Customer / Enterprise *</label>
-              <select 
-                value={formData.customer_name}
-                onChange={e => setFormData({ ...formData, customer_name: e.target.value })}
-                className="paytm-form-control"
-              >
-                <option value="Amit Enterprises">Amit Enterprises</option>
-                <option value="Sharma Agro Solutions Pvt. Ltd.">Sharma Agro Solutions Pvt. Ltd.</option>
-                <option value="Sharma Industries">Sharma Industries</option>
-                <option value="Goyal Agro Tech">Goyal Agro Tech</option>
-              </select>
+              {customersList.length > 0 ? (
+                <select 
+                  value={formData.customer_name}
+                  onChange={e => setFormData({ ...formData, customer_name: e.target.value })}
+                  className="paytm-form-control"
+                  required
+                >
+                  <option value="">-- Select Customer --</option>
+                  {customersList.map(c => {
+                    const label = c.company_name || c.name;
+                    return (
+                      <option key={c.id} value={label}>
+                        {label}{c.phone ? ` (${c.phone})` : ''}
+                      </option>
+                    );
+                  })}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  required
+                  placeholder="Enter customer name"
+                  value={formData.customer_name}
+                  onChange={e => setFormData({ ...formData, customer_name: e.target.value })}
+                  className="paytm-form-control"
+                />
+              )}
             </div>
 
             <div className="paytm-form-group">
               <label className="paytm-form-label">Adjust Against Invoice</label>
               <select 
                 value={formData.invoice_no}
-                onChange={e => setFormData({ ...formData, invoice_no: e.target.value })}
+                onChange={e => {
+                  const invNo = e.target.value;
+                  const found = invoicesList.find(i => i.invoice_no === invNo);
+                  setFormData({
+                    ...formData,
+                    invoice_no: invNo,
+                    customer_name: found ? (found.customer_name || formData.customer_name) : formData.customer_name,
+                    amount: found ? String(found.total_amount || formData.amount) : formData.amount
+                  });
+                }}
                 className="paytm-form-control"
               >
-                <option value="INV-2026-904">INV-2026-904 (Balance: ₹21,240)</option>
-                <option value="INV-2026-903">INV-2026-903 (Balance: ₹10,000)</option>
+                {invoicesList.map(inv => (
+                  <option key={inv.id || inv.invoice_no} value={inv.invoice_no}>
+                    {inv.invoice_no} — {inv.customer_name} (₹{Number(inv.total_amount || 0).toLocaleString('en-IN')})
+                  </option>
+                ))}
                 <option value="Advance">Direct Advance / Unallocated</option>
               </select>
             </div>

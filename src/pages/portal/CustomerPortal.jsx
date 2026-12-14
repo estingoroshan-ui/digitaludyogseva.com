@@ -206,146 +206,31 @@ export const CustomerPortal = () => {
   // Applications / Cases State (Loaded from MySQL)
   const [cases, setCases] = useState([]);
 
-  // Documents in Vault
-  const [documents, setDocuments] = useState([
-    {
-      id: 'DOC-01',
-      title: 'Aadhaar Card (Proprietor / Key Promoter)',
-      category: 'KYC Documents',
-      type: 'PDF',
-      fileSize: '1.4 MB',
-      uploadDate: '12 Nov 2026',
-      status: 'Verified',
-      statusColor: '#16A34A',
-      verifiedBy: 'DUS Compliance Cell',
-      downloadUrl: '#'
-    },
-    {
-      id: 'DOC-02',
-      title: 'PAN Card (Entity & Director)',
-      category: 'KYC Documents',
-      type: 'PDF',
-      fileSize: '890 KB',
-      uploadDate: '12 Nov 2026',
-      status: 'Verified',
-      statusColor: '#16A34A',
-      verifiedBy: 'DUS Compliance Cell',
-      downloadUrl: '#'
-    },
-    {
-      id: 'DOC-03',
-      title: 'Udyam MSME Registration Certificate',
-      category: 'Business License',
-      type: 'PDF',
-      fileSize: '2.1 MB',
-      uploadDate: '14 Nov 2026',
-      status: 'Verified',
-      statusColor: '#16A34A',
-      verifiedBy: 'Govt Portal Integration',
-      downloadUrl: '#'
-    },
-    {
-      id: 'DOC-04',
-      title: 'Detailed Project Report (DPR) - PMEGP 25L',
-      category: 'Project Reports',
-      type: 'PDF',
-      fileSize: '4.8 MB',
-      uploadDate: '21 Nov 2026',
-      status: 'Ready / Approved',
-      statusColor: '#00BAF2',
-      verifiedBy: 'CA Rajesh Verma',
-      downloadUrl: '#'
-    },
-    {
-      id: 'DOC-05',
-      title: 'Last 12 Months Bank Statements (Current A/C)',
-      category: 'Financials',
-      type: 'PDF',
-      fileSize: '6.2 MB',
-      uploadDate: '22 Nov 2026',
-      status: 'In Review',
-      statusColor: '#F59E0B',
-      verifiedBy: 'Under Credit Review',
-      downloadUrl: '#'
-    },
-    {
-      id: 'DOC-06',
-      title: 'GST 3B Returns & Challans (FY 2025-26)',
-      category: 'Financials',
-      type: 'PDF',
-      fileSize: '3.1 MB',
-      uploadDate: '23 Nov 2026',
-      status: 'Verified',
-      statusColor: '#16A34A',
-      verifiedBy: 'Taxation Desk',
-      downloadUrl: '#'
-    }
-  ]);
+  // Documents in Vault (Loaded from MySQL)
+  const [documents, setDocuments] = useState([]);
 
-  // Invoices & Billing
-  const [invoices, setInvoices] = useState([
-    {
-      id: 'INV-2026-0038',
-      date: '14 Nov 2026',
-      service: 'PMEGP Detailed Project Report (DPR) & CMA Financial Data Preparation',
-      amount: 25000,
-      paidAmount: 25000,
-      status: 'Paid',
-      statusColor: '#16A34A',
-      txnRef: 'DUS-PAY-984218',
-      paidDate: '14 Nov 2026'
-    },
-    {
-      id: 'INV-2026-0044',
-      date: '20 Nov 2026',
-      service: 'Bank Credit Syndication, Scheme Filing & Field Representation Advisory',
-      amount: 10000,
-      paidAmount: 0,
-      status: 'Unpaid',
-      statusColor: '#DC2626',
-      txnRef: null,
-      paidDate: null
-    }
-  ]);
+  // Invoices & Billing (Loaded from MySQL)
+  const [invoices, setInvoices] = useState([]);
 
-  // Support Tickets
-  const [tickets, setTickets] = useState([
-    {
-      id: 'TCK-4091',
-      subject: 'Bank inspection date confirmation for PMEGP loan',
-      category: 'Loan Status',
-      date: '24 Nov 2026',
-      status: 'Open',
-      statusColor: '#00BAF2',
-      lastReply: 'Our Relationship Manager is coordinating with SBI Lead District Manager.'
-    },
-    {
-      id: 'TCK-3810',
-      subject: 'Udyam certificate category upgrade assistance',
-      category: 'Documentation',
-      date: '16 Nov 2026',
-      status: 'Resolved',
-      statusColor: '#16A34A',
-      lastReply: 'Updated Udyam certificate with NIC code manufacturing added to vault.'
-    }
-  ]);
+  // Support Tickets (Loaded from MySQL)
+  const [tickets, setTickets] = useState([]);
 
   // Business Profile Form
   const [profileData, setProfileData] = useState({
-    businessName: customerEntity?.company_name || 'Sharma Agro & Food Solutions',
-    contactPerson: authUser?.name || 'Ramesh Sharma',
-    customerCode: customerEntity?.customer_code || 'CUST-2026-301',
-    mobile: authUser?.mobile || '+91 98290 12345',
-    email: authUser?.email || 'ramesh.sharma@gmail.com',
-    constitution: 'Private Limited Enterprise',
-    udyamNo: 'UDYAM-RJ-14-0098412',
-    gstin: '08AABCS1429Q1Z8',
-    city: 'Jaipur',
-    state: 'Rajasthan',
-    pincode: '302017',
-    bankName: 'State Bank of India',
-    bankAccount: 'XXXXXX89412',
-    ifsc: 'SBIN0004128'
+    businessName: customerEntity?.company_name || '',
+    contactPerson: authUser?.name || '',
+    customerCode: customerEntity?.customer_code || '',
+    mobile: authUser?.mobile || '',
+    email: authUser?.email || '',
+    constitution: customerEntity?.business_type || 'Proprietorship',
+    udyamNo: '',
+    gstin: customerEntity?.gstin || '',
+    city: customerEntity?.city || '',
+    state: customerEntity?.state || '',
+    pincode: '',
+    bankName: '',
+    bankAccount: '',
+    ifsc: ''
   });
 
   const handleLogout = () => {
@@ -754,7 +639,7 @@ export const CustomerPortal = () => {
                 {documents.length} Uploaded
               </div>
               <div style={{ fontSize: '0.74rem', color: '#FDE68A', fontWeight: '700', marginTop: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <ShieldCheck size={13} /> 5 Verified • 1 Under Review
+                <ShieldCheck size={13} /> {documents.filter(d => d.status === 'Verified').length} Verified • {documents.filter(d => d.status !== 'Verified').length} Pending
               </div>
             </div>
 
@@ -778,10 +663,10 @@ export const CustomerPortal = () => {
                 <Landmark size={18} color="#38BDF8" />
               </div>
               <div style={{ fontSize: '1.75rem', fontWeight: '900', color: '#FFFFFF', lineHeight: 1.1 }}>
-                ₹40,00,000
+                ₹{cases.reduce((s, c) => s + Number(c.appliedAmount || 0), 0).toLocaleString('en-IN')}
               </div>
               <div style={{ fontSize: '0.74rem', color: '#38BDF8', fontWeight: '700', marginTop: '6px' }}>
-                Govt Subsidy: ₹8,75,000 (35%)
+                Active Applications: {cases.length}
               </div>
             </div>
 
@@ -805,10 +690,10 @@ export const CustomerPortal = () => {
                 <Receipt size={18} color="#38BDF8" />
               </div>
               <div style={{ fontSize: '1.75rem', fontWeight: '900', color: '#FFFFFF', lineHeight: 1.1 }}>
-                ₹35,000 <span style={{ fontSize: '0.85rem', color: '#4ADE80' }}>Paid</span>
+                ₹{invoices.filter(i => i.status === 'Paid').reduce((s, i) => s + Number(i.amount || 0), 0).toLocaleString('en-IN')} <span style={{ fontSize: '0.85rem', color: '#4ADE80' }}>Paid</span>
               </div>
               <div style={{ fontSize: '0.74rem', color: '#FCA5A5', fontWeight: '700', marginTop: '6px' }}>
-                Pending: ₹10,000 (Syndication)
+                Pending: ₹{invoices.filter(i => i.status !== 'Paid').reduce((s, i) => s + Number(i.amount || 0), 0).toLocaleString('en-IN')}
               </div>
             </div>
 
@@ -824,8 +709,8 @@ export const CustomerPortal = () => {
           <div style={{ display: 'flex', gap: '4px', overflowX: 'auto', padding: '8px 0', scrollbarWidth: 'none' }}>
             {[
               { id: 'overview', label: 'Overview / मुख्य स्थिति', icon: Briefcase },
-              { id: 'cases', label: 'My Applications (2)', icon: Landmark },
-              { id: 'documents', label: 'Document Vault (6)', icon: FolderOpen },
+              { id: 'cases', label: `My Applications (${cases.length})`, icon: Landmark },
+              { id: 'documents', label: `Document Vault (${documents.length})`, icon: FolderOpen },
               { id: 'billing', label: 'Billing & Invoices', icon: CreditCard },
               { id: 'apply', label: 'Apply Scheme / Loan', icon: Sparkles },
               { id: 'profile', label: 'Enterprise Profile', icon: Building2 },

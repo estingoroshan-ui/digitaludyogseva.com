@@ -252,9 +252,12 @@ export const LeadsModule = () => {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 name: newLead.name,
+                business_name: newLead.business_name || '',
                 phone: newLead.phone || newLead.mobile,
                 email: newLead.email || '',
-                value: newLead.value || 0,
+                value: newLead.loan_amount || newLead.value || 0,
+                scheme: newLead.scheme || '',
+                assigned_to: newLead.assigned_to || '',
                 source: newLead.source || 'Admin CRM Form'
               })
             });
@@ -289,7 +292,14 @@ export const LeadsModule = () => {
             const res = await fetch(getApiUrl('api/v1/leads.php'), {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ id: leadId, stage: updated.stage })
+              body: JSON.stringify({
+                id: leadId,
+                name: updated.name,
+                business_name: updated.business_name,
+                mobile: updated.mobile,
+                loan_amount: updated.loan_amount,
+                stage: updated.stage
+              })
             });
             const data = await res.json();
             if (res.ok && (data.status === 'success' || data.status === true)) {
@@ -403,7 +413,12 @@ export const LeadsModule = () => {
                   const res = await fetch(getApiUrl('api/v1/leads.php'), {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ id: followupLeadId, stage: 'Appointment Scheduled' })
+                    body: JSON.stringify({
+                      id: followupLeadId,
+                      stage: 'Appointment Scheduled',
+                      next_followup_date: followupDate,
+                      followup_note: followupNote
+                    })
                   });
                   const d = await res.json();
                   if (res.ok && d.status === 'success') {
@@ -471,9 +486,12 @@ export const LeadsModule = () => {
       const match = (lead.name && lead.name.toLowerCase().includes(term)) ||
                     (lead.business_name && lead.business_name.toLowerCase().includes(term)) ||
                     (lead.company && lead.company.toLowerCase().includes(term)) ||
-                    (lead.mobile && lead.mobile.includes(term));
+                    ((lead.phone || lead.mobile) && String(lead.phone || lead.mobile).includes(term));
       if (!match) return false;
     }
+
+    if (schemeFilter !== 'All' && (lead.scheme || '').toLowerCase() !== schemeFilter.toLowerCase()) return false;
+    if (sourceFilter !== 'All' && (lead.source || '').toLowerCase() !== sourceFilter.toLowerCase()) return false;
 
     // Status filter
     if (statusFilter !== 'All') {
@@ -883,11 +901,12 @@ export const LeadsModule = () => {
             <tbody>
               {filteredLeads.map((lead) => {
                 const isSelected = selectedLeadIds.includes(lead.id);
-                const schemeName = lead.scheme || (lead.business_name && lead.business_name.includes('Agro') ? 'PMEGP' : lead.business_name && lead.business_name.includes('Industries') ? 'MUDRA' : 'State Scheme');
-                const loanAmt = lead.loan_amount || (lead.value ? `₹${(lead.value / 100000).toFixed(0)} Lakh` : '₹25 Lakh');
-                const followupText = lead.followup || (lead.id % 4 === 0 ? 'Overdue' : lead.id % 3 === 0 ? 'Tomorrow' : lead.id % 2 === 0 ? '24 Nov' : 'Today');
-                const statusBadge = lead.stage || (lead.id % 4 === 0 ? 'Pending' : lead.id % 3 === 0 ? 'Qualified' : lead.id % 2 === 0 ? 'New' : 'Interested');
-                const assignedStaff = lead.assigned_to || (lead.id % 3 === 0 ? 'Neha' : lead.id % 2 === 0 ? 'Vikas' : 'Rahul');
+                const schemeName = lead.scheme || '-';
+                const numericVal = Number(lead.value || 0);
+                const loanAmt = lead.loan_amount || (numericVal > 0 ? `₹${numericVal.toLocaleString('en-IN')}` : '-');
+                const followupText = lead.next_followup_date || lead.followup || '-';
+                const statusBadge = lead.stage || 'New';
+                const assignedStaff = lead.assigned_to || 'Unassigned';
 
                 return (
                   <tr key={lead.id} style={{ background: isSelected ? '#F0F9FF' : 'transparent' }}>
@@ -1067,7 +1086,7 @@ const LeadDetailDossierView = ({ lead, navigate, showToast, onConvertLead }) => 
               </span>
             </div>
             <div style={{ fontSize: '0.85rem', color: '#64748B', marginTop: '6px' }}>
-              Lead Code: {lead.lead_code || `LEAD-${lead.id}`} • Phone: {lead.mobile} • RM: {lead.assigned_to || 'Rahul Sharma'}
+              Lead Code: {lead.lead_code || `LEAD-${lead.id}`} • Phone: {lead.phone || lead.mobile || '-'} • RM: {lead.assigned_to || 'Unassigned'}
             </div>
           </div>
 
@@ -1134,10 +1153,10 @@ const LeadDetailDossierView = ({ lead, navigate, showToast, onConvertLead }) => 
             </h3>
             <div style={{ background: '#F8FAFC', padding: '16px', borderRadius: '10px', fontSize: '0.88rem', lineHeight: '1.7', color: '#334155' }}>
               <div style={{ marginBottom: '8px' }}>
-                <strong>Requested Loan Amount:</strong> <span style={{ fontWeight: '800', color: '#16A34A' }}>₹25,00,000</span>
+                <strong>Requested Loan Amount:</strong> <span style={{ fontWeight: '800', color: '#16A34A' }}>{Number(lead.value || 0) > 0 ? `₹${Number(lead.value).toLocaleString('en-IN')}` : '-'}</span>
               </div>
               <div style={{ marginBottom: '8px' }}>
-                <strong>Target Scheme:</strong> PMEGP Manufacturing Subsidy (35% Govt grant eligible)
+                <strong>Target Scheme:</strong> {lead.scheme || 'Not Specified'}
               </div>
               <div style={{ marginBottom: '8px' }}>
                 <strong>Industry Sector:</strong> Agro Food Processing &amp; Grain Milling

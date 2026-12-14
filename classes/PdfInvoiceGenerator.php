@@ -22,11 +22,11 @@ class PdfInvoiceGenerator {
         $docTitle = $isProforma ? 'PROFORMA INVOICE' : 'TAX INVOICE';
 
         $custName = $customer['name'] ?? $customer['company_name'] ?? 'Valued Customer';
-        $custGstin = $customer['gstin'] ?? '08AAECS1234F1Z5';
-        $custCity = $customer['city'] ?? 'Jaipur';
-        $custState = $customer['state'] ?? 'Rajasthan';
-        $custMobile = $customer['mobile'] ?? '+91 98290 12345';
-        $custAddress = $customer['address'] ?? ($custCity . ', ' . $custState);
+        $custGstin = !empty($customer['gstin']) ? $customer['gstin'] : 'N/A';
+        $custCity = !empty($customer['city']) ? $customer['city'] : '-';
+        $custState = !empty($customer['state']) ? $customer['state'] : '-';
+        $custMobile = !empty($customer['mobile']) ? $customer['mobile'] : '-';
+        $custAddress = !empty($customer['address']) ? $customer['address'] : ($custCity !== '-' ? ($custCity . ', ' . $custState) : '-');
 
         $items = $invoice['items'] ?? [
             [
@@ -158,9 +158,9 @@ class PdfInvoiceGenerator {
         $refNo = $receipt['reference_no'] ?? $receipt['ref'] ?? 'UPI/20261120/987123';
         $invoiceRef = $receipt['invoice_no'] ?? 'INV-2026-904';
 
-        $custName = $customer['name'] ?? $customer['company_name'] ?? 'Amit Enterprises';
-        $custCity = $customer['city'] ?? 'Jaipur';
-        $custState = $customer['state'] ?? 'Rajasthan';
+        $custName = $customer['name'] ?? $customer['company_name'] ?? 'Valued Customer';
+        $custCity = !empty($customer['city']) ? $customer['city'] : '-';
+        $custState = !empty($customer['state']) ? $customer['state'] : '-';
 
         $stream = "";
         $stream .= "q 0 0.16 0.44 rg 0 760 595.28 82 re f Q\n";

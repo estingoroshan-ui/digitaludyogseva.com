@@ -51,17 +51,12 @@ export const EligibilityScorecardModule = () => {
   // COMPREHENSIVE 8-STAGE PARAMETERS STATE
   // -------------------------------------------------------------
   // Stage 1: Applicant Selection & Basic Info
-  const [customerList, setCustomerList] = useState([
-    { id: 1, customer_code: 'CUST-301', name: 'Sharma Agro Solutions Pvt. Ltd.', mobile: '9829011223', state: 'Rajasthan', district: 'Jaipur' },
-    { id: 2, customer_code: 'CUST-302', name: 'Amit Enterprises', mobile: '9829044556', state: 'Rajasthan', district: 'Jodhpur' },
-    { id: 3, customer_code: 'CUST-303', name: 'ABC Manufacturing Pvt Ltd', mobile: '9928112233', state: 'Gujarat', district: 'Ahmedabad' },
-    { id: 4, customer_code: 'CUST-304', name: 'Goyal Agro Tech', mobile: '9784556677', state: 'Madhya Pradesh', district: 'Indore' }
-  ]);
-  const [customerName, setCustomerName] = useState('Sharma Agro Solutions Pvt. Ltd.');
-  const [customerCode, setCustomerCode] = useState('CUST-301');
-  const [applicantMobile, setApplicantMobile] = useState('9829011223');
+  const [customerList, setCustomerList] = useState([]);
+  const [customerName, setCustomerName] = useState('');
+  const [customerCode, setCustomerCode] = useState('');
+  const [applicantMobile, setApplicantMobile] = useState('');
   const [applicantState, setApplicantState] = useState('Rajasthan');
-  const [applicantDistrict, setApplicantDistrict] = useState('Jaipur');
+  const [applicantDistrict, setApplicantDistrict] = useState('');
   const [targetScheme, setTargetScheme] = useState('All Schemes (Multi-Scheme Assessment)');
 
   // Load real customers & preselected customer from Customer 360
@@ -82,11 +77,14 @@ export const EligibilityScorecardModule = () => {
     fetch(getApiUrl('api/v1/customers.php?action=list'))
       .then(r => r.json())
       .then(d => {
-        if (d.success && Array.isArray(d.customers) && d.customers.length > 0) {
-          setCustomerList(d.customers.slice(0, 50));
+        const rows = Array.isArray(d.data) ? d.data : (Array.isArray(d.customers) ? d.customers : []);
+        if ((d.status || d.success) && rows.length > 0) {
+          setCustomerList(rows.slice(0, 100));
+        } else {
+          setCustomerList([]);
         }
       })
-      .catch(() => {});
+      .catch(() => setCustomerList([]));
 
     loadSavedScorecards();
   }, []);
@@ -364,11 +362,37 @@ export const EligibilityScorecardModule = () => {
   const totalInvoiceAmount = eligibilityFee + docsFeeTotal;
 
   const handleGenerateInvoiceAndLink = async () => {
+    const clientLabel = (firmName || customerName || '').trim();
+    if (!clientLabel) {
+      showToast('Please enter Applicant or Firm Name before generating an invoice.', 'error');
+      return;
+    }
     setGeneratingLink(true);
-    const invId = `INV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 8999)}`;
+    let invId = `INV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 8999)}`;
     const selectedDocs = docAddons.filter(d => d.selected);
-    const fallbackUrl = `${window.location.origin}/user/dashboard?pay_invoice=${invId}&amount=${totalInvoiceAmount}`;
+    const serviceDesc = `Eligibility Assessment (${clientLabel})${selectedDocs.length ? ` + ${selectedDocs.length} Docs` : ''}`;
 
+    try {
+      const matchedCust = customerList.find(c => (c.company_name || c.name) === clientLabel || c.name === customerName);
+      const invRes = await fetch(getApiUrl('api/v1/invoices.php?action=create'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_id: matchedCust?.id || null,
+          customer_name: clientLabel,
+          customer_email: applicantEmail || matchedCust?.email || '',
+          service_name: serviceDesc,
+          subtotal: totalInvoiceAmount,
+          payment_mode: 'PhonePe / UPI'
+        })
+      });
+      const invData = await invRes.json();
+      if (invRes.ok && invData.status && invData.data?.invoice_no) {
+        invId = invData.data.invoice_no;
+      }
+    } catch (e) {}
+
+    const fallbackUrl = `${window.location.origin}/user/dashboard?pay_invoice=${invId}&amount=${totalInvoiceAmount}`;
     let phonepeLink = fallbackUrl;
     let isLivePhonepe = false;
 
@@ -378,7 +402,7 @@ export const EligibilityScorecardModule = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           amount: totalInvoiceAmount,
-          description: `${invId} - Eligibility (${customerCode}) + ${selectedDocs.length} Docs`,
+          description: `${invId} - ${serviceDesc}`,
           redirect_url: `${window.location.origin}/user/dashboard?paid_invoice=${invId}`
         })
       });
@@ -391,7 +415,7 @@ export const EligibilityScorecardModule = () => {
 
     setGeneratedInvoice({
       id: invId,
-      customerName,
+      customerName: clientLabel,
       customerCode,
       eligibilityFee,
       selectedDocs,
@@ -400,7 +424,7 @@ export const EligibilityScorecardModule = () => {
       isLivePhonepe
     });
     setGeneratingLink(false);
-    showToast(`Invoice ${invId} (₹${totalInvoiceAmount.toLocaleString('en-IN')}) & Payment Link generated!`, 'success');
+    showToast(`Invoice ${invId} (₹${totalInvoiceAmount.toLocaleString('en-IN')}) saved & Payment Link generated!`, 'success');
   };
 
   // PMEGP Subsidy Logic
@@ -499,8 +523,14 @@ export const EligibilityScorecardModule = () => {
           </button>
 
           <a
-            href={getApiUrl('api/v1/generate_pdf.php?type=scorecard&id=101&mode=download')}
-            download="Eligibility_Assessment_Report_Sharma_Agro.pdf"
+            href={activeScorecardCode ? getApiUrl(`api/v1/generate_pdf.php?type=scorecard&id=${encodeURIComponent(activeScorecardCode)}&mode=download`) : '#'}
+            onClick={(e) => {
+              if (!activeScorecardCode) {
+                e.preventDefault();
+                showToast('Please click "Save Score Card to DB" first to download the official PDF.', 'warning');
+              }
+            }}
+            download={activeScorecardCode ? `Scorecard_${activeScorecardCode}.pdf` : undefined}
             style={{
               padding: '10px 20px',
               background: '#00BAF2',
@@ -1498,7 +1528,13 @@ export const EligibilityScorecardModule = () => {
 
             <div style={{ display: 'flex', gap: '10px' }}>
               <a
-                href={getApiUrl('api/v1/generate_pdf.php?type=scorecard&id=101&mode=inline')}
+                href={activeScorecardCode ? getApiUrl(`api/v1/generate_pdf.php?type=scorecard&id=${encodeURIComponent(activeScorecardCode)}&mode=inline`) : '#'}
+                onClick={(e) => {
+                  if (!activeScorecardCode) {
+                    e.preventDefault();
+                    showToast('Please save the Score Card to DB first to view the PDF.', 'warning');
+                  }
+                }}
                 target="_blank"
                 rel="noreferrer"
                 style={{

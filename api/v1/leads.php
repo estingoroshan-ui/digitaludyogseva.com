@@ -15,17 +15,26 @@ require_once __DIR__ . '/../../db.php';
 $method = $_SERVER['REQUEST_METHOD'];
 
 try {
+    // Ensure optional CRM columns exist safely
+    try {
+        $cols = $pdo->query("SHOW COLUMNS FROM leads")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('business_name', $cols)) $pdo->exec("ALTER TABLE leads ADD COLUMN business_name VARCHAR(255) NULL");
+        if (!in_array('scheme', $cols)) $pdo->exec("ALTER TABLE leads ADD COLUMN scheme VARCHAR(120) NULL");
+        if (!in_array('next_followup_date', $cols)) $pdo->exec("ALTER TABLE leads ADD COLUMN next_followup_date DATE NULL");
+        if (!in_array('followup_note', $cols)) $pdo->exec("ALTER TABLE leads ADD COLUMN followup_note VARCHAR(255) NULL");
+    } catch (Throwable $e) {}
+
     if ($method === 'GET') {
-        // Fetch all leads
         $stmt = $pdo->query("
-            SELECT l.id, l.name, l.mobile AS phone, l.email, 
+            SELECT l.id, l.lead_code, l.name, l.mobile AS phone, l.mobile, l.email,
+                   l.business_name, l.scheme, l.next_followup_date, l.followup_note,
                    COALESCE(l.lead_value, l.estimated_value, 0) AS value, 
-                   COALESCE(ls.status_name, 'New Leads') AS stage,
+                   COALESCE(ls.status_name, 'New') AS stage,
                    COALESCE(l.source_detail, 'Website') AS source,
                    l.created_at AS date
             FROM leads l
             LEFT JOIN lead_statuses ls ON l.status_id = ls.id
-            ORDER BY l.id DESC LIMIT 100
+            ORDER BY l.id DESC LIMIT 200
         ");
         $leads = $stmt->fetchAll(PDO::FETCH_ASSOC);
         echo json_encode(["status" => "success", "data" => $leads]);
@@ -34,7 +43,8 @@ try {
 
     if ($method === 'POST') {
         $input = json_decode(file_get_contents('php://input'), true);
-        if (!$input || empty($input['name']) || empty($input['phone'])) {
+        $phone = $input['phone'] ?? ($input['mobile'] ?? '');
+        if (!$input || empty($input['name']) || empty($phone)) {
             http_response_code(400);
             echo json_encode(["status" => "error", "message" => "Name and phone are required"]);
             exit;
@@ -42,16 +52,18 @@ try {
 
         $leadCode = 'LEAD-' . date('Ymd') . '-' . rand(1000, 9999);
         $stmt = $pdo->prepare("
-            INSERT INTO leads (lead_code, name, mobile, email, lead_value, source_detail, status_id, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, 1, NOW(), NOW())
+            INSERT INTO leads (lead_code, name, business_name, mobile, email, lead_value, scheme, source_detail, status_id, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())
         ");
         $stmt->execute([
             $leadCode,
-            $input['name'],
-            $input['phone'],
+            trim($input['name']),
+            $input['business_name'] ?? null,
+            trim($phone),
             $input['email'] ?? null,
-            $input['value'] ?? 0,
-            $input['source'] ?? 'Website React Form'
+            (float)($input['value'] ?? $input['loan_amount'] ?? 0),
+            $input['scheme'] ?? null,
+            $input['source'] ?? 'Admin CRM Form'
         ]);
 
         $newId = $pdo->lastInsertId();
@@ -67,16 +79,34 @@ try {
             exit;
         }
 
+        $updates = [];
+        $params = [];
+
+        if (isset($input['name'])) { $updates[] = "name = ?"; $params[] = trim($input['name']); }
+        if (isset($input['business_name'])) { $updates[] = "business_name = ?"; $params[] = trim($input['business_name']); }
+        if (isset($input['mobile']) || isset($input['phone'])) { $updates[] = "mobile = ?"; $params[] = trim($input['mobile'] ?? $input['phone']); }
+        if (isset($input['email'])) { $updates[] = "email = ?"; $params[] = trim($input['email']); }
+        if (isset($input['value']) || isset($input['loan_amount'])) { $updates[] = "lead_value = ?"; $params[] = (float)($input['value'] ?? $input['loan_amount']); }
+        if (isset($input['scheme'])) { $updates[] = "scheme = ?"; $params[] = trim($input['scheme']); }
+        if (isset($input['next_followup_date'])) { $updates[] = "next_followup_date = ?"; $params[] = $input['next_followup_date'] ?: null; }
+        if (isset($input['followup_note'])) { $updates[] = "followup_note = ?"; $params[] = trim($input['followup_note']); }
+
         if (isset($input['stage'])) {
-            // Find status_id matching stage name
             $st = $pdo->prepare("SELECT id FROM lead_statuses WHERE status_name = ? LIMIT 1");
             $st->execute([$input['stage']]);
             $statusId = $st->fetchColumn();
-
             if ($statusId) {
-                $up = $pdo->prepare("UPDATE leads SET status_id = ? WHERE id = ?");
-                $up->execute([$statusId, $input['id']]);
+                $updates[] = "status_id = ?";
+                $params[] = $statusId;
             }
+        }
+
+        if (!empty($updates)) {
+            $updates[] = "updated_at = NOW()";
+            $params[] = $input['id'];
+            $sql = "UPDATE leads SET " . implode(', ', $updates) . " WHERE id = ?";
+            $up = $pdo->prepare($sql);
+            $up->execute($params);
         }
 
         echo json_encode(["status" => "success", "message" => "Lead updated successfully"]);

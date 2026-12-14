@@ -201,21 +201,42 @@ export const ProjectsModule = () => {
   // VIEW: EDIT PROJECT (/admin/projects/:id/edit)
   // -------------------------------------------------------------
   if (editMatch) {
-    const editId = editMatch.params.id;
-    const existing = projectsList.find(p => String(p.id) === String(editId)) || projectsList[0];
+    const editId = editMatch.params?.id || editMatch.id;
+    const existing = projectsList.find(p => String(p.id) === String(editId));
+    if (!existing) {
+      return (
+        <div className="paytm-card" style={{ padding: '40px', textAlign: 'center' }}>
+          <div style={{ fontSize: '1rem', fontWeight: 700, color: '#002970', marginBottom: '12px' }}>
+            Project not found or still loading...
+          </div>
+          <button type="button" onClick={() => navigate('/admin/projects')} className="paytm-btn paytm-btn-primary paytm-btn-sm">
+            ← Back to Projects
+          </button>
+        </div>
+      );
+    }
     return (
       <EditProjectView
         project={existing}
         onCancel={() => navigate(`/admin/projects/${editId}`)}
-        onSave={(updated) => {
+        onSave={async (updated) => {
           const stageObj = STAGE_OPTIONS.find(s => s.id === Number(updated.stageNum)) || STAGE_OPTIONS[0];
-          setProjectsList(prev => prev.map(p => String(p.id) === String(editId) ? {
-            ...p,
-            ...updated,
-            currentStage: stageObj.label,
-            progress: updated.stageNum === 4 && updated.subStatus.includes('Closed') ? 100 : updated.stageNum * 22
-          } : p));
-          showToast(`Project ${updated.name || existing.name} updated successfully`, 'success');
+          const progressPct = updated.stageNum === 4 && (updated.subStatus || '').includes('Closed') ? 100 : updated.stageNum * 25;
+          try {
+            await fetch(getApiUrl('api/v1/projects.php?action=advance_stage'), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                id: existing.id,
+                stage: stageObj.label,
+                progress_percent: progressPct,
+                status: updated.subStatus || 'In Progress',
+                notes: `Updated project ${updated.name || existing.name}`
+              })
+            });
+          } catch {}
+          setReloadTick(t => t + 1);
+          showToast(`Project ${updated.name || existing.name} updated in database.`, 'success');
           navigate(`/admin/projects/${editId}`);
         }}
       />
@@ -226,13 +247,39 @@ export const ProjectsModule = () => {
   // VIEW: PROJECT WORKSPACE DETAILS (/admin/projects/:id)
   // -------------------------------------------------------------
   if (detailMatch) {
-    const projId = detailMatch.params.id;
-    const project = projectsList.find(p => String(p.id) === String(projId)) || projectsList[0];
+    const projId = detailMatch.params?.id || detailMatch.id;
+    const project = projectsList.find(p => String(p.id) === String(projId));
+    if (!project) {
+      return (
+        <div className="paytm-card" style={{ padding: '40px', textAlign: 'center' }}>
+          <div style={{ fontSize: '1rem', fontWeight: 700, color: '#002970', marginBottom: '12px' }}>
+            Project not found or still loading...
+          </div>
+          <button type="button" onClick={() => navigate('/admin/projects')} className="paytm-btn paytm-btn-primary paytm-btn-sm">
+            ← Back to Projects
+          </button>
+        </div>
+      );
+    }
     const currentStageObj = STAGE_OPTIONS.find(s => s.id === project.stageNum) || STAGE_OPTIONS[0];
 
-    const handleUpdateStageAndSub = (newStageNum, newSubStatus, newDept, newDesk, newAuth) => {
+    const handleUpdateStageAndSub = async (newStageNum, newSubStatus, newDept, newDesk, newAuth) => {
       const stg = STAGE_OPTIONS.find(s => s.id === Number(newStageNum)) || STAGE_OPTIONS[0];
       const newProgress = stg.id === 4 && newSubStatus.includes('Closed') ? 100 : Math.min(95, stg.id * 22 + 5);
+      const nextStatus = newSubStatus.includes('Hold') ? 'Pending' : newSubStatus.includes('Rejected') ? 'On Hold / Rejected' : 'In Progress';
+      try {
+        await fetch(getApiUrl('api/v1/projects.php?action=advance_stage'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: project.id,
+            stage: stg.label,
+            progress_percent: newProgress,
+            status: nextStatus,
+            notes: `${stg.shortLabel} → ${newSubStatus}`
+          })
+        });
+      } catch {}
       setProjectsList(prev => prev.map(p => String(p.id) === String(project.id) ? {
         ...p,
         stageNum: stg.id,
@@ -242,9 +289,9 @@ export const ProjectsModule = () => {
         internalDesk: newDesk || p.internalDesk,
         assignedTo: newAuth || p.assignedTo,
         progress: newProgress,
-        status: newSubStatus.includes('Hold') ? 'Pending' : newSubStatus.includes('Rejected') ? 'On Hold / Rejected' : 'In Progress'
+        status: nextStatus
       } : p));
-      showToast(`Updated: ${stg.shortLabel} → ${newSubStatus}`, 'success');
+      showToast(`Saved: ${stg.shortLabel} → ${newSubStatus}`, 'success');
     };
 
     return (

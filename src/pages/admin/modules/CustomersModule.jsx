@@ -36,7 +36,7 @@ export const CustomersModule = () => {
   const detailMatch = !isCreateRoute && !editMatch ? matchPath('/admin/customers/:id') : null;
 
   const [customerList, setCustomerList] = useState([]);
-  const [totalCount, setTotalCount] = useState(319);
+  const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [stateFilter, setStateFilter] = useState('All');
@@ -113,14 +113,41 @@ export const CustomersModule = () => {
   // -------------------------------------------------------------
   if (editMatch) {
     const custId = editMatch.id;
-    const currentCust = customerList.find(c => String(c.id) === String(custId)) || getDefaultCustomerById(custId);
+    const currentCust = customerList.find(c => String(c.id) === String(custId));
+    if (!currentCust) {
+      return (
+        <div className="paytm-card" style={{ padding: '40px', textAlign: 'center' }}>
+          <div style={{ fontSize: '1rem', fontWeight: 700, color: '#002970', marginBottom: '12px' }}>
+            {loading ? 'Loading Customer Profile...' : 'Customer not found in database.'}
+          </div>
+          <button type="button" onClick={() => navigate('/admin/customers')} className="paytm-btn paytm-btn-primary paytm-btn-sm">
+            ← Back to Customers
+          </button>
+        </div>
+      );
+    }
     return (
       <EditCustomerView
         customer={currentCust}
         onCancel={() => navigate(`/admin/customers/${custId}`)}
-        onSave={(updated) => {
-          showToast(`Customer profile updated successfully.`, 'success');
-          navigate(`/admin/customers/${custId}`);
+        onSave={async (updated) => {
+          try {
+            const res = await fetch(getApiUrl('api/v1/customers.php?action=update'), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: currentCust.id, ...updated })
+            });
+            const data = await res.json();
+            if (res.ok && data.status) {
+              showToast('Customer profile updated in database.', 'success');
+              setReloadTick(t => t + 1);
+              navigate(`/admin/customers/${custId}`);
+            } else {
+              showToast(data.message || 'Failed to update customer.', 'error');
+            }
+          } catch {
+            showToast('Network error updating customer.', 'error');
+          }
         }}
       />
     );
@@ -128,11 +155,22 @@ export const CustomersModule = () => {
 
   // -------------------------------------------------------------
   // VIEW: CUSTOMER 360° DOSSIER (/admin/customers/:id)
-  // MATCHING WIREFRAME IMAGE 1 EXACTLY!
   // -------------------------------------------------------------
   if (detailMatch) {
     const custId = detailMatch.id;
-    const customer = customerList.find(c => String(c.id) === String(custId)) || getDefaultCustomerById(custId);
+    const customer = customerList.find(c => String(c.id) === String(custId));
+    if (!customer) {
+      return (
+        <div className="paytm-card" style={{ padding: '40px', textAlign: 'center' }}>
+          <div style={{ fontSize: '1rem', fontWeight: 700, color: '#002970', marginBottom: '12px' }}>
+            {loading ? 'Loading Customer 360° Dossier...' : 'Customer not found in database.'}
+          </div>
+          <button type="button" onClick={() => navigate('/admin/customers')} className="paytm-btn paytm-btn-primary paytm-btn-sm">
+            ← Back to Customers
+          </button>
+        </div>
+      );
+    }
     return (
       <Customer360View
         customer={customer}
@@ -426,32 +464,45 @@ const Customer360View = ({ customer, navigate, showToast }) => {
   const [activeTab, setActiveTab] = useState('Overview');
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [detailSummary, setDetailSummary] = useState({
+    total_billed: 0,
+    received: 0,
+    outstanding: 0,
+    active_projects: 0
+  });
+  const [customerProjects, setCustomerProjects] = useState([]);
+  const [customerInvoices, setCustomerInvoices] = useState([]);
+
+  useEffect(() => {
+    if (!customer?.id) return;
+    let isMounted = true;
+    fetch(getApiUrl(`api/v1/customers.php?action=detail&id=${customer.id}`))
+      .then(r => r.json())
+      .then(res => {
+        if (!isMounted || !res.status || !res.data) return;
+        if (res.data.financial_summary) setDetailSummary(res.data.financial_summary);
+        if (Array.isArray(res.data.projects)) setCustomerProjects(res.data.projects);
+        if (Array.isArray(res.data.invoices)) setCustomerInvoices(res.data.invoices);
+      })
+      .catch(() => {});
+    return () => { isMounted = false; };
+  }, [customer?.id]);
 
   const displayCode = formatCustomerCode(customer);
   const displayLocation = formatLocation(customer.city, customer.state);
   const initials = getInitials(customer.company_name || customer.name);
 
   // Interactive per-customer state
-  const [paymentsList, setPaymentsList] = useState([
-    { id: 'PAY-901', date: '2026-11-20', mode: 'UPI / PhonePe', ref: 'UTR498120311', amount: 15000, status: 'Cleared', remarks: 'DPR & Project Filing Advance' },
-    { id: 'PAY-842', date: '2026-11-12', mode: 'NEFT / Bank Transfer', ref: 'NEFT88210412', amount: 20000, status: 'Cleared', remarks: 'Consultancy Onboarding Fee' }
-  ]);
+  const [paymentsList, setPaymentsList] = useState([]);
   const [newPayment, setNewPayment] = useState({ amount: '', mode: 'UPI / PhonePe', ref: '', remarks: '' });
 
-  const [followupsList, setFollowupsList] = useState([
-    { id: 1, date: '2026-12-03', time: '11:00 AM', type: 'Phone Call', status: 'Scheduled', note: 'Verify SBI Bank Branch inspection date & CMA data' },
-    { id: 2, date: '2026-11-25', time: '04:30 PM', type: 'WhatsApp / Doc Check', status: 'Completed', note: 'Collected 12-month bank statement PDF' }
-  ]);
-  const [newFollowup, setNewFollowup] = useState({ date: '2026-12-05', time: '11:30 AM', type: 'Phone Call', note: '' });
+  const [followupsList, setFollowupsList] = useState([]);
+  const [newFollowup, setNewFollowup] = useState({ date: new Date().toISOString().split('T')[0], time: '11:30 AM', type: 'Phone Call', note: '' });
 
-  const [notesList, setNotesList] = useState([
-    { id: 1, author: 'CA Rajesh Verma', date: '2026-11-22', text: 'Client eligible for 35% PMEGP subsidy under Rural Special Category. Plant & machinery quotation verified.' }
-  ]);
+  const [notesList, setNotesList] = useState([]);
   const [newNote, setNewNote] = useState('');
 
-  const [subscriptionsList, setSubscriptionsList] = useState([
-    { id: 'SUB-101', plan: 'Annual MSME Compliance & GST Retainer', mode: 'Offline (NEFT/Cash)', fee: 12000, cycle: 'Yearly', status: 'Active', validTill: '2027-11-15' }
-  ]);
+  const [subscriptionsList, setSubscriptionsList] = useState([]);
   const [newSubPlan, setNewSubPlan] = useState({ plan: '', fee: 12000, mode: 'Offline (Cash / NEFT)', cycle: 'Yearly' });
 
   const [savedEligibility] = useState(() => {
@@ -562,33 +613,33 @@ const Customer360View = ({ customer, navigate, showToast }) => {
         </div>
       </div>
 
-      {/* 4 Financial Metrics Cards matching Image 1 */}
+      {/* 4 Financial Metrics Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '20px' }}>
         <div className="paytm-card" style={{ padding: '16px 20px' }}>
           <div style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: '600' }}>Total Billed</div>
           <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#002970', marginTop: '4px' }}>
-            ₹45,000
+            ₹{Number(detailSummary.total_billed || 0).toLocaleString('en-IN')}
           </div>
         </div>
 
         <div className="paytm-card" style={{ padding: '16px 20px' }}>
           <div style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: '600' }}>Received</div>
           <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#16A34A', marginTop: '4px' }}>
-            ₹35,000
+            ₹{Number(detailSummary.received || 0).toLocaleString('en-IN')}
           </div>
         </div>
 
         <div className="paytm-card" style={{ padding: '16px 20px' }}>
           <div style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: '600' }}>Outstanding</div>
           <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#DC2626', marginTop: '4px' }}>
-            ₹10,000
+            ₹{Number(detailSummary.outstanding || 0).toLocaleString('en-IN')}
           </div>
         </div>
 
         <div className="paytm-card" style={{ padding: '16px 20px' }}>
           <div style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: '600' }}>Active Projects</div>
           <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#002970', marginTop: '4px' }}>
-            02
+            {String(detailSummary.active_projects || 0).padStart(2, '0')}
           </div>
         </div>
       </div>

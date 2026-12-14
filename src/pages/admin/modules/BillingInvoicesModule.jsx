@@ -30,10 +30,12 @@ export const BillingInvoicesModule = () => {
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newInvoiceData, setNewInvoiceData] = useState({
+    customer_id: '',
     customer: '',
+    customer_email: '',
     service: 'PMEGP Subsidy Loan Dossier & DPR Preparation',
     subtotal: 25000,
-    paymentMode: 'Bank Transfer / UPI'
+    paymentMode: 'PhonePe / UPI'
   });
 
   // Subtab navigation pills
@@ -47,10 +49,19 @@ export const BillingInvoicesModule = () => {
 
   const [invoices, setInvoices] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [customersList, setCustomersList] = useState([]);
   const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
+    fetch(getApiUrl('api/v1/customers.php?action=list'))
+      .then(res => res.json())
+      .then(res => {
+        if (isMounted && res.status && Array.isArray(res.data)) {
+          setCustomersList(res.data);
+        }
+      })
+      .catch(() => {});
     fetch(getApiUrl('api/v1/invoices.php?action=list'))
       .then(res => res.json())
       .then(res => {
@@ -124,14 +135,25 @@ export const BillingInvoicesModule = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          customer_id: newInvoiceData.customer_id ? Number(newInvoiceData.customer_id) : null,
           customer_name: newInvoiceData.customer,
+          customer_email: newInvoiceData.customer_email || '',
           service_name: newInvoiceData.service,
-          subtotal
+          subtotal,
+          payment_mode: newInvoiceData.paymentMode
         })
       });
       const data = await res.json();
       if (res.ok && data.status) {
         setShowCreateModal(false);
+        setNewInvoiceData({
+          customer_id: '',
+          customer: '',
+          customer_email: '',
+          service: 'PMEGP Subsidy Loan Dossier & DPR Preparation',
+          subtotal: 25000,
+          paymentMode: 'PhonePe / UPI'
+        });
         setReloadTick(t => t + 1);
         showToast(`Invoice ${data.data?.invoice_no || ''} saved to database for ${newInvoiceData.customer}`, 'success');
       } else {
@@ -141,6 +163,38 @@ export const BillingInvoicesModule = () => {
       showToast('Network error saving invoice.', 'error');
     }
   };
+
+  const handleMarkInvoicePaid = async (inv) => {
+    try {
+      const res = await fetch(getApiUrl('api/v1/invoices.php?action=mark_paid'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: inv.id,
+          invoice_no: inv.invoiceNo,
+          payment_mode: inv.paymentMode || 'UPI / Bank Transfer'
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.status) {
+        setReloadTick(t => t + 1);
+        showToast(`Invoice ${inv.invoiceNo} marked as Paid.`, 'success');
+      } else {
+        showToast(data.message || 'Failed to mark paid.', 'error');
+      }
+    } catch {
+      showToast('Network error updating invoice.', 'error');
+    }
+  };
+
+  const totalRevenue = invoices.filter(i => i.status === 'Paid').reduce((s, i) => s + i.total, 0);
+  const outstandingTotal = invoices.filter(i => i.status !== 'Paid').reduce((s, i) => s + i.total, 0);
+  const currentMonthPrefix = new Date().toISOString().slice(0, 7);
+  const monthlyCollections = payments
+    .filter(p => String(p.date || '').startsWith(currentMonthPrefix))
+    .reduce((s, p) => s + p.amount, 0);
+  const operatingExpenses = 0;
+  const netSurplus = totalRevenue - operatingExpenses;
 
   return (
     <div>
@@ -203,6 +257,35 @@ export const BillingInvoicesModule = () => {
             </h3>
             <form onSubmit={handleCreateInvoiceSubmit}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '20px' }}>
+                {customersList.length > 0 && (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '4px' }}>
+                      Select Registered Customer
+                    </label>
+                    <select
+                      value={newInvoiceData.customer_id}
+                      onChange={e => {
+                        const cid = e.target.value;
+                        const found = customersList.find(c => String(c.id) === String(cid));
+                        setNewInvoiceData({
+                          ...newInvoiceData,
+                          customer_id: cid,
+                          customer: found ? (found.company_name || found.name) : '',
+                          customer_email: found ? (found.email || '') : ''
+                        });
+                      }}
+                      style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
+                    >
+                      <option value="">-- Select Customer or Enter Manually Below --</option>
+                      {customersList.map(c => (
+                        <option key={c.id} value={c.id}>
+                          {c.company_name ? `${c.company_name} (${c.name})` : c.name} — {c.phone || c.mobile || ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
                 <div>
                   <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '4px' }}>
                     Customer / Enterprise Name *
@@ -212,7 +295,7 @@ export const BillingInvoicesModule = () => {
                     required
                     value={newInvoiceData.customer}
                     onChange={e => setNewInvoiceData({ ...newInvoiceData, customer: e.target.value })}
-                    placeholder="e.g. Goyal Agro Tech"
+                    placeholder="Enter customer or firm name"
                     style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}
                   />
                 </div>
@@ -278,25 +361,25 @@ export const BillingInvoicesModule = () => {
       <div className="paytm-stat-grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)', marginBottom: '24px' }}>
         <div className="paytm-card" style={{ padding: '20px' }}>
           <div className="paytm-stat-label">Consultancy Revenue</div>
-          <div className="paytm-stat-value" style={{ color: '#16A34A' }}>₹8,45,000</div>
-          <div className="paytm-stat-desc">Fee earned to date</div>
+          <div className="paytm-stat-value" style={{ color: '#16A34A' }}>₹{totalRevenue.toLocaleString('en-IN')}</div>
+          <div className="paytm-stat-desc">Paid invoices to date</div>
         </div>
 
         <div className="paytm-card" style={{ padding: '20px' }}>
           <div className="paytm-stat-label">Outstanding Payments</div>
-          <div className="paytm-stat-value" style={{ color: '#F59E0B' }}>₹1,42,000</div>
+          <div className="paytm-stat-value" style={{ color: '#F59E0B' }}>₹{outstandingTotal.toLocaleString('en-IN')}</div>
           <div className="paytm-stat-desc">Pending client receivables</div>
         </div>
 
         <div className="paytm-card" style={{ padding: '20px' }}>
           <div className="paytm-stat-label">Monthly Collections</div>
-          <div className="paytm-stat-value" style={{ color: '#002970' }}>₹2,65,000</div>
-          <div className="paytm-stat-desc">November collections</div>
+          <div className="paytm-stat-value" style={{ color: '#002970' }}>₹{monthlyCollections.toLocaleString('en-IN')}</div>
+          <div className="paytm-stat-desc">Current month receipts</div>
         </div>
 
         <div className="paytm-card" style={{ padding: '20px' }}>
           <div className="paytm-stat-label">Operating Expenses</div>
-          <div className="paytm-stat-value" style={{ color: '#64748B' }}>₹1,85,000</div>
+          <div className="paytm-stat-value" style={{ color: '#64748B' }}>₹{operatingExpenses.toLocaleString('en-IN')}</div>
           <div className="paytm-stat-desc">Staff, office &amp; tech overhead</div>
         </div>
       </div>
@@ -327,15 +410,16 @@ export const BillingInvoicesModule = () => {
                     <td style={{ fontSize: '0.85rem', color: '#64748B', fontFamily: 'monospace' }}>{p.refNo}</td>
                     <td style={{ fontSize: '0.85rem', color: '#475569' }}>{p.date}</td>
                     <td style={{ textAlign: 'right' }}>
-                      <button 
-                        type="button" 
-                        onClick={() => showToast(`Downloading Payment Receipt ${p.receiptNo}...`, 'success')} 
+                      <a
+                        href={getApiUrl(`api/v1/generate_pdf.php?type=receipt&id=${encodeURIComponent(p.receiptNo)}&mode=inline`)}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="paytm-btn paytm-btn-outline paytm-btn-sm"
                         style={{ color: '#008BCB', borderColor: '#00BAF2' }}
                       >
                         <Download size={14} />
                         <span>Receipt</span>
-                      </button>
+                      </a>
                     </td>
                   </tr>
                 ))}
@@ -448,18 +532,18 @@ export const BillingInvoicesModule = () => {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px' }}>
               <div style={{ background: '#F0FDF4', padding: '16px', borderRadius: '10px', border: '1px solid #BBF7D0' }}>
                 <div style={{ fontSize: '0.8rem', color: '#166534', fontWeight: '600' }}>TOTAL CONSULTANCY INCOME</div>
-                <div style={{ fontSize: '1.4rem', fontWeight: '800', color: '#16A34A', marginTop: '6px' }}>₹8,45,000</div>
-                <div style={{ fontSize: '0.75rem', color: '#166534', marginTop: '4px' }}>From 176 loan &amp; compliance files</div>
+                <div style={{ fontSize: '1.4rem', fontWeight: '800', color: '#16A34A', marginTop: '6px' }}>₹{totalRevenue.toLocaleString('en-IN')}</div>
+                <div style={{ fontSize: '0.75rem', color: '#166534', marginTop: '4px' }}>From {invoices.filter(i => i.status === 'Paid').length} paid invoices</div>
               </div>
               <div style={{ background: '#FEF2F2', padding: '16px', borderRadius: '10px', border: '1px solid #FECACA' }}>
                 <div style={{ fontSize: '0.8rem', color: '#991B1B', fontWeight: '600' }}>OPERATING OVERHEAD</div>
-                <div style={{ fontSize: '1.4rem', fontWeight: '800', color: '#DC2626', marginTop: '6px' }}>₹1,85,000</div>
+                <div style={{ fontSize: '1.4rem', fontWeight: '800', color: '#DC2626', marginTop: '6px' }}>₹{operatingExpenses.toLocaleString('en-IN')}</div>
                 <div style={{ fontSize: '0.75rem', color: '#991B1B', marginTop: '4px' }}>Staff, software, server &amp; office rent</div>
               </div>
               <div style={{ background: '#EFF6FF', padding: '16px', borderRadius: '10px', border: '1px solid #BFDBFE' }}>
                 <div style={{ fontSize: '0.8rem', color: '#1E40AF', fontWeight: '600' }}>NET OPERATING SURPLUS</div>
-                <div style={{ fontSize: '1.4rem', fontWeight: '800', color: '#002970', marginTop: '6px' }}>₹6,60,000</div>
-                <div style={{ fontSize: '0.75rem', color: '#1E40AF', marginTop: '4px' }}>Operating Profit Margin: 78.1%</div>
+                <div style={{ fontSize: '1.4rem', fontWeight: '800', color: '#002970', marginTop: '6px' }}>₹{netSurplus.toLocaleString('en-IN')}</div>
+                <div style={{ fontSize: '0.75rem', color: '#1E40AF', marginTop: '4px' }}>Live database ledger</div>
               </div>
             </div>
           </div>
@@ -515,8 +599,19 @@ export const BillingInvoicesModule = () => {
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                        {inv.status !== 'Paid' && (
+                          <button
+                            type="button"
+                            onClick={() => handleMarkInvoicePaid(inv)}
+                            className="paytm-btn paytm-btn-outline paytm-btn-sm"
+                            style={{ color: '#16A34A', borderColor: '#BBF7D0', padding: '4px 8px', fontSize: '0.78rem' }}
+                          >
+                            <CheckCircle2 size={13} />
+                            <span>Mark Paid</span>
+                          </button>
+                        )}
                         <a 
-                          href={getApiUrl(`api/v1/generate_pdf.php?type=invoice&id=${inv.invoiceNo}&mode=inline`)}
+                          href={getApiUrl(`api/v1/generate_pdf.php?type=invoice&id=${encodeURIComponent(inv.invoiceNo)}&mode=inline`)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="paytm-btn paytm-btn-outline paytm-btn-sm"

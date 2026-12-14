@@ -547,8 +547,16 @@ export const DocumentsModule = () => {
                           </button>
 
                           <a
-                            href={getApiUrl(`api/v1/generate_pdf.php?type=receipt&id=${doc.id}&mode=download`)}
-                            download={`${doc.doc_code}_${doc.title}.pdf`}
+                            href={doc.file_path ? getApiUrl(doc.file_path) : '#'}
+                            onClick={(e) => {
+                              if (!doc.file_path) {
+                                e.preventDefault();
+                                showToast('No uploaded file attached to this record yet.', 'warning');
+                              }
+                            }}
+                            target={doc.file_path ? '_blank' : undefined}
+                            rel="noopener noreferrer"
+                            download={doc.file_path ? `${doc.doc_code}_${doc.title}` : undefined}
                             style={{
                               padding: '6px 10px',
                               background: '#F1F5F9',
@@ -564,7 +572,7 @@ export const DocumentsModule = () => {
                             }}
                           >
                             <Download size={13} />
-                            <span>PDF</span>
+                            <span>File</span>
                           </a>
 
                           {/* Quick Verification Actions */}

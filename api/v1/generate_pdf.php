@@ -26,40 +26,63 @@ try {
         case 'proforma_invoice':
         case 'quotation':
             $isProforma = ($type === 'proforma_invoice' || $type === 'quotation');
+            $dbInv = null;
+            if ($pdo) {
+                try {
+                    $stmt = $pdo->prepare("SELECT * FROM invoices WHERE id = ? OR invoice_no = ? LIMIT 1");
+                    $stmt->execute([$id, $id]);
+                    $dbInv = $stmt->fetch(PDO::FETCH_ASSOC);
+                } catch (Throwable $e) {}
+            }
+
+            if (!$dbInv) {
+                throw new Exception("Invoice record not found for ID: {$id}");
+            }
+
+            $totalAmt = (float)($dbInv['total_amount'] ?? 0);
+            $subAmt = (float)($dbInv['subtotal'] ?? 0);
+            if ($subAmt <= 0 && $totalAmt > 0) {
+                $subAmt = round($totalAmt / 1.18, 2);
+            }
+            $serviceName = !empty($dbInv['service_name']) ? $dbInv['service_name'] : 'MSME Loan & Subsidy Consultancy Services';
+
             $invoice = [
-                'invoice_no' => is_numeric($id) ? ('INV-2026-' . str_pad($id, 3, '0', STR_PAD_LEFT)) : $id,
-                'date' => date('d-m-Y'),
-                'due_date' => date('d-m-Y', strtotime('+15 days')),
-                'total_amount' => 29500,
-                'service_name' => 'PMEGP Subsidy Project Report (DPR) Formulation & Bank CMA Data',
+                'invoice_no' => !empty($dbInv['invoice_no']) ? $dbInv['invoice_no'] : ('INV-' . $dbInv['id']),
+                'date' => !empty($dbInv['created_at']) ? date('d-m-Y', strtotime($dbInv['created_at'])) : date('d-m-Y'),
+                'due_date' => !empty($dbInv['due_date']) ? date('d-m-Y', strtotime($dbInv['due_date'])) : date('d-m-Y', strtotime('+15 days')),
+                'total_amount' => $totalAmt,
+                'subtotal' => $subAmt,
+                'service_name' => $serviceName,
                 'items' => [
-                    ['desc' => 'DPR Project Formulation & Bank Techno-Economic CMA', 'sac' => '998311', 'amount' => 20000, 'gst_rate' => 18],
-                    ['desc' => 'Online Portal Filing & MSME Subsidy Liaisoning', 'sac' => '998312', 'amount' => 5000, 'gst_rate' => 18]
+                    ['desc' => $serviceName, 'sac' => '998311', 'amount' => $subAmt, 'gst_rate' => 18]
                 ]
             ];
 
-            // If ID matches a real DB invoice
-            if ($pdo && is_numeric($id)) {
+            $dbCust = null;
+            if ($pdo) {
                 try {
-                    $stmt = $pdo->prepare("SELECT * FROM invoices WHERE id = ? OR invoice_no = ?");
-                    $stmt->execute([$id, $id]);
-                    $dbInv = $stmt->fetch(PDO::FETCH_ASSOC);
-                    if ($dbInv) {
-                        $invoice['invoice_no'] = $dbInv['invoice_no'];
-                        $invoice['total_amount'] = (float)$dbInv['total_amount'];
-                        $invoice['date'] = date('d-m-Y', strtotime($dbInv['created_at']));
+                    if (!empty($dbInv['customer_id'])) {
+                        $cStmt = $pdo->prepare("SELECT * FROM customers WHERE id = ? LIMIT 1");
+                        $cStmt->execute([$dbInv['customer_id']]);
+                        $dbCust = $cStmt->fetch(PDO::FETCH_ASSOC);
+                    }
+                    if (!$dbCust && !empty($dbInv['customer_name'])) {
+                        $cStmt = $pdo->prepare("SELECT * FROM customers WHERE name = ? OR company_name = ? LIMIT 1");
+                        $cStmt->execute([$dbInv['customer_name'], $dbInv['customer_name']]);
+                        $dbCust = $cStmt->fetch(PDO::FETCH_ASSOC);
                     }
                 } catch (Throwable $e) {}
             }
 
+            $custName = $dbCust['company_name'] ?? $dbCust['name'] ?? ($dbInv['customer_name'] ?: 'Valued Customer');
             $customer = [
-                'name' => 'Sharma Agro Solutions Pvt. Ltd.',
-                'company_name' => 'Sharma Agro Solutions Pvt. Ltd.',
-                'gstin' => '08AAECS1234F1Z5',
-                'city' => 'Jaipur',
-                'state' => 'Rajasthan',
-                'mobile' => '+91 94120 55890',
-                'address' => 'Plot 44, Agro Park Phase 2, Sitapura Industrial Area, Jaipur'
+                'name' => $custName,
+                'company_name' => $dbCust['company_name'] ?? $custName,
+                'gstin' => !empty($dbCust['gstin']) ? $dbCust['gstin'] : 'N/A',
+                'city' => !empty($dbCust['city']) ? $dbCust['city'] : '-',
+                'state' => !empty($dbCust['state']) ? $dbCust['state'] : '-',
+                'mobile' => !empty($dbCust['mobile']) ? $dbCust['mobile'] : (!empty($dbCust['phone']) ? $dbCust['phone'] : '-'),
+                'address' => !empty($dbCust['address']) ? $dbCust['address'] : (!empty($dbCust['city']) ? ($dbCust['city'] . (!empty($dbCust['state']) ? ', ' . $dbCust['state'] : '')) : '-')
             ];
 
             $pdfBinary = $generator->generateInvoicePdf($invoice, $customer, $isProforma);
@@ -71,20 +94,49 @@ try {
         // =====================================================================
         case 'receipt':
         case 'payment_receipt':
+            $dbPay = null;
+            if ($pdo) {
+                try {
+                    $stmt = $pdo->prepare("SELECT * FROM payments WHERE id = ? OR receipt_no = ? LIMIT 1");
+                    $stmt->execute([$id, $id]);
+                    $dbPay = $stmt->fetch(PDO::FETCH_ASSOC);
+                } catch (Throwable $e) {}
+            }
+
+            if (!$dbPay) {
+                throw new Exception("Payment receipt not found for ID: {$id}");
+            }
+
             $receipt = [
-                'receipt_no' => is_numeric($id) ? ('RCT-2026-' . str_pad($id, 3, '0', STR_PAD_LEFT)) : $id,
-                'date' => date('d-m-Y'),
-                'amount' => 29500,
-                'payment_mode' => 'UPI / Netbanking (HDFC)',
-                'reference_no' => 'HDFC/UPI/20261120/987412',
-                'invoice_no' => 'INV-2026-904'
+                'receipt_no' => !empty($dbPay['receipt_no']) ? $dbPay['receipt_no'] : ('RCT-' . $dbPay['id']),
+                'date' => !empty($dbPay['payment_date']) ? date('d-m-Y', strtotime($dbPay['payment_date'])) : (!empty($dbPay['created_at']) ? date('d-m-Y', strtotime($dbPay['created_at'])) : date('d-m-Y')),
+                'amount' => (float)($dbPay['amount'] ?? 0),
+                'payment_mode' => !empty($dbPay['payment_mode']) ? $dbPay['payment_mode'] : 'Online / UPI',
+                'reference_no' => !empty($dbPay['transaction_ref']) ? $dbPay['transaction_ref'] : ('TXN-' . $dbPay['id']),
+                'invoice_no' => !empty($dbPay['invoice_no']) ? $dbPay['invoice_no'] : '-'
             ];
 
+            $dbCust = null;
+            if ($pdo) {
+                try {
+                    if (!empty($dbPay['customer_id'])) {
+                        $cStmt = $pdo->prepare("SELECT * FROM customers WHERE id = ? LIMIT 1");
+                        $cStmt->execute([$dbPay['customer_id']]);
+                        $dbCust = $cStmt->fetch(PDO::FETCH_ASSOC);
+                    } elseif (!empty($dbPay['customer_name'])) {
+                        $cStmt = $pdo->prepare("SELECT * FROM customers WHERE name = ? OR company_name = ? LIMIT 1");
+                        $cStmt->execute([$dbPay['customer_name'], $dbPay['customer_name']]);
+                        $dbCust = $cStmt->fetch(PDO::FETCH_ASSOC);
+                    }
+                } catch (Throwable $e) {}
+            }
+
+            $custName = $dbCust['company_name'] ?? $dbCust['name'] ?? ($dbPay['customer_name'] ?: 'Valued Customer');
             $customer = [
-                'name' => 'Amit Enterprises',
-                'company_name' => 'Amit Enterprises',
-                'city' => 'Jaipur',
-                'state' => 'Rajasthan'
+                'name' => $custName,
+                'company_name' => $custName,
+                'city' => !empty($dbCust['city']) ? $dbCust['city'] : '-',
+                'state' => !empty($dbCust['state']) ? $dbCust['state'] : '-'
             ];
 
             $pdfBinary = $generator->generateReceiptPdf($receipt, $customer);
@@ -96,23 +148,41 @@ try {
         // =====================================================================
         case 'payslip':
         case 'salary_slip':
+            $dbEmp = null;
+            if ($pdo) {
+                try {
+                    $stmt = $pdo->prepare("SELECT e.*, u.name AS user_name FROM employees e LEFT JOIN users u ON e.user_id = u.id WHERE e.id = ? OR e.emp_code = ? LIMIT 1");
+                    $stmt->execute([$id, $id]);
+                    $dbEmp = $stmt->fetch(PDO::FETCH_ASSOC);
+                } catch (Throwable $e) {}
+            }
+
+            if (!$dbEmp) {
+                throw new Exception("Employee record not found for ID: {$id}");
+            }
+
+            $salary = (float)($dbEmp['basic_salary'] ?? 0);
+            $basic = round($salary * 0.60);
+            $hra = round($salary * 0.25);
+            $allowances = max(0, $salary - $basic - $hra);
+
             $payslip = [
                 'month' => date('F Y'),
-                'days_present' => 24,
+                'days_present' => 26,
                 'total_days' => 26,
-                'basic' => 40000,
-                'hra' => 16000,
-                'allowances' => 9000,
-                'pf' => 1800,
-                'pt' => 200,
-                'tds' => 2500
+                'basic' => $basic,
+                'hra' => $hra,
+                'allowances' => $allowances,
+                'pf' => 0,
+                'pt' => 0,
+                'tds' => 0
             ];
 
             $employee = [
-                'emp_code' => is_numeric($id) ? ('EMP-' . str_pad($id, 3, '0', STR_PAD_LEFT)) : $id,
-                'name' => 'CA Rajesh Verma',
-                'department' => 'Accounts & Audit',
-                'role' => 'Finance & Statutory Manager'
+                'emp_code' => !empty($dbEmp['emp_code']) ? $dbEmp['emp_code'] : ('EMP-' . $dbEmp['id']),
+                'name' => !empty($dbEmp['name']) ? $dbEmp['name'] : (!empty($dbEmp['user_name']) ? $dbEmp['user_name'] : 'Staff Member'),
+                'department' => !empty($dbEmp['department']) ? $dbEmp['department'] : 'Operations',
+                'role' => !empty($dbEmp['designation']) ? $dbEmp['designation'] : 'Executive'
             ];
 
             $pdfBinary = $generator->generatePayslipPdf($payslip, $employee);
@@ -125,23 +195,36 @@ try {
         case 'scorecard':
         case 'eligibility':
         case 'scorecard_report':
+            $dbSc = null;
+            if ($pdo) {
+                try {
+                    $stmt = $pdo->prepare("SELECT * FROM eligibility_scorecards WHERE id = ? OR scorecard_code = ? LIMIT 1");
+                    $stmt->execute([$id, $id]);
+                    $dbSc = $stmt->fetch(PDO::FETCH_ASSOC);
+                } catch (Throwable $e) {}
+            }
+
+            if (!$dbSc) {
+                throw new Exception("Eligibility scorecard not found for ID: {$id}");
+            }
+
             $scorecard = [
-                'score_no' => 'SC-2026-' . $id,
-                'score' => 84,
-                'scheme' => 'PMEGP Subsidy Loan Scheme (Manufacturing)',
-                'subsidy' => '35%',
-                'max_subsidy' => 'Rs. 17.50 Lakhs',
-                'loan_amount' => 'Rs. 25.00 Lakhs',
-                'dscr' => '1.85x'
+                'score_no' => !empty($dbSc['scorecard_code']) ? $dbSc['scorecard_code'] : ('SC-' . $dbSc['id']),
+                'score' => (int)($dbSc['total_score'] ?? 0),
+                'scheme' => !empty($dbSc['recommended_scheme']) ? $dbSc['recommended_scheme'] : 'MSME Loan / Subsidy Scheme',
+                'subsidy' => !empty($dbSc['subsidy_rate']) ? $dbSc['subsidy_rate'] : 'As per Scheme',
+                'max_subsidy' => !empty($dbSc['estimated_subsidy']) ? ('Rs. ' . number_format((float)$dbSc['estimated_subsidy'])) : 'N/A',
+                'loan_amount' => !empty($dbSc['loan_amount']) ? ('Rs. ' . number_format((float)$dbSc['loan_amount'])) : 'N/A',
+                'dscr' => !empty($dbSc['dscr']) ? ($dbSc['dscr'] . 'x') : 'N/A'
             ];
 
             $applicant = [
-                'name' => 'Amit Enterprises',
-                'business_name' => 'Amit Enterprises'
+                'name' => !empty($dbSc['applicant_name']) ? $dbSc['applicant_name'] : 'Applicant',
+                'business_name' => !empty($dbSc['business_name']) ? $dbSc['business_name'] : (!empty($dbSc['applicant_name']) ? $dbSc['applicant_name'] : 'Business')
             ];
 
             $pdfBinary = $generator->generateScorecardPdf($scorecard, $applicant);
-            $filename = 'Scorecard-' . $id . '.pdf';
+            $filename = 'Scorecard-' . $scorecard['score_no'] . '.pdf';
             break;
 
         default:
