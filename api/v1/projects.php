@@ -154,9 +154,10 @@ try {
     // -------------------------------------------------------------
     if ($action === 'create') {
         try {
-            $fks = $pdo->query("SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cases' AND COLUMN_NAME = 'customer_id' AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN);
+            $fks = $pdo->query("SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cases' AND COLUMN_NAME IN ('customer_id', 'service_id') AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN);
             foreach ($fks as $fk) { $pdo->exec("ALTER TABLE cases DROP FOREIGN KEY `{$fk}`"); }
-            $pdo->exec("ALTER TABLE cases MODIFY COLUMN customer_id INT NULL");
+            $pdo->exec("ALTER TABLE cases MODIFY COLUMN customer_id INT NULL DEFAULT NULL");
+            $pdo->exec("ALTER TABLE cases MODIFY COLUMN service_id INT NULL DEFAULT NULL");
         } catch (Throwable $e) {}
         $projectName = trim($inputData['project_name'] ?? '');
         $customerId = !empty($inputData['customer_id']) ? (int)$inputData['customer_id'] : null;
