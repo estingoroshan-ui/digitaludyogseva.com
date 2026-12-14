@@ -310,49 +310,61 @@ export const PaytmDashboard = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {/* New Leads */}
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', marginBottom: '6px' }}>
-                <span style={{ color: '#1E293B', fontWeight: '600' }}>1. New Enquiries Received</span>
-                <span style={{ color: '#002970', fontWeight: '800' }}>{stats.funnel.new_leads}</span>
-              </div>
-              <div style={{ width: '100%', height: '12px', background: '#F1F5F9', borderRadius: '6px', overflow: 'hidden' }}>
-                <div style={{ width: '100%', height: '100%', background: '#00BAF2', borderRadius: '6px' }} />
-              </div>
-            </div>
+            {(() => {
+              const total = Number(stats.funnel.new_leads || 0);
+              const pct = (val) => (total > 0 ? Math.min(100, Math.round((Number(val || 0) / total) * 1000) / 10) : 0);
+              const pNew = total > 0 ? 100 : 0;
+              const pContact = pct(stats.funnel.contacted);
+              const pElig = pct(stats.funnel.eligibility_checked);
+              const pConv = pct(stats.funnel.converted);
+              return (
+                <>
+                  {/* New Leads */}
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', marginBottom: '6px' }}>
+                      <span style={{ color: '#1E293B', fontWeight: '600' }}>1. New Enquiries Received</span>
+                      <span style={{ color: '#002970', fontWeight: '800' }}>{stats.funnel.new_leads}</span>
+                    </div>
+                    <div style={{ width: '100%', height: '12px', background: '#F1F5F9', borderRadius: '6px', overflow: 'hidden' }}>
+                      <div style={{ width: `${pNew}%`, height: '100%', background: '#00BAF2', borderRadius: '6px', transition: 'width 0.3s ease' }} />
+                    </div>
+                  </div>
 
-            {/* Contacted */}
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', marginBottom: '6px' }}>
-                <span style={{ color: '#1E293B', fontWeight: '600' }}>2. Teleconsultation Done</span>
-                <span style={{ color: '#002970', fontWeight: '800' }}>{stats.funnel.contacted} (71.3%)</span>
-              </div>
-              <div style={{ width: '100%', height: '12px', background: '#F1F5F9', borderRadius: '6px', overflow: 'hidden' }}>
-                <div style={{ width: '71.3%', height: '100%', background: '#008BCB', borderRadius: '6px' }} />
-              </div>
-            </div>
+                  {/* Contacted */}
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', marginBottom: '6px' }}>
+                      <span style={{ color: '#1E293B', fontWeight: '600' }}>2. Teleconsultation Done</span>
+                      <span style={{ color: '#002970', fontWeight: '800' }}>{stats.funnel.contacted} ({pContact}%)</span>
+                    </div>
+                    <div style={{ width: '100%', height: '12px', background: '#F1F5F9', borderRadius: '6px', overflow: 'hidden' }}>
+                      <div style={{ width: `${pContact}%`, height: '100%', background: '#008BCB', borderRadius: '6px', transition: 'width 0.3s ease' }} />
+                    </div>
+                  </div>
 
-            {/* Eligibility Checked */}
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', marginBottom: '6px' }}>
-                <span style={{ color: '#1E293B', fontWeight: '600' }}>3. Eligibility &amp; Viability Assessed</span>
-                <span style={{ color: '#002970', fontWeight: '800' }}>{stats.funnel.eligibility_checked} (44.1%)</span>
-              </div>
-              <div style={{ width: '100%', height: '12px', background: '#F1F5F9', borderRadius: '6px', overflow: 'hidden' }}>
-                <div style={{ width: '44.1%', height: '100%', background: '#002970', borderRadius: '6px' }} />
-              </div>
-            </div>
+                  {/* Eligibility Checked */}
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', marginBottom: '6px' }}>
+                      <span style={{ color: '#1E293B', fontWeight: '600' }}>3. Eligibility &amp; Viability Assessed</span>
+                      <span style={{ color: '#002970', fontWeight: '800' }}>{stats.funnel.eligibility_checked} ({pElig}%)</span>
+                    </div>
+                    <div style={{ width: '100%', height: '12px', background: '#F1F5F9', borderRadius: '6px', overflow: 'hidden' }}>
+                      <div style={{ width: `${pElig}%`, height: '100%', background: '#002970', borderRadius: '6px', transition: 'width 0.3s ease' }} />
+                    </div>
+                  </div>
 
-            {/* Converted */}
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', marginBottom: '6px' }}>
-                <span style={{ color: '#1E293B', fontWeight: '600' }}>4. Customers Converted &amp; Retained</span>
-                <span style={{ color: '#16A34A', fontWeight: '800' }}>{stats.funnel.converted} (25.5%)</span>
-              </div>
-              <div style={{ width: '100%', height: '12px', background: '#F1F5F9', borderRadius: '6px', overflow: 'hidden' }}>
-                <div style={{ width: '25.5%', height: '100%', background: '#16A34A', borderRadius: '6px' }} />
-              </div>
-            </div>
+                  {/* Converted */}
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', marginBottom: '6px' }}>
+                      <span style={{ color: '#1E293B', fontWeight: '600' }}>4. Customers Converted &amp; Retained</span>
+                      <span style={{ color: '#16A34A', fontWeight: '800' }}>{stats.funnel.converted} ({pConv}%)</span>
+                    </div>
+                    <div style={{ width: '100%', height: '12px', background: '#F1F5F9', borderRadius: '6px', overflow: 'hidden' }}>
+                      <div style={{ width: `${pConv}%`, height: '100%', background: '#16A34A', borderRadius: '6px', transition: 'width 0.3s ease' }} />
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
 
