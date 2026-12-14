@@ -12,7 +12,7 @@ function getNormalizedPath() {
   // Support hash routing fallback if present: e.g. http://localhost/#/admin/dashboard
   const hash = window.location.hash;
   if (hash && hash.startsWith('#/')) {
-    return hash.slice(1);
+    return hash.slice(1).split('?')[0] || '/';
   }
 
   let pathname = window.location.pathname || '/';

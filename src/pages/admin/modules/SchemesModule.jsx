@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useRouter } from '../../../router/Router';
+import React, { useState, useEffect } from 'react';
+import { useRouter, getApiUrl } from '../../../router/Router';
 import { useApp } from '../../../context/AppContext';
 import { 
   Award, 
@@ -120,6 +120,33 @@ export const SchemesModule = () => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState('All');
+  const [reloadTick, setReloadTick] = useState(0);
+
+  useEffect(() => {
+    let isMounted = true;
+    fetch(getApiUrl('api/v1/schemes.php?action=list'))
+      .then(r => r.json())
+      .then(res => {
+        if (isMounted && res.status && Array.isArray(res.data) && res.data.length > 0) {
+          setSchemes(res.data.map(s => ({
+            id: s.id,
+            name: s.name,
+            code: s.scheme_code,
+            type: s.type || 'Central Government',
+            ministry: s.ministry || 'Ministry of MSME',
+            maxLoan: s.max_project_cost || 'As per Scheme',
+            subsidy: s.subsidy_percent || 'As per Scheme',
+            ownContribution: s.own_contribution || '10%',
+            targetSector: s.target_sector || 'MSME',
+            officialUrl: 'https://msme.gov.in/',
+            status: s.status || 'Active',
+            lastVerified: s.updated_at ? String(s.updated_at).split(' ')[0] : ''
+          })));
+        }
+      })
+      .catch(() => {});
+    return () => { isMounted = false; };
+  }, [reloadTick]);
 
   // Form State for Scheme Creation
   const [formData, setFormData] = useState({
@@ -134,26 +161,35 @@ export const SchemesModule = () => {
     officialUrl: ''
   });
 
-  const handleCreateScheme = (e) => {
+  const handleCreateScheme = async (e) => {
     e.preventDefault();
     if (!formData.name) return;
-    const newScheme = {
-      id: Date.now(),
-      name: formData.name,
-      code: formData.code || `SCH-${Date.now().toString().slice(-4)}`,
-      type: formData.type,
-      ministry: formData.ministry || 'Ministry of MSME',
-      maxLoan: formData.maxLoan || '₹25,00,000',
-      subsidy: formData.subsidy || '25% Subsidy',
-      ownContribution: formData.ownContribution || '10%',
-      targetSector: formData.targetSector || 'Micro & Small Enterprises',
-      officialUrl: formData.officialUrl || 'https://msme.gov.in/',
-      status: 'Active & Verified',
-      lastVerified: new Date().toISOString().split('T')[0]
-    };
-    setSchemes([...schemes, newScheme]);
-    showToast(`Scheme ${formData.name} added to catalog`, 'success');
-    navigate('/admin/schemes');
+    try {
+      const res = await fetch(getApiUrl('api/v1/schemes.php?action=create'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          scheme_code: formData.code,
+          type: formData.type,
+          ministry: formData.ministry || 'Ministry of MSME',
+          max_project_cost: formData.maxLoan || '₹25,00,000',
+          subsidy_percent: formData.subsidy || '25% Subsidy',
+          own_contribution: formData.ownContribution || '10%',
+          target_sector: formData.targetSector || 'Micro & Small Enterprises'
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.status) {
+        setReloadTick(t => t + 1);
+        showToast(`Scheme ${formData.name} saved to database`, 'success');
+        navigate('/admin/schemes');
+      } else {
+        showToast(data.message || 'Failed to save scheme', 'error');
+      }
+    } catch {
+      showToast('Network error saving scheme', 'error');
+    }
   };
 
   if (isCreate) {
@@ -293,9 +329,16 @@ export const SchemesModule = () => {
       <EditSchemeView 
         scheme={existing}
         onCancel={() => navigate(`/admin/schemes/${editId}`)}
-        onSave={(updated) => {
+        onSave={async (updated) => {
+          try {
+            await fetch(getApiUrl('api/v1/schemes.php?action=update'), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: existing.id, ...existing, ...updated })
+            });
+          } catch {}
           setSchemes(prev => prev.map(s => String(s.id) === String(editId) ? { ...s, ...updated } : s));
-          showToast(`Scheme ${updated.name || existing.name} updated successfully`, 'success');
+          showToast(`Scheme ${updated.name || existing.name} updated`, 'success');
           navigate(`/admin/schemes/${editId}`);
         }}
       />

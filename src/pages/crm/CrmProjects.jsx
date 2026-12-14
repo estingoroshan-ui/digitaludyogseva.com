@@ -182,7 +182,7 @@ export const CrmProjects = () => {
                 MSME Project &amp; Government File Command Hub
               </span>
               <span className="badge badge-emerald" style={{ fontSize: '0.72rem' }}>
-                Active Portfolio: ₹2.40+ Crore Underwriting
+                Active Portfolio: {totalCases} Live Cases
               </span>
             </div>
             <h2 style={{ fontSize: '1.45rem', fontWeight: '900', margin: 0, color: '#fff' }}>

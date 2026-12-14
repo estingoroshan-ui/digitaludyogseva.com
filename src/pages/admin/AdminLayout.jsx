@@ -321,7 +321,7 @@ export const AdminLayout = ({ children }) => {
             }}
           >
             <Plus size={15} />
-            <span>+ Quick Create</span>
+            <span>Quick Create</span>
           </button>
 
           {/* Quick Portal Switch Pills */}
@@ -363,27 +363,26 @@ export const AdminLayout = ({ children }) => {
               style={{ background: 'transparent', border: 'none', cursor: 'pointer', position: 'relative', padding: '6px' }}
             >
               <Bell size={20} color="#002970" />
-              <span style={{ position: 'absolute', top: '2px', right: '2px', width: '8px', height: '8px', background: '#00BAF2', borderRadius: '50%' }} />
             </button>
 
             {notificationsOpen && (
               <div style={{ position: 'absolute', right: 0, top: '40px', width: '320px', background: '#fff', border: '1px solid #E2E8F0', borderRadius: '10px', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', padding: '16px', zIndex: 100 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F1F5F9', paddingBottom: '8px', marginBottom: '10px' }}>
-                  <span style={{ fontWeight: '700', fontSize: '0.9rem', color: '#002970' }}>Real-time Notifications</span>
+                  <span style={{ fontWeight: '700', fontSize: '0.9rem', color: '#002970' }}>Quick Alerts &amp; Queues</span>
                   <span style={{ fontSize: '0.75rem', color: '#00BAF2', cursor: 'pointer' }} onClick={() => setNotificationsOpen(false)}>Close</span>
                 </div>
                 <div style={{ fontSize: '0.82rem', color: '#334155', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ padding: '8px', background: '#F8FAFC', borderRadius: '6px', borderLeft: '3px solid #00BAF2' }}>
-                    <div style={{ fontWeight: '700', color: '#002970' }}>18 Pending Follow-ups Today</div>
-                    <div style={{ fontSize: '0.74rem', color: '#64748B' }}>PMEGP &amp; MUDRA leads requiring customer contact</div>
+                  <div onClick={() => { setNotificationsOpen(false); navigate('/admin/follow-ups'); }} style={{ padding: '8px', background: '#F8FAFC', borderRadius: '6px', borderLeft: '3px solid #00BAF2', cursor: 'pointer' }}>
+                    <div style={{ fontWeight: '700', color: '#002970' }}>Follow-ups Calendar</div>
+                    <div style={{ fontSize: '0.74rem', color: '#64748B' }}>View scheduled calls &amp; lead reminders</div>
                   </div>
-                  <div style={{ padding: '8px', background: '#F8FAFC', borderRadius: '6px', borderLeft: '3px solid #16A34A' }}>
-                    <div style={{ fontWeight: '700', color: '#002970' }}>12 Documents Awaiting Verification</div>
-                    <div style={{ fontSize: '0.74rem', color: '#64748B' }}>KYC, DPR &amp; Bank Quotations in Digital Vault</div>
+                  <div onClick={() => { setNotificationsOpen(false); navigate('/admin/documents'); }} style={{ padding: '8px', background: '#F8FAFC', borderRadius: '6px', borderLeft: '3px solid #16A34A', cursor: 'pointer' }}>
+                    <div style={{ fontWeight: '700', color: '#002970' }}>Document Verification Vault</div>
+                    <div style={{ fontSize: '0.74rem', color: '#64748B' }}>Review client KYC &amp; DPR uploads</div>
                   </div>
-                  <div style={{ padding: '8px', background: '#F8FAFC', borderRadius: '6px', borderLeft: '3px solid #F59E0B' }}>
-                    <div style={{ fontWeight: '700', color: '#002970' }}>Payment Received: ₹29,500</div>
-                    <div style={{ fontSize: '0.74rem', color: '#64748B' }}>Receipt RCT-2026-901 generated successfully</div>
+                  <div onClick={() => { setNotificationsOpen(false); navigate('/admin/payments'); }} style={{ padding: '8px', background: '#F8FAFC', borderRadius: '6px', borderLeft: '3px solid #F59E0B', cursor: 'pointer' }}>
+                    <div style={{ fontWeight: '700', color: '#002970' }}>Payments &amp; Receivables</div>
+                    <div style={{ fontSize: '0.74rem', color: '#64748B' }}>Check collections &amp; unpaid invoices</div>
                   </div>
                 </div>
               </div>
@@ -391,65 +390,74 @@ export const AdminLayout = ({ children }) => {
           </div>
 
           {/* User Profile Avatar */}
-          <div style={{ position: 'relative' }}>
-            <div
-              onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-              style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
-            >
-              <div style={{ textAlign: 'right', display: 'none' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#002970' }}>Admin Officer</div>
-                <div style={{ fontSize: '0.72rem', color: '#64748B' }}>Jaipur Head Office</div>
-              </div>
-              <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: '#002970', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '0.95rem' }}>
-                A
-              </div>
-            </div>
-
-            {profileDropdownOpen && (
-              <div style={{
-                position: 'absolute',
-                right: 0,
-                top: '44px',
-                width: '220px',
-                background: '#FFFFFF',
-                borderRadius: '10px',
-                border: '1px solid #E2E8F0',
-                boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-                zIndex: 100,
-                padding: '8px 0'
-              }}>
-                <div style={{ padding: '8px 16px', borderBottom: '1px solid #F1F5F9' }}>
-                  <div style={{ fontWeight: '700', color: '#002970', fontSize: '0.88rem' }}>Admin / Compliance Lead</div>
-                  <div style={{ fontSize: '0.74rem', color: '#64748B' }}>Jaipur Head Office Branch</div>
-                </div>
-
+          {(() => {
+            let authUserObj = null;
+            try { authUserObj = JSON.parse(localStorage.getItem('dus_auth_user') || 'null'); } catch {}
+            const userName = authUserObj?.name || 'Administrator';
+            const userRole = authUserObj?.role_name || authUserObj?.email || 'Admin Portal';
+            const userInitial = userName.charAt(0).toUpperCase();
+            return (
+              <div style={{ position: 'relative' }}>
                 <div
-                  onClick={() => { setProfileDropdownOpen(false); navigate('/admin/settings'); }}
-                  style={{ padding: '8px 16px', fontSize: '0.84rem', color: '#334155', cursor: 'pointer' }}
+                  onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
                 >
-                  System Master Settings
+                  <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: '#002970', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', fontSize: '0.95rem' }}>
+                    {userInitial}
+                  </div>
                 </div>
 
-                <div
-                  onClick={() => { setProfileDropdownOpen(false); navigate('/admin/employees'); }}
-                  style={{ padding: '8px 16px', fontSize: '0.84rem', color: '#334155', cursor: 'pointer' }}
-                >
-                  My Staff Profile
-                </div>
+                {profileDropdownOpen && (
+                  <div style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: '44px',
+                    width: '220px',
+                    background: '#FFFFFF',
+                    borderRadius: '10px',
+                    border: '1px solid #E2E8F0',
+                    boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+                    zIndex: 100,
+                    padding: '8px 0'
+                  }}>
+                    <div style={{ padding: '8px 16px', borderBottom: '1px solid #F1F5F9' }}>
+                      <div style={{ fontWeight: '700', color: '#002970', fontSize: '0.88rem' }}>{userName}</div>
+                      <div style={{ fontSize: '0.74rem', color: '#64748B' }}>{userRole}</div>
+                    </div>
 
-                <div
-                  onClick={() => {
-                    setProfileDropdownOpen(false);
-                    showToast('Logged out securely', 'info');
-                    navigate('/');
-                  }}
-                  style={{ padding: '8px 16px', fontSize: '0.84rem', color: '#DC2626', cursor: 'pointer', borderTop: '1px solid #F1F5F9', fontWeight: '600' }}
-                >
-                  Sign Out
-                </div>
+                    <div
+                      onClick={() => { setProfileDropdownOpen(false); navigate('/admin/settings'); }}
+                      style={{ padding: '8px 16px', fontSize: '0.84rem', color: '#334155', cursor: 'pointer' }}
+                    >
+                      System Master Settings
+                    </div>
+
+                    <div
+                      onClick={() => { setProfileDropdownOpen(false); navigate('/admin/employees'); }}
+                      style={{ padding: '8px 16px', fontSize: '0.84rem', color: '#334155', cursor: 'pointer' }}
+                    >
+                      My Staff Profile
+                    </div>
+
+                    <div
+                      onClick={() => {
+                        setProfileDropdownOpen(false);
+                        localStorage.removeItem('dus_auth_token');
+                        localStorage.removeItem('dus_auth_user');
+                        localStorage.removeItem('dus_linked_entity');
+                        localStorage.removeItem('dus_permissions');
+                        showToast('Logged out securely', 'info');
+                        navigate('/login');
+                      }}
+                      style={{ padding: '8px 16px', fontSize: '0.84rem', color: '#DC2626', cursor: 'pointer', borderTop: '1px solid #F1F5F9', fontWeight: '600' }}
+                    >
+                      Sign Out
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            );
+          })()}
 
         </div>
       </header>

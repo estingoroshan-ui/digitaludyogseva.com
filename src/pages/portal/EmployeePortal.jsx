@@ -119,7 +119,7 @@ export const EmployeePortal = () => {
 
   // Sync Attendance & Leaves from MySQL
   useEffect(() => {
-    const code = linkedEntity?.emp_code || authUser?.emp_code || 'EMP-001';
+    const code = linkedEntity?.employee_code || linkedEntity?.emp_code || authUser?.employee_code || authUser?.emp_code || 'EMP-001';
     fetch(getApiUrl(`api/v1/hrms_portal.php?action=my_status&emp_code=${encodeURIComponent(code)}`))
       .then(r => r.json())
       .then(data => {
@@ -288,7 +288,7 @@ export const EmployeePortal = () => {
 
   const staffName = authUser?.name || linkedEntity?.name || 'Staff Member';
   const roleName = authUser?.role_name || linkedEntity?.designation || 'CRM Executive';
-  const empCode = linkedEntity?.emp_code || authUser?.emp_code || 'EMP-2026-01';
+  const empCode = linkedEntity?.employee_code || linkedEntity?.emp_code || authUser?.employee_code || authUser?.emp_code || 'EMP-001';
   const department = linkedEntity?.department || 'Operations & Advisory';
 
   const handleToggleAttendance = async () => {

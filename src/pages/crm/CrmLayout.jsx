@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { getApiUrl } from '../../router/Router';
 import { useApp } from '../../context/AppContext';
 import { CrmDashboard } from './CrmDashboard';
 import { CrmLeadsKanban } from './CrmLeadsKanban';
@@ -54,8 +55,11 @@ export const CrmLayout = () => {
     setCrmSection, 
     setActiveView, 
     leads, 
+    setLeads,
     customers, 
+    setCustomers,
     projects, 
+    setProjects,
     loanCases,
     cabins,
     franchises,
@@ -66,6 +70,68 @@ export const CrmLayout = () => {
   } = useApp();
 
   const [showNotifications, setShowNotifications] = useState(false);
+
+  // Sync CRM Desk state with live MySQL database
+  useEffect(() => {
+    let isMounted = true;
+    fetch(getApiUrl('api/v1/leads.php'))
+      .then(r => r.json())
+      .then(res => {
+        if (isMounted && (res.status === 'success' || res.status === true) && Array.isArray(res.data)) {
+          setLeads(res.data.map(l => ({
+            ...l,
+            leadCode: l.lead_code || `LEAD-${l.id}`,
+            phone: l.phone || l.mobile || '',
+            businessName: l.business_name || '',
+            stage: l.stage || 'New',
+            value: Number(l.value || 0),
+            sales: { assignedExecutive: l.assigned_to || 'Unassigned' }
+          })));
+        }
+      })
+      .catch(() => {});
+
+    fetch(getApiUrl('api/v1/customers.php?action=list'))
+      .then(r => r.json())
+      .then(res => {
+        if (isMounted && res.status && Array.isArray(res.data)) {
+          setCustomers(res.data.map(c => ({
+            ...c,
+            id: c.customer_code || `CUST-${c.id}`,
+            dbId: c.id,
+            name: c.company_name || c.name || 'Customer',
+            contactPerson: c.name || '',
+            phone: c.mobile || '',
+            kycStatus: c.kyc_status || 'Verified',
+            totalBilled: 0,
+            assignedRm: { name: c.assigned_rm || 'Unassigned' }
+          })));
+        }
+      })
+      .catch(() => {});
+
+    fetch(getApiUrl('api/v1/projects.php?action=list'))
+      .then(r => r.json())
+      .then(res => {
+        if (isMounted && res.status && Array.isArray(res.data)) {
+          setProjects(res.data.map(p => ({
+            id: p.id,
+            projectCode: p.case_code || `PRJ-${p.id}`,
+            customerName: p.customer_name || 'Customer',
+            service: p.project_name || 'MSME Project',
+            serviceCategory: p.department || 'Govt Banking & Subsidies',
+            currentStatus: p.current_stage || 'Registered',
+            status: p.status || 'In Progress',
+            executionMode: 'In_House',
+            lifecycleStage: 'Dept_Portal',
+            sanctionAmount: Number(p.required_loan_amount || 0)
+          })));
+        }
+      })
+      .catch(() => {});
+
+    return () => { isMounted = false; };
+  }, []);
 
   return (
     <div className="crm-layout">

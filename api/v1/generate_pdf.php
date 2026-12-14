@@ -97,7 +97,7 @@ try {
             $dbPay = null;
             if ($pdo) {
                 try {
-                    $stmt = $pdo->prepare("SELECT * FROM payments WHERE id = ? OR receipt_no = ? LIMIT 1");
+                    $stmt = $pdo->prepare("SELECT * FROM payments WHERE id = ? OR payment_code = ? LIMIT 1");
                     $stmt->execute([$id, $id]);
                     $dbPay = $stmt->fetch(PDO::FETCH_ASSOC);
                 } catch (Throwable $e) {}
@@ -108,11 +108,11 @@ try {
             }
 
             $receipt = [
-                'receipt_no' => !empty($dbPay['receipt_no']) ? $dbPay['receipt_no'] : ('RCT-' . $dbPay['id']),
+                'receipt_no' => !empty($dbPay['payment_code']) ? $dbPay['payment_code'] : ('RCT-' . $dbPay['id']),
                 'date' => !empty($dbPay['payment_date']) ? date('d-m-Y', strtotime($dbPay['payment_date'])) : (!empty($dbPay['created_at']) ? date('d-m-Y', strtotime($dbPay['created_at'])) : date('d-m-Y')),
                 'amount' => (float)($dbPay['amount'] ?? 0),
                 'payment_mode' => !empty($dbPay['payment_mode']) ? $dbPay['payment_mode'] : 'Online / UPI',
-                'reference_no' => !empty($dbPay['transaction_ref']) ? $dbPay['transaction_ref'] : ('TXN-' . $dbPay['id']),
+                'reference_no' => !empty($dbPay['transaction_reference']) ? $dbPay['transaction_reference'] : ('TXN-' . $dbPay['id']),
                 'invoice_no' => !empty($dbPay['invoice_no']) ? $dbPay['invoice_no'] : '-'
             ];
 
@@ -151,7 +151,7 @@ try {
             $dbEmp = null;
             if ($pdo) {
                 try {
-                    $stmt = $pdo->prepare("SELECT e.*, u.name AS user_name FROM employees e LEFT JOIN users u ON e.user_id = u.id WHERE e.id = ? OR e.emp_code = ? LIMIT 1");
+                    $stmt = $pdo->prepare("SELECT e.*, u.name AS user_name FROM employees e LEFT JOIN users u ON e.user_id = u.id WHERE e.id = ? OR e.employee_code = ? LIMIT 1");
                     $stmt->execute([$id, $id]);
                     $dbEmp = $stmt->fetch(PDO::FETCH_ASSOC);
                 } catch (Throwable $e) {}
@@ -179,7 +179,7 @@ try {
             ];
 
             $employee = [
-                'emp_code' => !empty($dbEmp['emp_code']) ? $dbEmp['emp_code'] : ('EMP-' . $dbEmp['id']),
+                'emp_code' => !empty($dbEmp['employee_code']) ? $dbEmp['employee_code'] : ('EMP-' . $dbEmp['id']),
                 'name' => !empty($dbEmp['name']) ? $dbEmp['name'] : (!empty($dbEmp['user_name']) ? $dbEmp['user_name'] : 'Staff Member'),
                 'department' => !empty($dbEmp['department']) ? $dbEmp['department'] : 'Operations',
                 'role' => !empty($dbEmp['designation']) ? $dbEmp['designation'] : 'Executive'
@@ -208,19 +208,30 @@ try {
                 throw new Exception("Eligibility scorecard not found for ID: {$id}");
             }
 
+            $payload = [];
+            if (!empty($dbSc['payload_json'])) {
+                $decoded = json_decode($dbSc['payload_json'], true);
+                if (is_array($decoded)) $payload = $decoded;
+            }
+            $schemeLabel = $dbSc['target_scheme'] ?? $dbSc['recommended_scheme'] ?? ($payload['targetScheme'] ?? 'MSME Loan / Subsidy Scheme');
+            $loanAmt = (float)($dbSc['project_cost'] ?? $dbSc['loan_amount'] ?? ($payload['totalProjectCost'] ?? 0));
+            $subAmt = (float)($dbSc['estimated_subsidy'] ?? ($payload['pmegpSubsidyAmount'] ?? 0));
+            $dscrVal = $dbSc['dscr'] ?? ($payload['dscr'] ?? '');
+            $firmLabel = $dbSc['firm_name'] ?? $dbSc['business_name'] ?? ($payload['firmName'] ?? '');
+
             $scorecard = [
                 'score_no' => !empty($dbSc['scorecard_code']) ? $dbSc['scorecard_code'] : ('SC-' . $dbSc['id']),
                 'score' => (int)($dbSc['total_score'] ?? 0),
-                'scheme' => !empty($dbSc['recommended_scheme']) ? $dbSc['recommended_scheme'] : 'MSME Loan / Subsidy Scheme',
-                'subsidy' => !empty($dbSc['subsidy_rate']) ? $dbSc['subsidy_rate'] : 'As per Scheme',
-                'max_subsidy' => !empty($dbSc['estimated_subsidy']) ? ('Rs. ' . number_format((float)$dbSc['estimated_subsidy'])) : 'N/A',
-                'loan_amount' => !empty($dbSc['loan_amount']) ? ('Rs. ' . number_format((float)$dbSc['loan_amount'])) : 'N/A',
-                'dscr' => !empty($dbSc['dscr']) ? ($dbSc['dscr'] . 'x') : 'N/A'
+                'scheme' => $schemeLabel,
+                'subsidy' => !empty($dbSc['subsidy_rate']) ? $dbSc['subsidy_rate'] : (!empty($payload['pmegpSubsidyPercent']) ? ($payload['pmegpSubsidyPercent'] . '%') : 'As per Scheme'),
+                'max_subsidy' => $subAmt > 0 ? ('Rs. ' . number_format($subAmt)) : 'N/A',
+                'loan_amount' => $loanAmt > 0 ? ('Rs. ' . number_format($loanAmt)) : 'N/A',
+                'dscr' => !empty($dscrVal) ? ($dscrVal . 'x') : 'N/A'
             ];
 
             $applicant = [
                 'name' => !empty($dbSc['applicant_name']) ? $dbSc['applicant_name'] : 'Applicant',
-                'business_name' => !empty($dbSc['business_name']) ? $dbSc['business_name'] : (!empty($dbSc['applicant_name']) ? $dbSc['applicant_name'] : 'Business')
+                'business_name' => !empty($firmLabel) ? $firmLabel : (!empty($dbSc['applicant_name']) ? $dbSc['applicant_name'] : 'Business')
             ];
 
             $pdfBinary = $generator->generateScorecardPdf($scorecard, $applicant);

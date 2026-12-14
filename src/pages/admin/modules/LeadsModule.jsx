@@ -281,8 +281,20 @@ export const LeadsModule = () => {
   // VIEW: EDIT LEAD (/admin/leads/:id/edit)
   // -------------------------------------------------------------
   if (editMatch) {
-    const leadId = editMatch.id;
-    const currentLead = activeLeads.find(l => String(l.id) === String(leadId)) || activeLeads[0];
+    const leadId = editMatch.params?.id || editMatch.id;
+    const currentLead = activeLeads.find(l => String(l.id) === String(leadId));
+    if (!currentLead) {
+      return (
+        <div className="paytm-card" style={{ padding: '40px', textAlign: 'center' }}>
+          <div style={{ fontSize: '1rem', fontWeight: 700, color: '#002970', marginBottom: '12px' }}>
+            {loading ? 'Loading Lead...' : 'Lead not found in database.'}
+          </div>
+          <button type="button" onClick={() => navigate('/admin/leads')} className="paytm-btn paytm-btn-primary paytm-btn-sm">
+            ← Back to Leads
+          </button>
+        </div>
+      );
+    }
     return (
       <EditLeadView 
         lead={currentLead}
@@ -321,8 +333,8 @@ export const LeadsModule = () => {
   // VIEW: LEAD DETAILS DOSSIER (/admin/leads/:id)
   // -------------------------------------------------------------
   if (detailMatch) {
-    const leadId = detailMatch.id;
-    const currentLead = activeLeads.find(l => String(l.id) === String(leadId)) || activeLeads[0];
+    const leadId = detailMatch.params?.id || detailMatch.id;
+    const currentLead = activeLeads.find(l => String(l.id) === String(leadId));
     if (!currentLead) {
       return (
         <div className="paytm-card" style={{ padding: '40px', textAlign: 'center' }}>
@@ -1225,13 +1237,14 @@ const LeadDetailDossierView = ({ lead, navigate, showToast, onConvertLead }) => 
             <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', margin: 0 }}>
               Lead Scorecard &amp; Risk Appraisal
             </h3>
-            <a 
-              href={getApiUrl(`api/v1/generate_pdf.php?type=scorecard&id=${lead.id}&mode=download`)}
+            <button
+              type="button"
+              onClick={() => navigate('/admin/eligibility')}
               className="paytm-btn paytm-btn-primary paytm-btn-sm"
             >
-              <Download size={14} />
-              <span>Download Scorecard PDF</span>
-            </a>
+              <FileText size={14} />
+              <span>Open 100-Pt Eligibility Engine</span>
+            </button>
           </div>
           <div style={{ background: '#F8FAFC', padding: '20px', borderRadius: '10px', textAlign: 'center' }}>
             <div style={{ fontSize: '2.5rem', fontWeight: '800', color: '#16A34A' }}>82 / 100</div>

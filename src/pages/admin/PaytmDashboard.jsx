@@ -161,7 +161,7 @@ export const PaytmDashboard = () => {
             {stats.totalLeads.toLocaleString('en-IN')}
           </div>
           <div style={{ fontSize: '0.74rem', color: '#008BCB', marginTop: '4px', fontWeight: '600' }}>
-            82 New Leads Captured
+            Live Database Leads
           </div>
         </div>
 
@@ -178,7 +178,7 @@ export const PaytmDashboard = () => {
             {stats.activeProjects}
           </div>
           <div style={{ fontSize: '0.74rem', color: '#16A34A', marginTop: '4px', fontWeight: '600' }}>
-            38 Underwriting / DPR
+            Active Loan &amp; Subsidy Cases
           </div>
         </div>
 
@@ -212,7 +212,7 @@ export const PaytmDashboard = () => {
             {formatRupee(stats.revenue)}
           </div>
           <div style={{ fontSize: '0.74rem', color: '#16A34A', marginTop: '4px', fontWeight: '600' }}>
-            +18.4% YoY Growth
+            Settled Consultancy Fees
           </div>
         </div>
 
@@ -222,7 +222,7 @@ export const PaytmDashboard = () => {
           style={{ background: '#FFFFFF', borderRadius: '12px', padding: '18px 20px', border: '1px solid #E2E8F0', cursor: 'pointer', boxShadow: '0 2px 6px rgba(0,0,0,0.02)' }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.8rem', fontWeight: '600', color: '#64748B' }}>Collections (Nov 2026)</span>
+            <span style={{ fontSize: '0.8rem', fontWeight: '600', color: '#64748B' }}>Monthly Collections</span>
             <CreditCard size={16} color="#00BAF2" />
           </div>
           <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#16A34A', marginTop: '6px' }}>
@@ -246,7 +246,7 @@ export const PaytmDashboard = () => {
             {formatRupee(stats.outstandingMonth)}
           </div>
           <div style={{ fontSize: '0.74rem', color: '#DC2626', marginTop: '4px', fontWeight: '600' }}>
-            14 Due this week
+            Pending Client Receivables
           </div>
         </div>
 
@@ -263,7 +263,7 @@ export const PaytmDashboard = () => {
             {stats.presentToday} / {stats.totalEmployees}
           </div>
           <div style={{ fontSize: '0.74rem', color: '#16A34A', marginTop: '4px', fontWeight: '600' }}>
-            87.5% Workforce Present
+            {stats.totalEmployees > 0 ? Math.round((stats.presentToday / stats.totalEmployees) * 100) : 0}% Workforce Present
           </div>
         </div>
 
@@ -409,7 +409,7 @@ export const PaytmDashboard = () => {
               >
                 <div style={{ fontSize: '0.78rem', color: '#64748B' }}>DPR Underwriting</div>
                 <div style={{ fontSize: '1.35rem', fontWeight: '800', color: '#16A34A', marginTop: '2px' }}>
-                  0{stats.tasks.loan_applications}
+                  {String(stats.tasks.loan_applications || 0).padStart(2, '0')}
                 </div>
               </div>
 
@@ -419,7 +419,7 @@ export const PaytmDashboard = () => {
               >
                 <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Payment Reminders</div>
                 <div style={{ fontSize: '1.35rem', fontWeight: '800', color: '#DC2626', marginTop: '2px' }}>
-                  0{stats.tasks.payment_reminders}
+                  {String(stats.tasks.payment_reminders || 0).padStart(2, '0')}
                 </div>
               </div>
             </div>

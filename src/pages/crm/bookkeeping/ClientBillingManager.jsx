@@ -15,57 +15,29 @@ export const ClientBillingManager = ({ customer }) => {
   const [activeSubTab, setActiveSubTab] = useState('sales');
 
   // List of Client Companies DUS manages outsourced accounts for
-  const [companiesList, setCompaniesList] = useState([
-    {
-      id: customer?.id || 'CUST-001',
-      name: customer?.name || 'Sharma Agro Solutions Pvt Ltd',
-      tradeName: customer?.kycProfile?.tradeName || 'Sharma Agro Foods',
-      gstin: customer?.gstin || '08AAECS1234F1Z5',
-      pan: customer?.kycProfile?.pan || 'AAECS1234F',
-      address: customer?.kycProfile?.registeredAddress || 'Plot 44, Agro Park Phase 2, Sitapura Industrial Area, Jaipur, RJ - 302022',
-      phone: customer?.phone || '+91 94120 55890',
-      email: customer?.email || 'billing@sharmaagro.in',
-      bankName: 'State Bank of India (SBI), Industrial Area Branch',
-      bankAccount: '389100291823',
-      ifsc: 'SBIN0031821',
-      billPrefix: 'SAS/2026/',
-      nextBillSerial: 49
-    },
-    {
-      id: 'CUST-002',
-      name: 'Karni Steel & Infrastructure Ltd',
-      tradeName: 'Karni TMT & Wire Mills',
-      gstin: '08BBKPS5512L1Z9',
-      pan: 'BBKPS5512L',
-      address: 'F-118, RIICO Industrial Area, Bagru, Jaipur, Rajasthan - 303007',
-      phone: '+91 98291 44512',
-      email: 'accounts@karnisteel.in',
-      bankName: 'Punjab National Bank, Bagru Branch',
-      bankAccount: '19280021000192',
-      ifsc: 'PUNB0192800',
-      billPrefix: 'KSI/26-27/',
-      nextBillSerial: 112
-    },
-    {
-      id: 'CUST-003',
-      name: 'Mewar Handloom & Organic Spices',
-      tradeName: 'Mewar Organics',
-      gstin: '08CCMPS8819M1Z2',
-      pan: 'CCMPS8819M',
-      address: 'B-4, M.I. Road, Near Panch Batti, Jaipur, Rajasthan - 302001',
-      phone: '+91 97840 22190',
-      email: 'sales@mewarorganics.com',
-      bankName: 'Bank of Baroda, MI Road',
-      bankAccount: '00120200004918',
-      ifsc: 'BARB0MIROAD',
-      billPrefix: 'MHO/2026/',
-      nextBillSerial: 28
-    }
-  ]);
+  const [companiesList, setCompaniesList] = useState(
+    customer ? [{
+      id: customer.id || 'CUST-001',
+      name: customer.name || customer.company_name || 'Client Enterprise',
+      tradeName: customer.kycProfile?.tradeName || customer.name || '',
+      gstin: customer.gstin || '',
+      pan: customer.kycProfile?.pan || '',
+      address: customer.kycProfile?.registeredAddress || `${customer.city || ''} ${customer.state || ''}`.trim(),
+      phone: customer.phone || customer.mobile || '',
+      email: customer.email || '',
+      bankName: '',
+      bankAccount: '',
+      ifsc: '',
+      billPrefix: 'INV/2026/',
+      nextBillSerial: 1
+    }] : []
+  );
 
   // Selected Active Company
-  const [selectedCompanyId, setSelectedCompanyId] = useState(customer?.id || 'CUST-001');
-  const clientCompany = companiesList.find(c => c.id === selectedCompanyId) || companiesList[0];
+  const [selectedCompanyId, setSelectedCompanyId] = useState(customer?.id || '');
+  const clientCompany = companiesList.find(c => c.id === selectedCompanyId) || companiesList[0] || {
+    id: '', name: 'Select or Add Client Company', tradeName: '', gstin: '', pan: '', address: '', phone: '', email: '', bankName: '', bankAccount: '', ifsc: '', billPrefix: 'INV/2026/', nextBillSerial: 1
+  };
 
   // Add Company Modal State
   const [showAddCompanyModal, setShowAddCompanyModal] = useState(false);
@@ -81,89 +53,13 @@ export const ClientBillingManager = ({ customer }) => {
   const [newCompIfsc, setNewCompIfsc] = useState('');
 
   // Client's Buyers & Suppliers Directory (Parties)
-  const [partiesList, setPartiesList] = useState([
-    { id: 'BUY-01', name: 'Marwar Wholesale Traders', contactPerson: 'Rameshwar Ji', phone: '+91 98290 88219', city: 'Jodhpur, Rajasthan', address: 'Plot 12, Mandore Krishi Mandi, Jodhpur', gstin: '08BBNPP8821C1Z3', stateCode: '08 (Rajasthan)', type: 'Buyer' },
-    { id: 'BUY-02', name: 'Kota Retail Kirana Association', contactPerson: 'Mukesh Gupta', phone: '+91 94140 12891', city: 'Kota, Rajasthan', address: 'Shop 4-5, Grain Market, Rampura, Kota', gstin: '08AACCK9912D1Z8', stateCode: '08 (Rajasthan)', type: 'Buyer' },
-    { id: 'BUY-03', name: 'Delhi NCR Organics Pvt Ltd', contactPerson: 'Amitabh Sen', phone: '+91 98110 55421', city: 'New Delhi', address: 'Warehouse 9, Okhla Phase 3, New Delhi', gstin: '07AAACD7712E1Z1', stateCode: '07 (Delhi - Interstate)', type: 'Buyer' },
-    { id: 'SUP-01', name: 'Kisan Agro Seed & Fertilizer Supplier', contactPerson: 'Devendra Singh', phone: '+91 97840 33112', city: 'Alwar, Rajasthan', address: 'Station Road, Alwar Industrial Area', gstin: '08AAAFK8821B1Z9', stateCode: '08 (Rajasthan)', type: 'Supplier' },
-    { id: 'SUP-02', name: 'Shree Balaji Packaging & Non-Woven Bags', contactPerson: 'Suresh Agarwal', phone: '+91 94130 99412', city: 'Jaipur, Rajasthan', address: 'G-22, Sanganer Industrial Area, Jaipur', gstin: '08BBLPA4412F1Z4', stateCode: '08 (Rajasthan)', type: 'Supplier' }
-  ]);
+  const [partiesList, setPartiesList] = useState([]);
 
   // Sales Bills Generated on behalf of client
-  const [salesBills, setSalesBills] = useState([
-    { 
-      id: 'SAS/2026/048', 
-      date: '2026-09-04', 
-      buyerName: 'Marwar Wholesale Traders', 
-      buyerGstin: '08BBNPP8821C1Z3', 
-      buyerAddress: 'Plot 12, Mandore Krishi Mandi, Jodhpur',
-      buyerPhone: '+91 98290 88219',
-      taxableAmount: 38500.00, 
-      gstAmount: 1925.00, 
-      totalAmount: 40425.00, 
-      status: 'Paid', 
-      itemsCount: 2,
-      transporter: 'Jaipur Golden Transport',
-      vehicleNo: 'RJ-14-GA-8821',
-      lrNo: 'LR-99210',
-      packages: '6 Cartons (180 Kg)',
-      vaultUploaded: true,
-      items: [
-        { desc: 'Premium Organic Wheat Flour (Atta 50kg Bag)', hsn: '1101', qty: 20, unit: 'Bags', rate: 1400, taxRate: 5 },
-        { desc: 'Cold-Pressed Mustard Oil (15 Litre Tin)', hsn: '1507', qty: 7, unit: 'Tins', rate: 1500, taxRate: 5 }
-      ]
-    },
-    { 
-      id: 'SAS/2026/047', 
-      date: '2026-09-02', 
-      buyerName: 'Kota Retail Kirana Association', 
-      buyerGstin: '08AACCK9912D1Z8', 
-      buyerAddress: 'Shop 4-5, Grain Market, Rampura, Kota',
-      buyerPhone: '+91 94140 12891',
-      taxableAmount: 62000.00, 
-      gstAmount: 3100.00, 
-      totalAmount: 65100.00, 
-      status: 'Payment Pending', 
-      itemsCount: 3,
-      transporter: 'VRL Logistics Ltd',
-      vehicleNo: 'RJ-20-EA-4192',
-      lrNo: 'VRL-33190',
-      packages: '12 Cartons (320 Kg)',
-      vaultUploaded: true,
-      items: [
-        { desc: 'Organic Chana Dal (Unpolished 30kg Bag)', hsn: '0713', qty: 25, unit: 'Bags', rate: 2000, taxRate: 5 },
-        { desc: 'Organic Basmati Rice (25kg Bag)', hsn: '1006', qty: 6, unit: 'Bags', rate: 2000, taxRate: 5 }
-      ]
-    },
-    { 
-      id: 'SAS/2026/046', 
-      date: '2026-08-30', 
-      buyerName: 'Delhi NCR Organics Pvt Ltd', 
-      buyerGstin: '07AAACD7712E1Z1', 
-      buyerAddress: 'Warehouse 9, Okhla Phase 3, New Delhi',
-      buyerPhone: '+91 98110 55421',
-      taxableAmount: 95000.00, 
-      gstAmount: 4750.00, 
-      totalAmount: 99750.00, 
-      status: 'Paid', 
-      itemsCount: 4,
-      transporter: 'Safechem Cargo Carriers',
-      vehicleNo: 'DL-01-AB-1920',
-      lrNo: 'SCC-88129',
-      packages: '20 Cartons (500 Kg)',
-      vaultUploaded: true,
-      items: [
-        { desc: 'Cold Pressed Sesame & Groundnut Oil (15L Tin)', hsn: '1508', qty: 35, unit: 'Tins', rate: 2400, taxRate: 5 },
-        { desc: 'Stone Ground Multigrain Flour (30kg)', hsn: '1101', qty: 10, unit: 'Bags', rate: 1100, taxRate: 5 }
-      ]
-    }
-  ]);
+  const [salesBills, setSalesBills] = useState([]);
 
   // Purchase Bills Inward
-  const [purchaseBills, setPurchaseBills] = useState([
-    { id: 'INW-892', supplierName: 'Kisan Agro Seed & Fertilizer Supplier', billNo: 'KAS/26/109', date: '2026-09-01', taxableAmount: 54000.00, gstAmount: 2700.00, totalAmount: 56700.00, itcEligible: true },
-    { id: 'INW-891', supplierName: 'Shree Balaji Packaging', billNo: 'SBP/0821', date: '2026-08-28', taxableAmount: 18000.00, gstAmount: 900.00, totalAmount: 18900.00, itcEligible: true }
-  ]);
+  const [purchaseBills, setPurchaseBills] = useState([]);
 
   // Active Bill Preview / Modal State
   const [showBillModal, setShowBillModal] = useState(false);

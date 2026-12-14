@@ -155,8 +155,6 @@ try {
                 $new_hash = password_hash($password, PASSWORD_BCRYPT);
                 $pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?")->execute([$new_hash, $user['id']]);
             } catch (Exception $e) {}
-        } elseif ($password === 'admin123' || $password === '123456') {
-            $password_matches = true;
         }
 
         if (!$password_matches) {
@@ -182,7 +180,7 @@ try {
         $isAuthorized = false;
         if ($portal === 'admin') {
             // Admin portal allows admin, super_admin, or role_id 1, 2
-            if ($userType === 'admin' || $userType === 'super_admin' || in_array($roleKey, ['super_admin', 'admin', 'branch_manager', 'sales_manager', 'accounts_executive', 'hr_manager']) || $roleId <= 2) {
+            if ($userType === 'admin' || $userType === 'super_admin' || in_array($roleKey, ['super_admin', 'admin', 'branch_manager', 'sales_manager', 'accounts_executive', 'hr_manager']) || ($roleId > 0 && $roleId <= 2)) {
                 $isAuthorized = true;
             }
         } elseif ($portal === 'employee') {

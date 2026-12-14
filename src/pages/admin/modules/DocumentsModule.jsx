@@ -90,9 +90,9 @@ export const DocumentsModule = () => {
   const filteredDocs = documents.filter(doc => {
     const term = searchTerm.toLowerCase();
     const searchMatch =
-      doc.title.toLowerCase().includes(term) ||
-      doc.customer_name.toLowerCase().includes(term) ||
-      doc.doc_code.toLowerCase().includes(term);
+      (doc.title || '').toLowerCase().includes(term) ||
+      (doc.customer_name || '').toLowerCase().includes(term) ||
+      (doc.doc_code || '').toLowerCase().includes(term);
 
     const catMatch = categoryFilter === 'all' || doc.category === categoryFilter;
 
@@ -726,8 +726,15 @@ const DocumentPreviewModal = ({ document, onClose, onVerify }) => {
             </div>
 
             <a
-              href={getApiUrl(`api/v1/generate_pdf.php?type=receipt&id=${document.id}&mode=download`)}
-              download={`${document.doc_code}.pdf`}
+              href={document.file_path ? getApiUrl(document.file_path) : '#'}
+              onClick={(e) => {
+                if (!document.file_path) {
+                  e.preventDefault();
+                }
+              }}
+              target={document.file_path ? '_blank' : undefined}
+              rel="noopener noreferrer"
+              download={document.file_path ? `${document.doc_code}` : undefined}
               style={{
                 padding: '7px 14px',
                 background: '#00BAF2',

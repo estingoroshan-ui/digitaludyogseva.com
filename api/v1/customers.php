@@ -122,9 +122,9 @@ try {
             }
             // Standardize state & city
             $cust['state'] = trim($cust['state'] ?? '') ?: 'Rajasthan';
-            $cust['city'] = trim($cust['city'] ?? '') ?: ($cust['district'] ?: 'Jaipur');
+            $cust['city'] = trim($cust['city'] ?? '') ?: (trim($cust['district'] ?? '') ?: 'Jaipur');
             $cust['kyc_status'] = 'Verified';
-            $cust['assigned_rm'] = 'CA Rajesh Verma';
+            $cust['assigned_rm'] = $cust['assigned_rm'] ?? '';
         }
 
         echo json_encode([

@@ -65,7 +65,7 @@ export const CrmDashboard = () => {
             <div className="crm-stat-value">{leads.length}</div>
             <div className="crm-stat-trend" style={{ color: '#059669' }}>
               <TrendingUp size={14} />
-              <span>+4 Today • High Intent</span>
+              <span>Live MySQL Pipeline</span>
             </div>
           </div>
           <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -89,10 +89,10 @@ export const CrmDashboard = () => {
         <div className="crm-stat-card">
           <div>
             <div className="crm-stat-title">Verified Corporate Clients</div>
-            <div className="crm-stat-value">{customers.length + 1420}</div>
+            <div className="crm-stat-value">{customers.length}</div>
             <div className="crm-stat-trend" style={{ color: '#059669' }}>
               <CheckCircle2 size={14} />
-              <span>100% KYC Verified</span>
+              <span>Synced with MySQL</span>
             </div>
           </div>
           <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

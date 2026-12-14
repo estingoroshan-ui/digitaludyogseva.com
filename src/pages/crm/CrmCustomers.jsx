@@ -24,7 +24,7 @@ export const CrmCustomers = () => {
       (c.gstin && c.gstin.toLowerCase().includes(term)) ||
       (c.id && c.id.toLowerCase().includes(term));
 
-    const rmName = c.assignedRm?.name || c.customer360?.relationshipManager || 'CA Rajesh Verma';
+    const rmName = c.assignedRm?.name || c.customer360?.relationshipManager || 'Unassigned';
     const matchesRm = selectedRmFilter === 'All' || rmName === selectedRmFilter;
     const matchesKyc = selectedKycFilter === 'All' || c.kycStatus === selectedKycFilter;
     const matchesCity = selectedCityFilter === 'All' || (c.city && c.city.includes(selectedCityFilter));
@@ -33,7 +33,7 @@ export const CrmCustomers = () => {
   });
 
   const totalBilledSum = customers.reduce((acc, c) => {
-    const val = Number(String(c.totalBilled || '0').replace(/[^0-9]/g, '')) || 28500;
+    const val = Number(String(c.totalBilled || '0').replace(/[^0-9]/g, '')) || 0;
     return acc + val;
   }, 0);
 
@@ -41,7 +41,7 @@ export const CrmCustomers = () => {
     const csvContent = "data:text/csv;charset=utf-8," + 
       "Customer ID,Client Name,Contact Person,Phone,City,GSTIN,KYC Status,Assigned RM,Total Billed\n" +
       filtered.map(c => 
-        `"${c.id}","${c.name}","${c.contactPerson}","${c.phone}","${c.city}","${c.gstin}","${c.kycStatus}","${c.assignedRm?.name || c.customer360?.relationshipManager || 'CA Rajesh Verma'}","${c.totalBilled}"`
+        `"${c.id}","${c.name}","${c.contactPerson}","${c.phone}","${c.city}","${c.gstin}","${c.kycStatus}","${c.assignedRm?.name || c.customer360?.relationshipManager || 'Unassigned'}","${c.totalBilled || 0}"`
       ).join("\n");
     
     const encodedUri = encodeURI(csvContent);
@@ -78,15 +78,15 @@ export const CrmCustomers = () => {
         <div className="card" style={{ padding: '16px 20px', borderLeft: '4px solid #f59e0b' }}>
           <small style={{ color: '#64748b', fontSize: '0.75rem', fontWeight: '700' }}>Ledger Receivables (Due)</small>
           <div style={{ fontSize: '1.6rem', fontWeight: '900', color: '#b45309', fontFamily: 'var(--font-mono)' }}>
-            ₹17,000.00
+            ₹0.00
           </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Across Active GST &amp; Loan Files</div>
+          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Live DB Receivables</div>
         </div>
 
         <div className="card" style={{ padding: '16px 20px', borderLeft: '4px solid #ff6f00' }}>
           <small style={{ color: '#64748b', fontSize: '0.75rem', fontWeight: '700' }}>Recurring Retainer Plans</small>
           <div style={{ fontSize: '1.6rem', fontWeight: '900', color: '#ea580c' }}>
-            4 Active
+            {customers.length} Active
           </div>
           <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Monthly GST &amp; Annual ROC</div>
         </div>

@@ -22,12 +22,13 @@ try {
         if (!in_array('scheme', $cols)) $pdo->exec("ALTER TABLE leads ADD COLUMN scheme VARCHAR(120) NULL");
         if (!in_array('next_followup_date', $cols)) $pdo->exec("ALTER TABLE leads ADD COLUMN next_followup_date DATE NULL");
         if (!in_array('followup_note', $cols)) $pdo->exec("ALTER TABLE leads ADD COLUMN followup_note VARCHAR(255) NULL");
+        if (!in_array('assigned_to', $cols)) $pdo->exec("ALTER TABLE leads ADD COLUMN assigned_to VARCHAR(120) NULL");
     } catch (Throwable $e) {}
 
     if ($method === 'GET') {
         $stmt = $pdo->query("
             SELECT l.id, l.lead_code, l.name, l.mobile AS phone, l.mobile, l.email,
-                   l.business_name, l.scheme, l.next_followup_date, l.followup_note,
+                   l.business_name, l.scheme, l.next_followup_date, l.followup_note, l.assigned_to,
                    COALESCE(l.lead_value, l.estimated_value, 0) AS value, 
                    COALESCE(ls.status_name, 'New') AS stage,
                    COALESCE(l.source_detail, 'Website') AS source,
@@ -52,8 +53,8 @@ try {
 
         $leadCode = 'LEAD-' . date('Ymd') . '-' . rand(1000, 9999);
         $stmt = $pdo->prepare("
-            INSERT INTO leads (lead_code, name, business_name, mobile, email, lead_value, scheme, source_detail, status_id, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())
+            INSERT INTO leads (lead_code, name, business_name, mobile, email, lead_value, scheme, assigned_to, source_detail, status_id, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())
         ");
         $stmt->execute([
             $leadCode,
@@ -61,9 +62,10 @@ try {
             $input['business_name'] ?? null,
             trim($phone),
             $input['email'] ?? null,
-            (float)($input['value'] ?? $input['loan_amount'] ?? 0),
+            (float)($input['lead_value'] ?? $input['value'] ?? $input['loan_amount'] ?? 0),
             $input['scheme'] ?? null,
-            $input['source'] ?? 'Admin CRM Form'
+            $input['assigned_to'] ?? null,
+            $input['source_detail'] ?? $input['source'] ?? 'Admin CRM Form'
         ]);
 
         $newId = $pdo->lastInsertId();
@@ -88,6 +90,7 @@ try {
         if (isset($input['email'])) { $updates[] = "email = ?"; $params[] = trim($input['email']); }
         if (isset($input['value']) || isset($input['loan_amount'])) { $updates[] = "lead_value = ?"; $params[] = (float)($input['value'] ?? $input['loan_amount']); }
         if (isset($input['scheme'])) { $updates[] = "scheme = ?"; $params[] = trim($input['scheme']); }
+        if (isset($input['assigned_to'])) { $updates[] = "assigned_to = ?"; $params[] = trim($input['assigned_to']); }
         if (isset($input['next_followup_date'])) { $updates[] = "next_followup_date = ?"; $params[] = $input['next_followup_date'] ?: null; }
         if (isset($input['followup_note'])) { $updates[] = "followup_note = ?"; $params[] = trim($input['followup_note']); }
 

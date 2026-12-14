@@ -112,7 +112,7 @@ export const CustomersModule = () => {
   // VIEW: EDIT CUSTOMER (/admin/customers/:id/edit)
   // -------------------------------------------------------------
   if (editMatch) {
-    const custId = editMatch.id;
+    const custId = editMatch.params?.id || editMatch.id;
     const currentCust = customerList.find(c => String(c.id) === String(custId));
     if (!currentCust) {
       return (
@@ -157,7 +157,7 @@ export const CustomersModule = () => {
   // VIEW: CUSTOMER 360° DOSSIER (/admin/customers/:id)
   // -------------------------------------------------------------
   if (detailMatch) {
-    const custId = detailMatch.id;
+    const custId = detailMatch.params?.id || detailMatch.id;
     const customer = customerList.find(c => String(c.id) === String(custId));
     if (!customer) {
       return (
@@ -876,35 +876,43 @@ const Customer360View = ({ customer, navigate, showToast }) => {
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td style={{ fontWeight: '700', color: '#002970' }}>INV-2026-904</td>
-                <td>24-Nov-2026</td>
-                <td>PMEGP Detailed Project Report (DPR) &amp; Subsidy Filing</td>
-                <td style={{ fontWeight: '700' }}>₹45,000</td>
-                <td><span className="paytm-badge paytm-badge-success">Paid</span></td>
-                <td style={{ textAlign: 'right' }}>
-                  <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                    <a
-                      href={getApiUrl('api/v1/generate_pdf.php?type=invoice&id=INV-2026-904&mode=inline')}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="paytm-btn paytm-btn-outline paytm-btn-sm"
-                      style={{ padding: '4px 10px', fontSize: '0.78rem' }}
-                    >
-                      <ExternalLink size={14} />
-                      <span>Preview PDF</span>
-                    </a>
-                    <a
-                      href={getApiUrl('api/v1/generate_pdf.php?type=invoice&id=INV-2026-904&mode=download')}
-                      className="paytm-btn paytm-btn-primary paytm-btn-sm"
-                      style={{ padding: '4px 10px', fontSize: '0.78rem' }}
-                    >
-                      <Download size={14} />
-                      <span>Download</span>
-                    </a>
-                  </div>
-                </td>
-              </tr>
+              {customerInvoices.length === 0 ? (
+                <tr>
+                  <td colSpan={6} style={{ textAlign: 'center', padding: '20px', color: '#64748B' }}>
+                    No invoices generated for this customer yet.
+                  </td>
+                </tr>
+              ) : customerInvoices.map(inv => (
+                <tr key={inv.id || inv.invoice_no}>
+                  <td style={{ fontWeight: '700', color: '#002970' }}>{inv.invoice_no}</td>
+                  <td>{inv.date || '-'}</td>
+                  <td>{inv.service || 'Consultancy Service'}</td>
+                  <td style={{ fontWeight: '700' }}>₹{Number(inv.amount || 0).toLocaleString('en-IN')}</td>
+                  <td><span className={`paytm-badge ${String(inv.status).toLowerCase() === 'paid' ? 'paytm-badge-success' : 'paytm-badge-warning'}`}>{inv.status}</span></td>
+                  <td style={{ textAlign: 'right' }}>
+                    <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                      <a
+                        href={getApiUrl(`api/v1/generate_pdf.php?type=invoice&id=${encodeURIComponent(inv.invoice_no)}&mode=inline`)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="paytm-btn paytm-btn-outline paytm-btn-sm"
+                        style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                      >
+                        <ExternalLink size={14} />
+                        <span>Preview PDF</span>
+                      </a>
+                      <a
+                        href={getApiUrl(`api/v1/generate_pdf.php?type=invoice&id=${encodeURIComponent(inv.invoice_no)}&mode=download`)}
+                        className="paytm-btn paytm-btn-primary paytm-btn-sm"
+                        style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                      >
+                        <Download size={14} />
+                        <span>Download</span>
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -950,13 +958,14 @@ const Customer360View = ({ customer, navigate, showToast }) => {
               </h3>
               <span style={{ fontSize: '0.82rem', color: '#64748B' }}>Proprietary MSME Credit Feasibility Model</span>
             </div>
-            <a
-              href={getApiUrl('api/v1/generate_pdf.php?type=scorecard&id=CUST-301&mode=download')}
+            <button
+              type="button"
+              onClick={() => navigate('/admin/eligibility')}
               className="paytm-btn paytm-btn-primary paytm-btn-sm"
             >
-              <Download size={15} />
-              <span>Download Official Scorecard PDF</span>
-            </a>
+              <FileText size={15} />
+              <span>Run 100-Pt Eligibility Scorecard</span>
+            </button>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '20px' }}>

@@ -82,7 +82,7 @@ try {
             $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (Throwable $e) {
             try {
-                $sql = "SELECT c.* FROM cases c ORDER BY c.id DESC LIMIT {$limit}";
+                $sql = "SELECT c.*, '' AS customer_name FROM cases c ORDER BY c.id DESC LIMIT {$limit}";
                 $stmt = $pdo->query($sql);
                 $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
             } catch (Throwable $e2) {}
@@ -204,12 +204,18 @@ try {
     // ACTION: ADVANCE STAGE
     // -------------------------------------------------------------
     if ($action === 'advance_stage') {
-        $id = $inputData['id'] ?? 0;
-        $nextStage = $inputData['next_stage'] ?? 'Next Stage Completed';
-        $progress = (int)($inputData['progress'] ?? 50);
+        $id = (int)($inputData['id'] ?? 0);
+        $nextStage = $inputData['stage'] ?? $inputData['next_stage'] ?? 'Next Stage Completed';
+        $progress = (int)($inputData['progress_percent'] ?? $inputData['progress'] ?? 50);
+        $status = trim((string)($inputData['status'] ?? ''));
 
-        $stmt = $pdo->prepare("UPDATE cases SET current_stage = ?, progress_percent = ? WHERE id = ?");
-        $stmt->execute([$nextStage, $progress, $id]);
+        if ($status !== '') {
+            $stmt = $pdo->prepare("UPDATE cases SET current_stage = ?, progress_percent = ?, status = ? WHERE id = ?");
+            $stmt->execute([$nextStage, $progress, $status, $id]);
+        } else {
+            $stmt = $pdo->prepare("UPDATE cases SET current_stage = ?, progress_percent = ? WHERE id = ?");
+            $stmt->execute([$nextStage, $progress, $id]);
+        }
 
         // Notify Client via Email on Stage Change
         try {

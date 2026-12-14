@@ -208,7 +208,7 @@ export const RolesPermissionsManager = () => {
         throw new Error(data.message || 'Save failed');
       }
     } catch (e) {
-      showToast(`Permissions updated locally for "${selectedRole.role_name}" (${permArray.length} active)`, 'success');
+      showToast(e.message || `Failed to save permissions for "${selectedRole.role_name}"`, 'error');
     } finally {
       setSaving(false);
     }
@@ -237,17 +237,7 @@ export const RolesPermissionsManager = () => {
         throw new Error(data.message);
       }
     } catch (err) {
-      const fallbackNew = {
-        id: Date.now(),
-        role_key: newRoleName.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
-        role_name: newRoleName.trim(),
-        department: newRoleDept,
-        description: newRoleDesc.trim() || `${newRoleDept} Role`,
-        permissions: []
-      };
-      setRoles(prev => [...prev, fallbackNew]);
-      handleSelectRole(fallbackNew);
-      showToast(`Role "${fallbackNew.role_name}" added in ${newRoleDept}!`, 'success');
+      showToast(err.message || 'Failed to create role in database.', 'error');
     }
 
     setNewRoleName('');

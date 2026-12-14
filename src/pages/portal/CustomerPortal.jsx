@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useRouter } from '../../router/Router';
+import { useRouter, getApiUrl } from '../../router/Router';
 import { useApp } from '../../context/AppContext';
 import { 
   Building2, 
@@ -77,7 +77,7 @@ export const CustomerPortal = () => {
   // Live Customer Dashboard Sync from MySQL
   const loadCustomerPortalData = (cId, cCode, cName) => {
     const qs = `customer_id=${encodeURIComponent(cId || 0)}&customer_code=${encodeURIComponent(cCode || '')}&customer_name=${encodeURIComponent(cName || '')}`;
-    fetch(`/api/v1/customer_portal.php?action=dashboard&${qs}`)
+    fetch(getApiUrl(`api/v1/customer_portal.php?action=dashboard&${qs}`))
       .then(r => r.json())
       .then(data => {
         if (!data.status) return;
@@ -179,7 +179,7 @@ export const CustomerPortal = () => {
 
       const token = localStorage.getItem('dus_auth_token');
       if (token) {
-        fetch('/api/v1/auth.php?action=me', {
+        fetch(getApiUrl('api/v1/auth.php?action=me'), {
           headers: { Authorization: `Bearer ${token}` }
         })
           .then(r => (r.ok ? r.json() : null))
@@ -252,7 +252,7 @@ export const CustomerPortal = () => {
     }
     setUploading(true);
     try {
-      const res = await fetch('/api/v1/documents.php?action=upload', {
+      const res = await fetch(getApiUrl('api/v1/documents.php?action=upload'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -286,7 +286,7 @@ export const CustomerPortal = () => {
     setProcessingPayment(true);
 
     try {
-      const res = await fetch('/api/v1/phonepe.php?action=create_payment', {
+      const res = await fetch(getApiUrl('api/v1/phonepe.php?action=create_payment'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -323,37 +323,37 @@ export const CustomerPortal = () => {
     }, 800);
   };
 
-  // Scheme apply handler
-  const handleApplyScheme = (e) => {
+  // Scheme apply handler (Persists to MySQL)
+  const handleApplyScheme = async (e) => {
     e.preventDefault();
     if (!selectedSchemeForApply) return;
-    const newCaseId = `DUS-CASE-2026-${Math.floor(120 + Math.random() * 880)}`;
-    const newCase = {
-      id: newCaseId,
-      schemeName: selectedSchemeForApply.name,
-      category: selectedSchemeForApply.category,
-      appliedAmount: Number(applyLoanAmount) || 2000000,
-      subsidyAmount: Math.round((Number(applyLoanAmount) || 2000000) * (selectedSchemeForApply.subsidyRate / 100)),
-      targetBank: 'Assigned Bank Branch',
-      currentStage: 1,
-      stageName: 'Application Registered & Advisor Assigned',
-      status: 'Registered',
-      statusColor: '#00BAF2',
-      appliedDate: 'Today',
-      expectedCompletion: '45 Days',
-      assignedRM: 'CA Rajesh Verma (Senior Advisor)',
-      stages: [
-        { num: 1, title: 'Application Registered', date: 'Today', done: true, active: true },
-        { num: 2, title: 'KYC & Documentation Checklist', date: 'Pending', done: false },
-        { num: 3, title: 'DPR & Feasibility Analysis', date: 'Pending', done: false },
-        { num: 4, title: 'Bank Credit Cell Submission', date: 'Pending', done: false },
-        { num: 5, title: 'Sanction & Subsidy Disbursal', date: 'Pending', done: false }
-      ]
-    };
-    setCases([newCase, ...cases]);
-    setNewSchemeModalOpen(false);
-    showToast(`Application ${newCaseId} submitted! Your advisor will contact you within 24 hours.`, 'success');
-    setActiveTab('cases');
+    const reqAmt = Number(applyLoanAmount) || 2000000;
+    try {
+      const res = await fetch(getApiUrl('api/v1/projects.php?action=create'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          project_name: selectedSchemeForApply.name,
+          customer_id: customerEntity?.id || null,
+          customer_name: companyName || displayName,
+          department: selectedSchemeForApply.category || 'Business Advisory',
+          current_stage: 'Application Registered & Advisor Assigned',
+          required_loan_amount: reqAmt,
+          priority: 'Medium'
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.status) {
+        loadCustomerPortalData(customerEntity?.id, custCode, companyName);
+        setNewSchemeModalOpen(false);
+        showToast(`Application ${data.data?.case_code || ''} submitted & saved!`, 'success');
+        setActiveTab('cases');
+      } else {
+        showToast(data.message || 'Failed to submit application.', 'error');
+      }
+    } catch {
+      showToast('Network error submitting application.', 'error');
+    }
   };
 
   // Support ticket submit (Persists to MySQL)
@@ -364,7 +364,7 @@ export const CustomerPortal = () => {
       return;
     }
     try {
-      const res = await fetch('/api/v1/customer_portal.php?action=create_ticket', {
+      const res = await fetch(getApiUrl('api/v1/customer_portal.php?action=create_ticket'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
