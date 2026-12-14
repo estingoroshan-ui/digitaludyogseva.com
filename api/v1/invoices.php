@@ -52,9 +52,10 @@ try {
     try { $pdo->exec("ALTER TABLE invoices ADD COLUMN service_name VARCHAR(255) NULL"); } catch (Throwable $e) {}
     try { $pdo->exec("ALTER TABLE invoices ADD COLUMN payment_url TEXT NULL"); } catch (Throwable $e) {}
     try {
-        $fks = $pdo->query("SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'invoices' AND COLUMN_NAME = 'customer_id' AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN);
+        $fks = $pdo->query("SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'invoices' AND COLUMN_NAME IN ('customer_id', 'payment_id') AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN);
         foreach ($fks as $fk) { $pdo->exec("ALTER TABLE invoices DROP FOREIGN KEY `{$fk}`"); }
         $pdo->exec("ALTER TABLE invoices MODIFY COLUMN customer_id INT NULL");
+        $pdo->exec("ALTER TABLE invoices MODIFY COLUMN payment_id INT NULL DEFAULT NULL");
     } catch (Throwable $e) {}
 
     if ($action === 'list') {
