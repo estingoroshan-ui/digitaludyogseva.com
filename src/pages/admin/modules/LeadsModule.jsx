@@ -66,8 +66,73 @@ export const LeadsModule = () => {
   const [followupNote, setFollowupNote] = useState('');
   const [followupLeadId, setFollowupLeadId] = useState('');
   const [followupDate, setFollowupDate] = useState(new Date().toISOString().split('T')[0]);
+  const [convertModalLead, setConvertModalLead] = useState(null);
+  const [convertForm, setConvertForm] = useState({
+    name: '',
+    company_name: '',
+    mobile: '',
+    email: '',
+    city: 'Jaipur',
+    state: 'Rajasthan',
+    business_type: 'Proprietorship',
+    gstin: ''
+  });
+  const [converting, setConverting] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const isFollowupsRoute = currentPath === '/admin/follow-ups';
+
+  const openConvertModal = (leadObj) => {
+    setConvertForm({
+      name: leadObj?.name || '',
+      company_name: leadObj?.company || leadObj?.business_name || '',
+      mobile: leadObj?.phone || leadObj?.mobile || '',
+      email: leadObj?.email || '',
+      city: leadObj?.city || 'Jaipur',
+      state: leadObj?.state || 'Rajasthan',
+      business_type: 'Proprietorship',
+      gstin: ''
+    });
+    setConvertModalLead(leadObj);
+  };
+
+  const handleConfirmConvert = async (e) => {
+    e.preventDefault();
+    if (!convertForm.name.trim() || !convertForm.company_name.trim() || !convertForm.mobile.trim()) {
+      showToast('Contact Name, Business/Firm Name, and Mobile Number are required to convert!', 'error');
+      return;
+    }
+    setConverting(true);
+    try {
+      const custRes = await fetch(getApiUrl('api/v1/customers.php?action=create'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(convertForm)
+      });
+      const custData = await custRes.json();
+      if (!custRes.ok || !custData.status) {
+        showToast(custData.message || 'Failed to create Customer.', 'error');
+        setConverting(false);
+        return;
+      }
+
+      if (convertModalLead?.id) {
+        await fetch(getApiUrl('api/v1/leads.php'), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: convertModalLead.id, stage: 'Converted' })
+        }).catch(() => {});
+      }
+
+      setConvertModalLead(null);
+      setReloadTick(t => t + 1);
+      showToast(`Converted ${convertForm.company_name} to registered Customer!`, 'success');
+      navigate('/admin/customers');
+    } catch {
+      showToast('Network error converting lead.', 'error');
+    } finally {
+      setConverting(false);
+    }
+  };
 
   // Fetch leads from backend API (100% Production Mode)
   useEffect(() => {
@@ -103,6 +168,67 @@ export const LeadsModule = () => {
     qualified: activeLeads.filter(l => (l.stage || '').toLowerCase().includes('qualif') || (l.stage || '').toLowerCase().includes('eligib')).length,
     converted: activeLeads.filter(l => (l.stage || '').toLowerCase().includes('convert')).length
   };
+
+  const convertModalEl = convertModalLead ? (
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '16px' }}>
+      <div style={{ background: '#FFFFFF', borderRadius: '16px', maxWidth: '580px', width: '100%', padding: '24px', boxShadow: '0 20px 50px rgba(0,0,0,0.2)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid #E2E8F0', paddingBottom: '12px' }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: '800', color: '#002970' }}>Convert Lead to Registered Customer</h3>
+            <div style={{ fontSize: '0.8rem', color: '#64748B' }}>Enter mandatory business &amp; firm details before converting {convertModalLead.name}</div>
+          </div>
+          <button type="button" onClick={() => setConvertModalLead(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}>
+            <X size={20} />
+          </button>
+        </div>
+        <form onSubmit={handleConfirmConvert} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div className="paytm-form-group">
+            <label className="paytm-form-label">Contact Person Name *</label>
+            <input className="paytm-form-control" required value={convertForm.name} onChange={e => setConvertForm({ ...convertForm, name: e.target.value })} />
+          </div>
+          <div className="paytm-form-group">
+            <label className="paytm-form-label">Business / Firm Name *</label>
+            <input className="paytm-form-control" required placeholder="e.g. Ram Agro Enterprises" value={convertForm.company_name} onChange={e => setConvertForm({ ...convertForm, company_name: e.target.value })} />
+          </div>
+          <div className="paytm-form-group">
+            <label className="paytm-form-label">Mobile Number *</label>
+            <input className="paytm-form-control" required value={convertForm.mobile} onChange={e => setConvertForm({ ...convertForm, mobile: e.target.value })} />
+          </div>
+          <div className="paytm-form-group">
+            <label className="paytm-form-label">Email Address</label>
+            <input type="email" className="paytm-form-control" placeholder="client@company.in" value={convertForm.email} onChange={e => setConvertForm({ ...convertForm, email: e.target.value })} />
+          </div>
+          <div className="paytm-form-group">
+            <label className="paytm-form-label">Entity Constitution *</label>
+            <select className="paytm-form-control" value={convertForm.business_type} onChange={e => setConvertForm({ ...convertForm, business_type: e.target.value })}>
+              <option value="Proprietorship">Proprietorship</option>
+              <option value="Partnership">Partnership</option>
+              <option value="Private Limited">Private Limited</option>
+              <option value="LLP">LLP</option>
+            </select>
+          </div>
+          <div className="paytm-form-group">
+            <label className="paytm-form-label">GSTIN (Optional)</label>
+            <input className="paytm-form-control" placeholder="08XXXXX..." value={convertForm.gstin} onChange={e => setConvertForm({ ...convertForm, gstin: e.target.value })} />
+          </div>
+          <div className="paytm-form-group">
+            <label className="paytm-form-label">City *</label>
+            <input className="paytm-form-control" required value={convertForm.city} onChange={e => setConvertForm({ ...convertForm, city: e.target.value })} />
+          </div>
+          <div className="paytm-form-group">
+            <label className="paytm-form-label">State *</label>
+            <input className="paytm-form-control" required value={convertForm.state} onChange={e => setConvertForm({ ...convertForm, state: e.target.value })} />
+          </div>
+          <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px', borderTop: '1px solid #E2E8F0', paddingTop: '14px' }}>
+            <button type="button" onClick={() => setConvertModalLead(null)} className="paytm-btn paytm-btn-outline paytm-btn-sm">Cancel</button>
+            <button type="submit" disabled={converting} className="paytm-btn paytm-btn-primary paytm-btn-sm" style={{ background: '#16A34A' }}>
+              {converting ? 'Converting...' : 'Confirm & Convert to Customer'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  ) : null;
 
   // -------------------------------------------------------------
   // VIEW: CREATE LEAD (/admin/leads/create)
@@ -192,11 +318,15 @@ export const LeadsModule = () => {
       );
     }
     return (
-      <LeadDetailDossierView 
-        lead={currentLead}
-        navigate={navigate}
-        showToast={showToast}
-      />
+      <>
+        <LeadDetailDossierView 
+          lead={currentLead}
+          navigate={navigate}
+          showToast={showToast}
+          onConvertLead={openConvertModal}
+        />
+        {convertModalEl}
+      </>
     );
   }
 
@@ -870,7 +1000,7 @@ export const LeadsModule = () => {
                                 Check Eligibility
                               </div>
                               <div 
-                                onClick={() => { setActiveActionDropdown(null); showToast(`Converted ${lead.name} to Customer`, 'success'); navigate('/admin/customers'); }}
+                                onClick={() => { setActiveActionDropdown(null); openConvertModal(lead); }}
                                 style={{ padding: '8px 14px', fontSize: '0.82rem', cursor: 'pointer', color: '#16A34A', fontWeight: '700', borderTop: '1px solid #F1F5F9' }}
                               >
                                 Convert to Customer
@@ -887,6 +1017,8 @@ export const LeadsModule = () => {
           </table>
         </div>
       </div>
+
+      {convertModalEl}
     </div>
   );
 };
@@ -894,7 +1026,7 @@ export const LeadsModule = () => {
 // -------------------------------------------------------------
 // COMPONENT: FULL LEAD DETAIL DOSSIER (15-TAB WORKSPACE)
 // -------------------------------------------------------------
-const LeadDetailDossierView = ({ lead, navigate, showToast }) => {
+const LeadDetailDossierView = ({ lead, navigate, showToast, onConvertLead }) => {
   const [activeTab, setActiveTab] = useState('Overview');
 
   const tabs = [
@@ -949,10 +1081,7 @@ const LeadDetailDossierView = ({ lead, navigate, showToast }) => {
             </button>
             <button 
               type="button"
-              onClick={() => {
-                showToast(`Lead ${lead.name} converted to registered Customer.`, 'success');
-                navigate('/admin/customers');
-              }}
+              onClick={() => onConvertLead ? onConvertLead(lead) : navigate('/admin/customers')}
               className="paytm-btn paytm-btn-primary paytm-btn-sm"
               style={{ background: '#16A34A' }}
             >

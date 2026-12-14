@@ -31,76 +31,39 @@ export const PaytmDashboard = () => {
   const { navigate } = useRouter();
 
   const [stats, setStats] = useState({
-    totalLeads: 1248,
-    activeProjects: 86,
-    customers: 342,
-    revenue: 845000,
-    collectionsMonth: 265000,
-    outstandingMonth: 142000,
-    totalEmployees: 16,
-    presentToday: 14,
-    pendingDocs: 32,
+    totalLeads: 0,
+    activeProjects: 0,
+    customers: 0,
+    revenue: 0,
+    collectionsMonth: 0,
+    outstandingMonth: 0,
+    totalEmployees: 0,
+    presentToday: 0,
+    pendingDocs: 0,
     funnel: {
-      new_leads: 1248,
-      contacted: 890,
-      eligibility_checked: 550,
-      converted: 319
+      new_leads: 0,
+      contacted: 0,
+      eligibility_checked: 0,
+      converted: 0
     },
     tasks: {
-      pending_followups: 18,
-      document_verification: 12,
-      loan_applications: 8,
-      payment_reminders: 5
+      pending_followups: 0,
+      document_verification: 0,
+      loan_applications: 0,
+      payment_reminders: 0
     },
     schemeDistribution: [
-      { name: 'PMEGP Business Loans', percent: 45, count: 39, color: '#002970' },
-      { name: 'Pradhan Mantri MUDRA', percent: 30, count: 26, color: '#00BAF2' },
-      { name: 'CGTMSE Collateral-Free', percent: 15, count: 13, color: '#16A34A' },
-      { name: 'State MSME Subsidies', percent: 10, count: 8, color: '#7C3AED' }
+      { name: 'PMEGP Business Loans', percent: 0, count: 0, color: '#002970' },
+      { name: 'Pradhan Mantri MUDRA', percent: 0, count: 0, color: '#00BAF2' },
+      { name: 'CGTMSE Collateral-Free', percent: 0, count: 0, color: '#16A34A' },
+      { name: 'State MSME Subsidies', percent: 0, count: 0, color: '#7C3AED' }
     ],
-    recent_projects: [
-      {
-        id: 1,
-        customer_name: 'Sharma Agro Solutions Pvt. Ltd.',
-        scheme: 'PMEGP Agro Processing',
-        assigned_to: 'Loan Team',
-        status: 'In Progress',
-        amount: '₹25.00 Lakhs',
-        badgeClass: 'paytm-badge-sky'
-      },
-      {
-        id: 2,
-        customer_name: 'Amit Enterprises',
-        scheme: 'MUDRA Tarun Loan',
-        assigned_to: 'Credit Team',
-        status: 'Verification',
-        amount: '₹10.00 Lakhs',
-        badgeClass: 'paytm-badge-navy'
-      },
-      {
-        id: 3,
-        customer_name: 'ABC Manufacturing Pvt Ltd',
-        scheme: 'CGTMSE Expansion',
-        assigned_to: 'DPR Team',
-        status: 'Underwriting',
-        amount: '₹50.00 Lakhs',
-        badgeClass: 'paytm-badge-warning'
-      },
-      {
-        id: 4,
-        customer_name: 'Goyal Agro Tech',
-        scheme: 'State Cold Room Subsidy',
-        assigned_to: 'Sanction Desk',
-        status: 'Sanctioned',
-        amount: '₹15.00 Lakhs',
-        badgeClass: 'paytm-badge-success'
-      }
-    ]
+    recent_projects: []
   });
 
   const [isLoading, setIsLoading] = useState(true);
 
-  // Fetch real database records from backend API
+  // Fetch real database records from backend API (100% Production Mode)
   useEffect(() => {
     let isMounted = true;
     fetch(getApiUrl('api/v1/dashboard_stats.php'))
@@ -108,27 +71,33 @@ export const PaytmDashboard = () => {
       .then(res => {
         if (isMounted && res.status && res.data) {
           const d = res.data;
+          const m = d.metrics || {};
           setStats(prev => ({
             ...prev,
-            totalLeads: d.metrics.total_leads || 1248,
-            activeProjects: d.metrics.active_projects || 86,
-            customers: d.metrics.total_customers || 342,
-            revenue: d.metrics.consultancy_revenue || 845000,
+            totalLeads: m.total_leads ?? 0,
+            activeProjects: m.active_projects ?? 0,
+            customers: m.total_customers ?? 0,
+            revenue: m.consultancy_revenue ?? 0,
+            collectionsMonth: m.monthly_collections ?? 0,
+            outstandingMonth: m.outstanding_payments ?? 0,
+            totalEmployees: m.total_employees ?? 0,
+            presentToday: m.present_employees ?? 0,
+            pendingDocs: m.total_documents ?? 0,
             funnel: d.funnel || prev.funnel,
             tasks: d.tasks || prev.tasks,
-            recent_projects: (d.recent_projects && d.recent_projects.length > 0)
-              ? d.recent_projects.map((p, idx) => ({
+            recent_projects: Array.isArray(d.recent_projects)
+              ? d.recent_projects.map(p => ({
                   id: p.id,
                   customer_name: p.customer_name || p.project_name,
-                  scheme: p.scheme || 'PMEGP',
+                  scheme: p.scheme || 'Credit Desk',
                   assigned_to: p.assigned_to || 'Project Team',
                   status: p.status || 'In Progress',
-                  amount: prev.recent_projects[idx % prev.recent_projects.length]?.amount || '₹25.00L',
+                  amount: p.loan_amount ? `₹${(Number(p.loan_amount) / 100000).toFixed(2)}L` : '₹0',
                   badgeClass: p.status === 'Completed' || p.status === 'Sanctioned' ? 'paytm-badge-success' :
                               p.status === 'Verification' ? 'paytm-badge-navy' :
                               p.status === 'Pending' ? 'paytm-badge-warning' : 'paytm-badge-sky'
                 }))
-              : prev.recent_projects
+              : []
           }));
         }
       })
