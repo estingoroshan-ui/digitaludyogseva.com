@@ -49,7 +49,11 @@ try {
     try { $pdo->exec("ALTER TABLE payments ADD COLUMN customer_name VARCHAR(255) NULL"); } catch (Throwable $e) {}
     try { $pdo->exec("ALTER TABLE payments ADD COLUMN invoice_no VARCHAR(50) NULL"); } catch (Throwable $e) {}
     try { $pdo->exec("ALTER TABLE payments ADD COLUMN receiving_bank VARCHAR(120) NULL"); } catch (Throwable $e) {}
-    try { $pdo->exec("ALTER TABLE payments MODIFY COLUMN customer_id INT NULL"); } catch (Throwable $e) {}
+    try {
+        $fks = $pdo->query("SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'payments' AND COLUMN_NAME = 'customer_id' AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($fks as $fk) { $pdo->exec("ALTER TABLE payments DROP FOREIGN KEY `{$fk}`"); }
+        $pdo->exec("ALTER TABLE payments MODIFY COLUMN customer_id INT NULL");
+    } catch (Throwable $e) {}
 
     if ($action === 'list') {
         $stmt = $pdo->query("

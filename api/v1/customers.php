@@ -226,13 +226,21 @@ try {
             $userId = (int)($uChk->fetchColumn() ?: 0);
 
             if ($userId <= 0) {
+                // Resolve valid customer role_id from roles table (NULL if none exists to satisfy users_ibfk_1)
+                $custRoleId = null;
+                try {
+                    $rStmt = $pdo->query("SELECT id FROM roles WHERE LOWER(role_key) IN ('customer','client') OR LOWER(role_name) LIKE '%customer%' LIMIT 1");
+                    $foundR = $rStmt ? $rStmt->fetchColumn() : false;
+                    if ($foundR) $custRoleId = (int)$foundR;
+                } catch (Throwable $e) {}
+
                 $tempPass = 'Client@123';
                 $hash = password_hash($tempPass, PASSWORD_BCRYPT);
                 $uIns = $pdo->prepare("
                     INSERT INTO users (user_type, role_id, name, email, mobile, password_hash, status, created_at)
-                    VALUES ('customer', 17, ?, ?, ?, ?, 'active', NOW())
+                    VALUES ('customer', ?, ?, ?, ?, ?, 'active', NOW())
                 ");
-                $uIns->execute([$name, $userEmail, $mobile, $hash]);
+                $uIns->execute([$custRoleId, $name, $userEmail, $mobile, $hash]);
                 $userId = (int)$pdo->lastInsertId();
             }
 
