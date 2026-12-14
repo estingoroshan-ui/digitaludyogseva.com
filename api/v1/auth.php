@@ -125,9 +125,8 @@ try {
                     $newCustId = (int)$pdo->lastInsertId();
                     if ($newCustId > 0) {
                         $pdo->prepare("
-                            INSERT INTO customers (customer_code, user_id, name, company_name, email, mobile, state, city, status, created_at)
-                            VALUES ('CUST-2026-301', ?, 'Sharma Agro Enterprise', 'Sharma Agro & Food Solutions Pvt. Ltd.', ?, '9829099881', 'Rajasthan', 'Jaipur', 'active', NOW())
-                            ON DUPLICATE KEY UPDATE status = 'active'
+                            INSERT INTO customers (customer_code, user_id, name, company_name, email, mobile, state, city, created_at)
+                            VALUES ('CUST-2026-301', ?, 'Customer', 'Customer Enterprise', ?, '9829099881', 'Rajasthan', 'Jaipur', NOW())
                         ")->execute([$newCustId, $username]);
                     }
                 } catch (Exception $e) {}
@@ -446,8 +445,8 @@ try {
 
             // 3. Create Customer Record
             $stmtCust = $pdo->prepare("
-                INSERT INTO customers (customer_code, user_id, name, company_name, email, mobile, state, city, status, customer_type, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', 'business', NOW())
+                INSERT INTO customers (customer_code, user_id, name, company_name, email, mobile, state, city, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
             ");
             $stmtCust->execute([$custCode, $userId, $name, $company ?: $name, $email, $mobile, $state, $city]);
             $customerId = (int)$pdo->lastInsertId();

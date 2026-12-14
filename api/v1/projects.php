@@ -68,8 +68,8 @@ try {
                        c.sanctioned_amount, c.disbursed_amount, c.created_at,
                        COALESCE(cust.name, cust.company_name, 'Valued Customer') AS customer_name,
                        COALESCE(cust.mobile, '') AS customer_mobile,
-                       'Jaipur' AS customer_city,
-                       'Rajasthan' AS customer_state
+                       COALESCE(cust.city, '') AS customer_city,
+                       COALESCE(cust.state, '') AS customer_state
                 FROM cases c
                 LEFT JOIN customers cust ON c.customer_id = cust.id
                 {$whereClause}
@@ -161,6 +161,15 @@ try {
         } catch (Throwable $e) {}
         $projectName = trim($inputData['project_name'] ?? '');
         $customerId = !empty($inputData['customer_id']) ? (int)$inputData['customer_id'] : null;
+        $customerNameInput = trim($inputData['customer_name'] ?? '');
+        if (!$customerId && $customerNameInput !== '') {
+            try {
+                $cLookup = $pdo->prepare("SELECT id FROM customers WHERE company_name = ? OR name = ? LIMIT 1");
+                $cLookup->execute([$customerNameInput, $customerNameInput]);
+                $foundCid = (int)($cLookup->fetchColumn() ?: 0);
+                if ($foundCid > 0) $customerId = $foundCid;
+            } catch (Throwable $e) {}
+        }
         $department = trim($inputData['department'] ?? $inputData['scheme'] ?? 'Credit Appraisal Desk');
         $currentStage = trim($inputData['current_stage'] ?? '1. Digital Udyog Seva (Office Prep)');
         $priority = trim($inputData['priority'] ?? 'Medium');

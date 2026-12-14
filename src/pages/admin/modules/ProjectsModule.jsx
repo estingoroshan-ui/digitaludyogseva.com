@@ -175,6 +175,7 @@ export const ProjectsModule = () => {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 project_name: newProj.name || `${newProj.customer} - ${newProj.scheme}`,
+                customer_name: newProj.customer || '',
                 department: newProj.govtDepartment || newProj.scheme || 'Credit Appraisal Desk',
                 current_stage: stageObj.label,
                 required_loan_amount: Number(newProj.loanAmount || 0),
@@ -753,8 +754,8 @@ const CreateProjectView = ({ onCancel, onSave }) => {
     loanAmount: 2500000,
     stageNum: 1,
     subStatus: STAGE_OPTIONS[0].subStatuses[0],
-    internalDesk: 'Sales',
-    assignedTo: 'CA Rajesh Verma',
+    internalDesk: 'Operations',
+    assignedTo: 'Project Team',
     targetBank: 'State Bank of India (SBI)',
     deadline: '2026-12-31'
   });

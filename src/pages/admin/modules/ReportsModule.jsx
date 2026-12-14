@@ -27,15 +27,17 @@ export const ReportsModule = () => {
       .then(r => r.json())
       .then(res => {
         if (!isMounted || !res.status) return;
-        const sum = res.summary || {};
+        const payload = res.data || res;
+        const sum = payload.metrics || payload.summary || {};
         setSummary({
           totalLeads: Number(sum.total_leads || 0),
           totalCustomers: Number(sum.total_customers || 0),
           activeCases: Number(sum.active_projects || 0),
           totalRevenue: Number(sum.total_revenue || 0)
         });
-        if (Array.isArray(res.state_distribution)) {
-          setStateRows(res.state_distribution);
+        const stDist = payload.state_distribution || res.state_distribution;
+        if (Array.isArray(stDist)) {
+          setStateRows(stDist);
         }
       })
       .catch(() => {});

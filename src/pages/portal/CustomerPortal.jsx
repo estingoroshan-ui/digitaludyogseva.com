@@ -1299,7 +1299,13 @@ export const CustomerPortal = () => {
                         </td>
                         <td style={{ padding: '14px 18px', textAlign: 'right' }}>
                           <button
-                            onClick={() => showToast(`Downloading ${doc.title}...`, 'success')}
+                            onClick={() => {
+                              if (doc.downloadUrl && doc.downloadUrl !== '#') {
+                                window.open(getApiUrl(doc.downloadUrl), '_blank', 'noopener,noreferrer');
+                              } else {
+                                showToast('No file attachment available for this document yet.', 'info');
+                              }
+                            }}
                             style={{
                               padding: '6px 12px',
                               borderRadius: '6px',
@@ -1395,7 +1401,9 @@ export const CustomerPortal = () => {
                             </button>
                           ) : (
                             <button
-                              onClick={() => showToast(`Downloading GST Tax Invoice for ${inv.id}...`, 'success')}
+                              onClick={() => {
+                                window.open(getApiUrl(`api/v1/generate_pdf.php?type=invoice&id=${encodeURIComponent(inv.id)}&mode=inline`), '_blank', 'noopener,noreferrer');
+                              }}
                               style={{
                                 padding: '6px 12px',
                                 borderRadius: '6px',

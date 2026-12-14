@@ -43,6 +43,19 @@ try {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
 
+    try {
+        $cols = $pdo->query("SHOW COLUMNS FROM loan_schemes")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('scheme_code', $cols)) $pdo->exec("ALTER TABLE loan_schemes ADD COLUMN scheme_code VARCHAR(50) NULL");
+        if (!in_array('name', $cols)) $pdo->exec("ALTER TABLE loan_schemes ADD COLUMN name VARCHAR(255) NULL");
+        if (!in_array('ministry', $cols)) $pdo->exec("ALTER TABLE loan_schemes ADD COLUMN ministry VARCHAR(255) NULL");
+        if (!in_array('type', $cols)) $pdo->exec("ALTER TABLE loan_schemes ADD COLUMN type VARCHAR(100) NULL");
+        if (!in_array('subsidy_percent', $cols)) $pdo->exec("ALTER TABLE loan_schemes ADD COLUMN subsidy_percent VARCHAR(80) NULL");
+        if (!in_array('max_project_cost', $cols)) $pdo->exec("ALTER TABLE loan_schemes ADD COLUMN max_project_cost VARCHAR(80) NULL");
+        if (!in_array('own_contribution', $cols)) $pdo->exec("ALTER TABLE loan_schemes ADD COLUMN own_contribution VARCHAR(80) NULL");
+        if (!in_array('target_sector', $cols)) $pdo->exec("ALTER TABLE loan_schemes ADD COLUMN target_sector VARCHAR(120) NULL");
+        if (!in_array('eligibility_criteria', $cols)) $pdo->exec("ALTER TABLE loan_schemes ADD COLUMN eligibility_criteria TEXT NULL");
+    } catch (Throwable $e) {}
+
     if ($action === 'list') {
         $stmt = $pdo->query("SELECT * FROM loan_schemes ORDER BY id ASC");
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);

@@ -296,27 +296,35 @@ class PdfInvoiceGenerator {
     // =========================================================================
     public function generateScorecardPdf($scorecard, $applicant) {
         $scoreNo = $scorecard['score_no'] ?? 'SC-2026-101';
-        $appName = $applicant['name'] ?? $applicant['business_name'] ?? 'Amit Enterprises';
-        $scheme = $scorecard['scheme'] ?? 'PMEGP Subsidy Loan Scheme';
-        $score = (int)($scorecard['score'] ?? 84);
-        $subsidyPercent = $scorecard['subsidy'] ?? '35%';
-        $maxSubsidy = $scorecard['max_subsidy'] ?? 'Rs. 17.50 Lakhs';
-        $loanRequired = $scorecard['loan_amount'] ?? 'Rs. 25.00 Lakhs';
-        $dscr = $scorecard['dscr'] ?? '1.85x';
+        $appName = !empty($applicant['business_name']) ? $applicant['business_name'] : (!empty($applicant['name']) ? $applicant['name'] : 'Applicant');
+        $scheme = $scorecard['scheme'] ?? 'MSME Loan / Subsidy Scheme';
+        $score = (int)($scorecard['score'] ?? 0);
+        $subsidyPercent = $scorecard['subsidy'] ?? 'As per Scheme';
+        $maxSubsidy = $scorecard['max_subsidy'] ?? 'N/A';
+        $loanRequired = $scorecard['loan_amount'] ?? 'N/A';
+        $dscr = $scorecard['dscr'] ?? 'N/A';
+
+        $gradeText = $score >= 80
+            ? 'GRADE A: PRIME BANKABLE TIER - HIGH APPROVAL PROBABILITY'
+            : ($score >= 65
+                ? 'GRADE B+: STRONG VIABILITY - RECOMMENDED FOR SUBMISSION'
+                : ($score >= 50
+                    ? 'GRADE B: MODERATE VIABILITY - IMPROVEMENTS ADVISED'
+                    : 'GRADE C: HIGH RISK - STRUCTURING REQUIRED'));
 
         $stream = "";
         $stream .= "q 0 0.16 0.44 rg 0 760 595.28 82 re f Q\n";
         $stream .= "BT /F2 18 Tf 1 1 1 rg 40 805 Td (DIGITAL UDYOG SEVA) Tj ET\n";
-        $stream .= "BT /F1 9 Tf 0.85 0.92 1 rg 40 790 Td (Government Scheme Credit Appraisal & 100-Point Feasibility Scorecard) Tj ET\n";
+        $stream .= "BT /F1 9 Tf 0.85 0.92 1 rg 40 790 Td (Applicant: " . self::escapePdf($appName) . " | 100-Point Feasibility Scorecard) Tj ET\n";
         $stream .= "BT /F2 11 Tf 1 1 1 rg 400 805 Td (CREDIT SCORECARD) Tj ET\n";
-        $stream .= "BT /F1 8.5 Tf 0.85 0.92 1 rg 400 790 Td (Appraisal ID: {$scoreNo}) Tj ET\n";
+        $stream .= "BT /F1 8.5 Tf 0.85 0.92 1 rg 400 790 Td (Appraisal ID: " . self::escapePdf($scoreNo) . ") Tj ET\n";
 
         // Score Highlight Circle / Box
         $stream .= "q 0.92 0.98 0.94 rg 40 640 515 105 re f Q\n";
         $stream .= "q 0.1 0.65 0.3 RG 1.5 w 40 640 515 105 re S Q\n";
         $stream .= "BT /F2 12 Tf 0 0.16 0.44 rg 60 720 Td (OVERALL FEASIBILITY SCORE) Tj ET\n";
         $stream .= "BT /F2 36 Tf 0.08 0.64 0.29 rg 60 675 Td ({$score} / 100) Tj ET\n";
-        $stream .= "BT /F2 10 Tf 0.08 0.64 0.29 rg 60 655 Td (GRADE A: PRIME BANKABLE TIER - HIGH APPROVAL PROBABILITY) Tj ET\n";
+        $stream .= "BT /F2 9.5 Tf 0.08 0.64 0.29 rg 60 655 Td ({$gradeText}) Tj ET\n";
 
         $stream .= "BT /F2 9 Tf 0 0.16 0.44 rg 320 720 Td (SCHEME ELIGIBILITY BENCHMARKS) Tj ET\n";
         $stream .= "BT /F1 9 Tf 0.2 0.2 0.2 rg 320 702 Td (Scheme: {$scheme}) Tj ET\n";

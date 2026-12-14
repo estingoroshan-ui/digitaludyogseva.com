@@ -121,7 +121,13 @@ export const ClientBillingManager = ({ customer }) => {
 
   // Generate, Save & Print Bill
   const handleSaveAndPrintBill = (doPrint = true) => {
-    const buyer = partiesList.find(p => p.id === selectedBuyerId) || partiesList[0];
+    const buyer = partiesList.find(p => p.id === selectedBuyerId) || partiesList[0] || {
+      name: 'Walk-in Buyer',
+      gstin: '',
+      address: '',
+      city: '',
+      phone: ''
+    };
     const newBillNo = `${clientCompany.billPrefix}${String(clientCompany.nextBillSerial).padStart(3, '0')}`;
     
     const newBillObj = {

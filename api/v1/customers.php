@@ -168,8 +168,8 @@ try {
         // Fetch linked invoices from DB
         $invoices = [];
         try {
-            $invStmt = $pdo->prepare("SELECT id, invoice_no, DATE_FORMAT(created_at, '%Y-%m-%d') AS date, total_amount AS amount, status, service_name AS service FROM invoices WHERE customer_id = ? ORDER BY id DESC");
-            $invStmt->execute([$customer['id']]);
+            $invStmt = $pdo->prepare("SELECT id, invoice_no, DATE_FORMAT(created_at, '%Y-%m-%d') AS date, total_amount AS amount, status, service_name AS service FROM invoices WHERE customer_id = ? OR customer_name = ? OR customer_name = ? ORDER BY id DESC");
+            $invStmt->execute([$customer['id'], $customer['name'] ?? '', $customer['company_name'] ?? '']);
             $invoices = $invStmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (Throwable $e) {}
 

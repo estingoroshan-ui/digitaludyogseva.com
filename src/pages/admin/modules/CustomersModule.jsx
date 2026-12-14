@@ -1329,22 +1329,44 @@ const Customer360View = ({ customer, navigate, showToast }) => {
               <button type="button" onClick={() => setPaymentModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
             </div>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 if (!newPayment.amount) return;
+                const amt = Number(newPayment.amount);
+                try {
+                  const res = await fetch(getApiUrl('api/v1/payments.php?action=record_payment'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      customer_id: customer.id,
+                      customer_name: customer.company_name || customer.name,
+                      amount: amt,
+                      payment_mode: newPayment.mode || 'UPI',
+                      reference_no: newPayment.ref || `TXN-${Date.now().toString().slice(-6)}`
+                    })
+                  });
+                  const data = await res.json();
+                  if (!res.ok || !data.status) {
+                    showToast(data.message || 'Failed to record payment.', 'error');
+                    return;
+                  }
+                } catch {
+                  showToast('Network error recording payment.', 'error');
+                  return;
+                }
                 setPaymentsList([{
                   id: `PAY-${Math.floor(100 + Math.random() * 899)}`,
                   date: new Date().toISOString().split('T')[0],
                   mode: newPayment.mode,
                   ref: newPayment.ref || `TXN${Date.now().toString().slice(-6)}`,
-                  amount: Number(newPayment.amount),
+                  amount: amt,
                   status: 'Cleared',
                   remarks: newPayment.remarks || 'Consultancy Fee Payment'
                 }, ...paymentsList]);
                 setNewPayment({ amount: '', mode: 'UPI / PhonePe', ref: '', remarks: '' });
                 setPaymentModalOpen(false);
                 setActiveTab('Payments');
-                showToast('Payment recorded & added to Ledger!', 'success');
+                showToast('Payment saved to MySQL & added to Ledger!', 'success');
               }}
               style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}
             >
@@ -1396,25 +1418,21 @@ const Customer360View = ({ customer, navigate, showToast }) => {
               </div>
               <div className="paytm-form-group mb-3">
                 <label className="paytm-form-label">Consultancy Particulars</label>
-                <input type="text" defaultValue="PMEGP Scheme Detailed Project Report (DPR) & CMA Data" className="paytm-form-control" />
+                <input
+                  type="text"
+                  id="c360-inv-service"
+                  defaultValue="PMEGP Scheme Detailed Project Report (DPR) & CMA Data"
+                  className="paytm-form-control"
+                />
               </div>
               <div className="paytm-form-group mb-3">
                 <label className="paytm-form-label">Taxable Consultancy Fee (INR)</label>
-                <input type="number" defaultValue="25000" className="paytm-form-control" />
-              </div>
-              <div style={{ background: '#F8FAFC', padding: '12px', borderRadius: '8px', fontSize: '0.85rem', marginBottom: '16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748B' }}>
-                  <span>CGST (9%):</span>
-                  <span>₹2,250.00</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748B', marginTop: '4px' }}>
-                  <span>SGST (9%):</span>
-                  <span>₹2,250.00</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '800', color: '#002970', marginTop: '8px', borderTop: '1px solid #E2E8F0', paddingTop: '6px' }}>
-                  <span>Total Payable:</span>
-                  <span>₹29,500.00</span>
-                </div>
+                <input
+                  type="number"
+                  id="c360-inv-subtotal"
+                  defaultValue="25000"
+                  className="paytm-form-control"
+                />
               </div>
               <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
                 <button type="button" onClick={() => setInvoiceModalOpen(false)} className="paytm-btn paytm-btn-outline paytm-btn-sm">
@@ -1422,9 +1440,46 @@ const Customer360View = ({ customer, navigate, showToast }) => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setInvoiceModalOpen(false);
-                    showToast('Tax invoice generated and dispatched to client ledger.', 'success');
+                  onClick={async () => {
+                    const svcEl = document.getElementById('c360-inv-service');
+                    const subEl = document.getElementById('c360-inv-subtotal');
+                    const svc = svcEl?.value || 'MSME Consultancy Service';
+                    const sub = Number(subEl?.value || 0);
+                    if (sub <= 0) {
+                      showToast('Please enter a valid consultancy fee.', 'error');
+                      return;
+                    }
+                    try {
+                      const res = await fetch(getApiUrl('api/v1/invoices.php?action=create'), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          customer_id: customer.id,
+                          customer_name: customer.company_name || customer.name,
+                          customer_email: customer.email || '',
+                          service_name: svc,
+                          subtotal: sub
+                        })
+                      });
+                      const data = await res.json();
+                      if (res.ok && data.status) {
+                        setCustomerInvoices(prev => [{
+                          id: data.data?.id || Date.now(),
+                          invoice_no: data.data?.invoice_no,
+                          date: new Date().toISOString().split('T')[0],
+                          service: svc,
+                          amount: data.data?.total_amount || Math.round(sub * 1.18),
+                          status: 'issued'
+                        }, ...prev]);
+                        setInvoiceModalOpen(false);
+                        setActiveTab('Invoices');
+                        showToast(`Invoice ${data.data?.invoice_no || ''} saved to database!`, 'success');
+                      } else {
+                        showToast(data.message || 'Failed to generate invoice.', 'error');
+                      }
+                    } catch {
+                      showToast('Network error creating invoice.', 'error');
+                    }
                   }}
                   className="paytm-btn paytm-btn-primary paytm-btn-sm"
                 >

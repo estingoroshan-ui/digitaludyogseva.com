@@ -207,7 +207,7 @@ export const BankPresentationModal = ({ isOpen, onClose, data }) => {
           <table style={tableStyle}>
             <tbody>
               <tr><td style={tdLabelStyle}>{isHi ? 'पूरा नाम / पिता-पति' : 'Applicant / Guardian'}</td><td style={tdValStyle}>{data.customerName} {data.guardianName ? `(S/o / W/o ${data.guardianName})` : ''}</td></tr>
-              <tr><td style={tdLabelStyle}>{isHi ? 'संपर्क एवं ईमेल' : 'Mobile & Email'}</td><td style={tdValStyle}>{data.applicantMobile} • {data.applicantEmail || 'On Record'}</td></tr>
+              <tr><td style={tdLabelStyle}>{isHi ? 'संपर्क एवं ईमेल' : 'Mobile, WhatsApp & Email'}</td><td style={tdValStyle}>{data.applicantMobile}{data.whatsappNo ? ` / WA: ${data.whatsappNo}` : ''} • {data.applicantEmail || 'On Record'}</td></tr>
               <tr><td style={tdLabelStyle}>{isHi ? 'सामाजिक श्रेणी एवं लिंग' : 'Category & Gender'}</td><td style={tdValStyle}>{data.socialCategory} • {data.applicantGender}</td></tr>
               <tr><td style={tdLabelStyle}>{isHi ? 'शैक्षणिक योग्यता' : 'Educational Qualification'}</td><td style={tdValStyle}>{data.educationLevel}</td></tr>
               <tr><td style={tdLabelStyle}>{isHi ? 'आश्रित परिवार सदस्य (Dependents)' : 'Family Dependents'}</td><td style={tdValStyle}>{data.dependentsCount} {isHi ? 'सदस्य' : 'Members'} (Household Size: {data.familyMembersCount})</td></tr>
@@ -222,10 +222,12 @@ export const BankPresentationModal = ({ isOpen, onClose, data }) => {
             {isHi ? 'CHAPTER 3 & 4 – मौजूदा व्यवसाय विश्लेषण एवं प्रस्तावित परियोजना' : 'CHAPTER 3 & 4 – EXISTING BUSINESS ANALYSIS & PROPOSED PROJECT'}
           </h2>
           <p>
-            <strong>{isHi ? 'फर्म एवं स्वामित्व:' : 'Constitution & Premises:'}</strong> {data.constitution} • {data.premisesType} Premises at {data.applicantDistrict}, {data.applicantState}.{' '}
+            <strong>{isHi ? 'फर्म एवं स्वामित्व:' : 'Constitution & Premises:'}</strong> {data.constitution} • {data.premisesType} Premises at {data.businessAddress || `${data.applicantDistrict}, ${data.applicantState}`}.{' '}
+            {data.alreadyBusinessActivity ? `Existing Activity: ${data.alreadyBusinessActivity}. ` : ''}
             {Number(data.existingInvestment) > 0
               ? (isHi ? `वर्तमान व्यवसाय में लगभग ${fmtLakh(data.existingInvestment)} का निवेश पहले से कार्यशील है।` : `An existing investment of ${fmtLakh(data.existingInvestment)} is already deployed in working operations.`)
               : (isHi ? 'यह एक नवीन स्टार्टअप / प्रथम-पीढ़ी उद्यम प्रस्ताव है।' : 'This is a structured new enterprise / startup project.')}
+            {data.pastSubsidyAvailed ? ` Past Subsidy (5 Yrs): ${data.pastSubsidyAvailed}.` : ''}
           </p>
           <p>
             <strong>{isHi ? 'प्रस्तावित गतिविधि:' : 'Proposed Activity:'}</strong> {data.proposedProjectTitle || data.industrySector} — {isHi ? `अनुमानित वार्षिक टर्नओवर ${fmtLakh(data.expectedAnnualTurnover)} एवं शुद्ध लाभ मार्जिन ${data.expectedNetProfitMargin}% है।` : `Projected annual turnover is ${fmtLakh(data.expectedAnnualTurnover)} with an estimated net margin of ${data.expectedNetProfitMargin}%.`}
@@ -306,7 +308,7 @@ export const BankPresentationModal = ({ isOpen, onClose, data }) => {
           <table style={tableStyle}>
             <tbody>
               <tr><td style={tdLabelStyle}>{isHi ? 'बैंक खाता विवरण' : 'Primary Bank Accounts'}</td><td style={tdValStyle}>{data.bankAccountDetails || data.preferredBank}</td></tr>
-              <tr><td style={tdLabelStyle}>{isHi ? 'पिछला / वर्तमान ऋण स्थिति' : 'Existing / Past Loan Status'}</td><td style={tdValStyle}>{data.hasExistingLoan} {data.hasExistingLoan === 'Yes' ? `(Outstanding: ${fmtNum(data.existingLoanAmount)}, Status: ${data.loanRepaymentStatus}, EMI: ${fmtNum(data.currentMonthlyEmi)}/mo)` : '(Zero Active Debt)'}</td></tr>
+              <tr><td style={tdLabelStyle}>{isHi ? 'पिछला / वर्तमान ऋण स्थिति' : 'Existing / Past Loan Status'}</td><td style={tdValStyle}>{data.hasExistingLoan} {(data.hasExistingLoan === 'Yes' || Number(data.pastLoanAmount || data.existingLoanAmount) > 0) ? `(Past/Existing: ${fmtNum(data.pastLoanAmount || data.existingLoanAmount)}, Status: ${data.loanRepaymentStatus}${data.presentLoanDetails ? `, Details: ${data.presentLoanDetails}` : ''}, EMI: ${fmtNum(data.currentMonthlyEmi)}/mo)` : '(Zero Active Debt)'}</td></tr>
               <tr><td style={tdLabelStyle}>{isHi ? 'ITR एवं नवीनतम टर्नओवर' : 'ITR History & Latest Turnover'}</td><td style={tdValStyle}>ITR: {data.itrYearsFiled} • Latest Turnover: {fmtLakh(data.latestTurnover)} • GST: {data.gstFiledStatus}</td></tr>
               <tr><td style={tdLabelStyle}>{isHi ? 'मासिक स्वयं की आय (Self Income)' : 'Monthly Self Income'}</td><td style={tdValStyle}>{fmtNum(data.monthlySelfIncome)} / month</td></tr>
               <tr><td style={tdLabelStyle}>{isHi ? 'वार्षिक व्यवसाय आय' : 'Annual Business Income'}</td><td style={tdValStyle}>{fmtNum(data.businessAnnualIncome)} / year</td></tr>

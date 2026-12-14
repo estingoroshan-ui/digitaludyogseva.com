@@ -211,12 +211,14 @@ export const EligibilityScorecardModule = () => {
     try {
       const payload = {
         customerName, firmName, applicantMobile, whatsappNo, applicantEmail, applicantAge, applicantGender, socialCategory,
-        exactCibilScore, anyDpdSettlement, alreadyBusinessActivity, existingInvestment, industrySector, businessAddress,
-        premisesType, pastSubsidyAvailed, bankAccountDetails, hasExistingLoan, pastLoanAmount, loanRepaymentStatus,
-        presentLoanDetails, machineryCost, buildingCost, workingCapital, itrYearsFiled, latestTurnover,
-        collateralOffered, collateralValue, fdInsuranceDetails, landPropertyValue, machineryAssetValue, otherAssetValue,
-        totalLiabilities, netWorthValue, locationAdvantage, marketTieups, marketTieupDetails, monthlySelfIncome,
-        businessAnnualIncome, familyOtherIncome, dependentsCount, educationLevel, pastExperienceYears, consultantNotes, targetScheme
+        applicantState, applicantDistrict, exactCibilScore, anyDpdSettlement, alreadyBusinessActivity, existingInvestment,
+        industrySector, businessAddress, premisesType, pastSubsidyAvailed, bankAccountDetails, hasExistingLoan,
+        pastLoanAmount, existingLoanAmount, loanRepaymentStatus, presentLoanDetails, machineryCost, buildingCost,
+        workingCapital, totalProjectCost, pmegpSubsidyAmount, pmegpSubsidyPercent, dscr: dscrRatio, itrYearsFiled,
+        latestTurnover, collateralOffered, collateralValue, fdInsuranceDetails, landPropertyValue, machineryAssetValue,
+        otherAssetValue, totalLiabilities, netWorthValue, locationAdvantage, marketTieups, marketTieupDetails,
+        monthlySelfIncome, businessAnnualIncome, familyOtherIncome, dependentsCount, educationLevel, pastExperienceYears,
+        consultantNotes, targetScheme
       };
       const res = await fetch(getApiUrl('api/v1/scorecards.php?action=save'), {
         method: 'POST',
@@ -320,9 +322,9 @@ export const EligibilityScorecardModule = () => {
 
   // Bank Presentation & Score Card Physical Form Intake State
   const [showBankPresentation, setShowBankPresentation] = useState(false);
-  const [firmName, setFirmName] = useState('Sharma Agro Solutions Pvt. Ltd.');
+  const [firmName, setFirmName] = useState('');
   const [guardianName, setGuardianName] = useState('');
-  const [applicantEmail, setApplicantEmail] = useState('contact@sharmaagro.in');
+  const [applicantEmail, setApplicantEmail] = useState('');
   const [exactCibilScore, setExactCibilScore] = useState('748');
   const [anyDpdSettlement, setAnyDpdSettlement] = useState('No');
   const [premisesType, setPremisesType] = useState('Own');
@@ -754,6 +756,7 @@ export const EligibilityScorecardModule = () => {
               <div style={{ marginBottom: '16px', background: '#F8FAFC', padding: '12px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
                 <div style={{ fontSize: '0.82rem', fontWeight: '800', color: '#002970', marginBottom: '8px', textDecoration: 'underline' }}>4. Collateral &amp; Assets (with Proof)</div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
+                  <div><label className="paytm-form-label">Collateral Security?</label><select className="paytm-form-control" value={collateralOffered} onChange={e => setCollateralOffered(e.target.value)}><option value="No">No (Collateral-Free)</option><option value="Collateral-Free via CGTMSE Guarantee">CGTMSE Guarantee</option><option value="Self Property Mortgaged">Yes (Self Property)</option><option value="Third Party Guarantor">Yes (Third Party)</option></select></div>
                   <div><label className="paytm-form-label">Collateral Value (Rs.)</label><input type="number" className="paytm-form-control" value={collateralValue} onChange={e => setCollateralValue(e.target.value)} /></div>
                   <div><label className="paytm-form-label">FD / Insurance / KCC</label><input className="paytm-form-control" value={fdInsuranceDetails} onChange={e => setFdInsuranceDetails(e.target.value)} placeholder="e.g. KCC / FD 10L" /></div>
                   <div><label className="paytm-form-label">Land / Property (Rs.)</label><input type="number" className="paytm-form-control" value={landPropertyValue} onChange={e => setLandPropertyValue(e.target.value)} /></div>
@@ -1195,6 +1198,7 @@ export const EligibilityScorecardModule = () => {
                     onChange={(e) => setCollateralOffered(e.target.value)}
                     style={{ width: '100%', padding: '10px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.88rem' }}
                   >
+                    <option value="No">No Collateral (Unsecured)</option>
                     <option value="Collateral-Free via CGTMSE Guarantee">Collateral-Free via CGTMSE Guarantee</option>
                     <option value="Self Property Mortgaged">Residential / Industrial Property</option>
                     <option value="Third Party Guarantor">Third Party Guarantor</option>
@@ -1469,6 +1473,56 @@ export const EligibilityScorecardModule = () => {
                   style={{ padding: '10px 22px', background: '#002970', color: '#FFFFFF', border: 'none', borderRadius: '8px', fontWeight: '800', cursor: 'pointer' }}
                 >
                   Generate 11-Chapter Bank Presentation Report →
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 8: 100-POINT SCORECARD BREAKDOWN */}
+          {assessmentStep === 8 && (
+            <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '14px', padding: '24px', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F1F5F9', paddingBottom: '14px', marginBottom: '18px' }}>
+                <div>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#002970', margin: 0 }}>
+                    100-Point MSME Credit &amp; Subsidy Scorecard
+                  </h3>
+                  <div style={{ fontSize: '0.8rem', color: '#64748B', marginTop: '2px' }}>
+                    Live weighted evaluation across Promoter, Financials, CIBIL &amp; Scheme Readiness
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '1.75rem', fontWeight: '900', color: totalScorecardPoints >= 75 ? '#16A34A' : totalScorecardPoints >= 55 ? '#008BCB' : '#D97706' }}>
+                    {totalScorecardPoints} / 100
+                  </div>
+                  <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#475569' }}>{riskBand}</div>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B' }}>Applicant / Firm</div>
+                  <div style={{ fontWeight: '700', color: '#002970' }}>{firmName || customerName || 'Not Specified'}</div>
+                </div>
+                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B' }}>Total Project Cost &amp; Subsidy</div>
+                  <div style={{ fontWeight: '700', color: '#16A34A' }}>₹{totalProjectCost.toLocaleString('en-IN')} ({pmegpSubsidyPercent}% Subsidy)</div>
+                </div>
+                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B' }}>CIBIL &amp; Repayment Status</div>
+                  <div style={{ fontWeight: '700', color: '#002970' }}>{exactCibilScore || 'N/A'} • {loanRepaymentStatus}</div>
+                </div>
+                <div style={{ padding: '12px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B' }}>Eligibility Assessment Fee</div>
+                  <div style={{ fontWeight: '700', color: '#002970' }}>₹{eligibilityFee.toLocaleString('en-IN')} ({totalProjectCost < 1000000 ? '< ₹10L Slab' : '≥ ₹10L Slab'})</div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button type="button" onClick={() => setAssessmentStep(0)} style={{ padding: '10px 18px', background: '#F1F5F9', color: '#002970', border: '1px solid #CBD5E1', borderRadius: '8px', fontWeight: '700', cursor: 'pointer' }}>
+                  ← Back to Full Intake Sheet
+                </button>
+                <button type="button" onClick={() => setShowBankPresentation(true)} style={{ padding: '10px 18px', background: '#002970', color: '#FFFFFF', border: 'none', borderRadius: '8px', fontWeight: '700', cursor: 'pointer' }}>
+                  Open 11-Chapter Bank Brief
                 </button>
               </div>
             </div>
@@ -1773,7 +1827,13 @@ export const EligibilityScorecardModule = () => {
           firmName,
           guardianName,
           applicantMobile,
+          whatsappNo,
           applicantEmail,
+          alreadyBusinessActivity,
+          businessAddress,
+          pastSubsidyAvailed,
+          pastLoanAmount,
+          presentLoanDetails,
           applicantAge,
           applicantGender,
           socialCategory,
