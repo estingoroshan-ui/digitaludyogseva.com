@@ -111,11 +111,22 @@ export const ProjectsModule = () => {
   const detailMatch = !isCreateRoute && !editMatch ? matchPath('/admin/projects/:id') : null;
 
   const [projectsList, setProjectsList] = useState([]);
+  const [customersList, setCustomersList] = useState([]);
+  const [projectTasks, setProjectTasks] = useState([]);
+  const [taskForm, setTaskForm] = useState({ title: '', assigned_to: '', due_date: '', priority: 'Medium' });
   const [reloadTick, setReloadTick] = useState(0);
   const [activeCustomFilter, setActiveCustomFilter] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
+    fetch(getApiUrl('api/v1/customers.php?action=list'))
+      .then(res => res.json())
+      .then(res => {
+        if (isMounted && res.status && Array.isArray(res.data)) {
+          setCustomersList(res.data);
+        }
+      })
+      .catch(() => {});
     fetch(getApiUrl('api/v1/projects.php?action=list'))
       .then(res => res.json())
       .then(res => {
@@ -163,9 +174,28 @@ export const ProjectsModule = () => {
   // -------------------------------------------------------------
   // VIEW: CREATE PROJECT (/admin/projects/create)
   // -------------------------------------------------------------
+  const detailProjId = detailMatch ? (detailMatch.params?.id || detailMatch.id) : null;
+  useEffect(() => {
+    if (!detailProjId) {
+      setProjectTasks([]);
+      return;
+    }
+    let isMounted = true;
+    fetch(getApiUrl(`api/v1/projects.php?action=list_tasks&project_id=${detailProjId}`))
+      .then(r => r.json())
+      .then(res => {
+        if (isMounted && res.status && Array.isArray(res.data)) {
+          setProjectTasks(res.data);
+        }
+      })
+      .catch(() => {});
+    return () => { isMounted = false; };
+  }, [detailProjId]);
+
   if (isCreateRoute) {
     return (
       <CreateProjectView
+        customersList={customersList}
         onCancel={() => navigate('/admin/projects')}
         onSave={async (newProj) => {
           const stageObj = STAGE_OPTIONS.find(s => s.id === Number(newProj.stageNum)) || STAGE_OPTIONS[0];
@@ -175,6 +205,7 @@ export const ProjectsModule = () => {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 project_name: newProj.name || `${newProj.customer} - ${newProj.scheme}`,
+                customer_id: newProj.customer_id ? Number(newProj.customer_id) : null,
                 customer_name: newProj.customer || '',
                 department: newProj.govtDepartment || newProj.scheme || 'Credit Appraisal Desk',
                 current_stage: stageObj.label,
@@ -546,6 +577,132 @@ export const ProjectsModule = () => {
 
           </div>
         </div>
+
+        {/* Project Tasks & Action Checklist (Persisted in MySQL) */}
+        <div className="paytm-card" style={{ padding: '22px' }}>
+          <h3 style={{ fontSize: '1.08rem', fontWeight: '800', color: '#002970', margin: '0 0 14px 0' }}>
+            Project Tasks &amp; Action Checklist ({projectTasks.length})
+          </h3>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!taskForm.title.trim()) return;
+              try {
+                const res = await fetch(getApiUrl('api/v1/projects.php?action=add_task'), {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    project_id: project.id,
+                    title: taskForm.title.trim(),
+                    assigned_to: taskForm.assigned_to.trim() || project.assignedTo || 'Project Team',
+                    due_date: taskForm.due_date || null,
+                    priority: taskForm.priority
+                  })
+                });
+                const d = await res.json();
+                if (res.ok && d.status && d.data) {
+                  setProjectTasks(prev => [d.data, ...prev]);
+                  setTaskForm({ title: '', assigned_to: '', due_date: '', priority: 'Medium' });
+                  showToast('Project task saved to database!', 'success');
+                } else {
+                  showToast(d.message || 'Failed to add task.', 'error');
+                }
+              } catch {
+                showToast('Network error adding task.', 'error');
+              }
+            }}
+            style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 0.8fr auto', gap: '10px', alignItems: 'end', marginBottom: '16px' }}
+          >
+            <div>
+              <label className="paytm-form-label">Task Title *</label>
+              <input
+                type="text"
+                required
+                className="paytm-form-control"
+                placeholder="e.g. Collect Bank Statement & Finalize DPR"
+                value={taskForm.title}
+                onChange={e => setTaskForm({ ...taskForm, title: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="paytm-form-label">Assigned To</label>
+              <input
+                type="text"
+                className="paytm-form-control"
+                placeholder="Staff Name"
+                value={taskForm.assigned_to}
+                onChange={e => setTaskForm({ ...taskForm, assigned_to: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="paytm-form-label">Due Date</label>
+              <input
+                type="date"
+                className="paytm-form-control"
+                value={taskForm.due_date}
+                onChange={e => setTaskForm({ ...taskForm, due_date: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="paytm-form-label">Priority</label>
+              <select
+                className="paytm-form-control"
+                value={taskForm.priority}
+                onChange={e => setTaskForm({ ...taskForm, priority: e.target.value })}
+              >
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+            <button type="submit" className="paytm-btn paytm-btn-primary paytm-btn-sm" style={{ height: '40px' }}>
+              + Add Task
+            </button>
+          </form>
+
+          {projectTasks.length === 0 ? (
+            <div style={{ padding: '18px', textAlign: 'center', color: '#64748B', fontSize: '0.86rem', background: '#F8FAFC', borderRadius: '8px' }}>
+              No tasks added to this project yet.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {projectTasks.map(tk => {
+                const isDone = String(tk.status).toLowerCase() === 'completed';
+                return (
+                  <div key={tk.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 14px', background: isDone ? '#F0FDF4' : '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1 }}>
+                      <input
+                        type="checkbox"
+                        checked={isDone}
+                        onChange={async () => {
+                          const nextSt = isDone ? 'Pending' : 'Completed';
+                          setProjectTasks(prev => prev.map(x => x.id === tk.id ? { ...x, status: nextSt } : x));
+                          try {
+                            await fetch(getApiUrl('api/v1/projects.php?action=toggle_task'), {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ id: tk.id, status: nextSt })
+                            });
+                          } catch {}
+                        }}
+                      />
+                      <span style={{ fontWeight: '700', fontSize: '0.88rem', color: isDone ? '#166534' : '#002970', textDecoration: isDone ? 'line-through' : 'none' }}>
+                        {tk.title}
+                      </span>
+                    </label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.78rem', color: '#64748B' }}>
+                      <span>{tk.assigned_to || 'Team'}</span>
+                      {tk.due_date && <span>Due: {tk.due_date}</span>}
+                      <span className={`paytm-badge ${isDone ? 'paytm-badge-success' : tk.priority === 'High' ? 'paytm-badge-warning' : 'paytm-badge-sky'}`}>
+                        {isDone ? 'Completed' : tk.priority}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -744,9 +901,10 @@ export const ProjectsModule = () => {
 // -------------------------------------------------------------
 // HELPER: CREATE PROJECT VIEW
 // -------------------------------------------------------------
-const CreateProjectView = ({ onCancel, onSave }) => {
+const CreateProjectView = ({ customersList = [], onCancel, onSave }) => {
   const [formData, setFormData] = useState({
     name: '',
+    customer_id: '',
     customer: '',
     projectType: PROJECT_TYPES[0],
     scheme: 'PMEGP Subsidy Loan',
@@ -805,14 +963,38 @@ const CreateProjectView = ({ onCancel, onSave }) => {
             <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1E293B', marginBottom: '6px' }}>
               Associated Customer / Enterprise *
             </label>
-            <input
-              type="text"
-              required
-              value={formData.customer}
-              onChange={e => setFormData({ ...formData, customer: e.target.value })}
-              placeholder="e.g. Sharma Industries"
-              style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}
-            />
+            {customersList.length > 0 ? (
+              <select
+                required
+                value={formData.customer_id}
+                onChange={e => {
+                  const cid = e.target.value;
+                  const found = customersList.find(c => String(c.id) === String(cid));
+                  setFormData({
+                    ...formData,
+                    customer_id: cid,
+                    customer: found ? (found.company_name || found.name) : ''
+                  });
+                }}
+                style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem', background: '#fff' }}
+              >
+                <option value="">-- Select Registered Customer --</option>
+                {customersList.map(c => (
+                  <option key={c.id} value={c.id}>
+                    {c.company_name ? `${c.company_name} (${c.name})` : c.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="text"
+                required
+                value={formData.customer}
+                onChange={e => setFormData({ ...formData, customer: e.target.value })}
+                placeholder="Enter customer or enterprise name"
+                style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.9rem' }}
+              />
+            )}
           </div>
 
           <div>

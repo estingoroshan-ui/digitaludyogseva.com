@@ -472,6 +472,29 @@ const Customer360View = ({ customer, navigate, showToast }) => {
   });
   const [customerProjects, setCustomerProjects] = useState([]);
   const [customerInvoices, setCustomerInvoices] = useState([]);
+  const [customerDocs, setCustomerDocs] = useState([]);
+  const [docUploadForm, setDocUploadForm] = useState({ category: 'KYC Documents', title: '', notes: '' });
+  const [docUploadFile, setDocUploadFile] = useState(null);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+
+  const loadCustomerDocs = () => {
+    fetch(getApiUrl('api/v1/documents.php?action=list'))
+      .then(r => r.json())
+      .then(res => {
+        if (res.success && Array.isArray(res.documents)) {
+          const codeMatch = (formatCustomerCode(customer) || '').toLowerCase();
+          const name1 = (customer.company_name || '').toLowerCase();
+          const name2 = (customer.name || '').toLowerCase();
+          const filtered = res.documents.filter(d => {
+            const dc = (d.customer_code || '').toLowerCase();
+            const dn = (d.customer_name || '').toLowerCase();
+            return (codeMatch && dc === codeMatch) || (name1 && dn === name1) || (name2 && dn === name2);
+          });
+          setCustomerDocs(filtered);
+        }
+      })
+      .catch(() => {});
+  };
 
   useEffect(() => {
     if (!customer?.id) return;
@@ -485,6 +508,7 @@ const Customer360View = ({ customer, navigate, showToast }) => {
         if (Array.isArray(res.data.invoices)) setCustomerInvoices(res.data.invoices);
       })
       .catch(() => {});
+    loadCustomerDocs();
     return () => { isMounted = false; };
   }, [customer?.id]);
 
@@ -920,30 +944,139 @@ const Customer360View = ({ customer, navigate, showToast }) => {
 
       {/* Tab: Documents */}
       {activeTab === 'Documents' && (
-        <div className="paytm-card">
-          <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginBottom: '16px' }}>
-            Vault &amp; Verified KYC Dossier
-          </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px' }}>
-            {[
-              { name: 'Certificate of Incorporation (SPICe+)', size: '1.2 MB', date: 'Verified' },
-              { name: 'Memorandum of Association (MOA)', size: '2.4 MB', date: 'Verified' },
-              { name: 'Aadhaar & PAN Signatory Card', size: '850 KB', date: 'Verified' },
-              { name: 'Bank Account Statements (12 Months)', size: '4.8 MB', date: 'Verified' },
-              { name: 'Detailed Project Report (DPR Draft)', size: '3.1 MB', date: 'In Review' },
-              { name: 'Udyam Registration Certificate', size: '520 KB', date: 'Verified' }
-            ].map((doc, idx) => (
-              <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAFC', padding: '12px 16px', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <FileCheck size={20} color="#16A34A" />
-                  <div>
-                    <div style={{ fontWeight: '700', fontSize: '0.85rem', color: '#002970' }}>{doc.name}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748B' }}>PDF • {doc.size}</div>
-                  </div>
-                </div>
-                <span className="paytm-badge paytm-badge-success">{doc.date}</span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="paytm-card">
+            <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginBottom: '14px' }}>
+              Upload Customer Document ({customer.company_name || customer.name})
+            </h3>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!docUploadForm.title.trim() && !docUploadFile) {
+                  showToast('Please select a file or enter a document title.', 'error');
+                  return;
+                }
+                setUploadingDoc(true);
+                try {
+                  const fd = new FormData();
+                  fd.append('title', docUploadForm.title.trim() || docUploadFile?.name || 'Document');
+                  fd.append('category', docUploadForm.category);
+                  fd.append('customer_name', customer.company_name || customer.name || 'Customer');
+                  fd.append('customer_code', displayCode || '');
+                  fd.append('uploaded_by', 'Admin ERP');
+                  fd.append('notes', docUploadForm.notes || 'Uploaded from Customer 360');
+                  if (docUploadFile) fd.append('file', docUploadFile);
+
+                  const res = await fetch(getApiUrl('api/v1/documents.php?action=upload'), {
+                    method: 'POST',
+                    body: fd
+                  });
+                  const data = await res.json();
+                  if (res.ok && data.success) {
+                    setDocUploadForm({ category: 'KYC Documents', title: '', notes: '' });
+                    setDocUploadFile(null);
+                    loadCustomerDocs();
+                    showToast('Document uploaded & saved to Customer Vault!', 'success');
+                  } else {
+                    showToast(data.message || 'Failed to upload document.', 'error');
+                  }
+                } catch {
+                  showToast('Network error uploading document.', 'error');
+                } finally {
+                  setUploadingDoc(false);
+                }
+              }}
+              style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr auto', gap: '12px', alignItems: 'end' }}
+            >
+              <div>
+                <label className="paytm-form-label">Document Type *</label>
+                <select
+                  className="paytm-form-control"
+                  value={docUploadForm.category}
+                  onChange={e => setDocUploadForm({ ...docUploadForm, category: e.target.value })}
+                >
+                  <option value="KYC Documents">KYC (Aadhaar / PAN)</option>
+                  <option value="Business Registration">Business License (Udyam / GST)</option>
+                  <option value="Financial Documents">Financials (ITR / Bank Stmt / BS)</option>
+                  <option value="Project Reports & DPR">Project Report (DPR / CMA)</option>
+                  <option value="Legal & Property">Property / Collateral Proof</option>
+                  <option value="Other">Other Document</option>
+                </select>
               </div>
-            ))}
+
+              <div>
+                <label className="paytm-form-label">Document Title *</label>
+                <input
+                  type="text"
+                  className="paytm-form-control"
+                  placeholder="e.g. PAN Card / 12-Mo Bank Stmt"
+                  value={docUploadForm.title}
+                  onChange={e => setDocUploadForm({ ...docUploadForm, title: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="paytm-form-label">Choose File (PDF, JPG, PNG, DOC) *</label>
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"
+                  className="paytm-form-control"
+                  style={{ padding: '7px 10px' }}
+                  onChange={e => {
+                    const f = e.target.files?.[0] || null;
+                    setDocUploadFile(f);
+                    if (f && !docUploadForm.title.trim()) {
+                      setDocUploadForm(prev => ({ ...prev, title: f.name.replace(/\.[^/.]+$/, '') }));
+                    }
+                  }}
+                />
+              </div>
+
+              <button type="submit" disabled={uploadingDoc} className="paytm-btn paytm-btn-primary paytm-btn-sm" style={{ height: '40px' }}>
+                {uploadingDoc ? 'Uploading...' : 'Upload File'}
+              </button>
+            </form>
+          </div>
+
+          <div className="paytm-card">
+            <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginBottom: '14px' }}>
+              Customer Uploaded Documents ({customerDocs.length})
+            </h3>
+            {customerDocs.length === 0 ? (
+              <div style={{ padding: '24px', textAlign: 'center', color: '#64748B', fontSize: '0.88rem' }}>
+                No documents uploaded for this customer yet. Use the form above to choose &amp; upload files.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px' }}>
+                {customerDocs.map(doc => (
+                  <div key={doc.id || doc.doc_code} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAFC', padding: '12px 16px', borderRadius: '8px', border: '1px solid #E2E8F0', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                      <FileCheck size={20} color={doc.status === 'Verified' ? '#16A34A' : '#008BCB'} />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: '700', fontSize: '0.85rem', color: '#002970', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{doc.title}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{doc.category} • {doc.file_type || 'FILE'} • {doc.file_size || ''}</div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                      <span className={`paytm-badge ${doc.status === 'Verified' ? 'paytm-badge-success' : 'paytm-badge-warning'}`}>{doc.status || 'Pending'}</span>
+                      {doc.file_path && (
+                        <a
+                          href={getApiUrl(doc.file_path)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="paytm-btn paytm-btn-outline paytm-btn-sm"
+                          style={{ padding: '4px 8px', fontSize: '0.76rem' }}
+                        >
+                          <Download size={13} />
+                          <span>Open</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

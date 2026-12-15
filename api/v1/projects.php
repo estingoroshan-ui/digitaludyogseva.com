@@ -257,6 +257,79 @@ try {
         exit;
     }
 
+    // -------------------------------------------------------------
+    // PROJECT TASKS (LIST / ADD / TOGGLE)
+    // -------------------------------------------------------------
+    if (in_array($action, ['list_tasks', 'add_task', 'toggle_task'])) {
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS project_tasks (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                project_id INT NOT NULL,
+                title VARCHAR(255) NOT NULL,
+                assigned_to VARCHAR(120) NULL,
+                due_date DATE NULL,
+                priority VARCHAR(30) NOT NULL DEFAULT 'Medium',
+                status VARCHAR(30) NOT NULL DEFAULT 'Pending',
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        ");
+
+        if ($action === 'list_tasks') {
+            $projectId = (int)($_GET['project_id'] ?? $inputData['project_id'] ?? 0);
+            if ($projectId > 0) {
+                $stmt = $pdo->prepare("SELECT * FROM project_tasks WHERE project_id = ? ORDER BY id DESC");
+                $stmt->execute([$projectId]);
+            } else {
+                $stmt = $pdo->query("SELECT * FROM project_tasks ORDER BY id DESC LIMIT 100");
+            }
+            echo json_encode(['status' => true, 'data' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
+            exit;
+        }
+
+        if ($action === 'add_task') {
+            $projectId = (int)($inputData['project_id'] ?? 0);
+            $title = trim($inputData['title'] ?? '');
+            if ($projectId <= 0 || $title === '') {
+                http_response_code(400);
+                echo json_encode(['status' => false, 'message' => 'Project ID and Task Title are required.']);
+                exit;
+            }
+            $assignedTo = trim($inputData['assigned_to'] ?? 'Project Team');
+            $dueDate = !empty($inputData['due_date']) ? $inputData['due_date'] : null;
+            $priority = trim($inputData['priority'] ?? 'Medium');
+            $stmt = $pdo->prepare("INSERT INTO project_tasks (project_id, title, assigned_to, due_date, priority, status) VALUES (?, ?, ?, ?, ?, 'Pending')");
+            $stmt->execute([$projectId, $title, $assignedTo, $dueDate, $priority]);
+            echo json_encode([
+                'status' => true,
+                'message' => 'Task added to project.',
+                'data' => [
+                    'id' => (int)$pdo->lastInsertId(),
+                    'project_id' => $projectId,
+                    'title' => $title,
+                    'assigned_to' => $assignedTo,
+                    'due_date' => $dueDate,
+                    'priority' => $priority,
+                    'status' => 'Pending'
+                ]
+            ]);
+            exit;
+        }
+
+        if ($action === 'toggle_task') {
+            $taskId = (int)($inputData['id'] ?? 0);
+            $newStatus = trim($inputData['status'] ?? 'Completed');
+            if ($taskId <= 0) {
+                http_response_code(400);
+                echo json_encode(['status' => false, 'message' => 'Task ID required.']);
+                exit;
+            }
+            $stmt = $pdo->prepare("UPDATE project_tasks SET status = ? WHERE id = ?");
+            $stmt->execute([$newStatus, $taskId]);
+            echo json_encode(['status' => true, 'message' => 'Task status updated.', 'status_value' => $newStatus]);
+            exit;
+        }
+    }
+
     echo json_encode(['status' => false, 'message' => 'Invalid action.']);
     exit;
 
