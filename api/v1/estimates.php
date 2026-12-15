@@ -43,6 +43,21 @@ try {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
 
+    try {
+        $cols = $pdo->query("SHOW COLUMNS FROM estimates")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('estimate_no', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN estimate_no VARCHAR(50) NULL");
+        if (!in_array('lead_id', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN lead_id INT NULL");
+        if (!in_array('customer_id', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN customer_id INT NULL");
+        if (!in_array('customer_name', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN customer_name VARCHAR(255) NULL");
+        if (!in_array('doc_type', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN doc_type VARCHAR(40) NOT NULL DEFAULT 'Quotation'");
+        if (!in_array('service_name', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN service_name VARCHAR(255) NULL");
+        if (!in_array('subtotal', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN subtotal DECIMAL(12,2) NOT NULL DEFAULT 0.00");
+        if (!in_array('tax_amount', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN tax_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00");
+        if (!in_array('total_amount', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN total_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00");
+        if (!in_array('notes', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN notes TEXT NULL");
+        if (!in_array('status', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN status VARCHAR(40) NOT NULL DEFAULT 'Sent'");
+    } catch (Throwable $e) {}
+
     if ($action === 'list') {
         $leadId = !empty($_GET['lead_id']) ? (int)$_GET['lead_id'] : 0;
         if ($leadId > 0) {
