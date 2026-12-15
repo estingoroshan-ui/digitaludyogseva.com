@@ -607,28 +607,12 @@ export const EligibilityScorecardModule = () => {
         </div>
 
         <div style={{ background: '#FFFFFF', borderRadius: '12px', padding: '18px 20px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: '600', color: '#64748B' }}>
-            {targetScheme.includes('Bank') || targetScheme.includes('NBFC') || targetScheme.includes('CGTMSE')
-              ? 'Bank SOP Eligible Credit'
-              : targetScheme.includes('MUDRA')
-              ? 'MUDRA Eligible Tier'
-              : 'Eligible Scheme Subsidy'}
-          </div>
+          <div style={{ fontSize: '0.8rem', fontWeight: '600', color: '#64748B' }}>Proposed Bank Loan</div>
           <div style={{ fontSize: '1.65rem', fontWeight: '800', color: '#16A34A', marginTop: '4px' }}>
-            {targetScheme.includes('Bank') || targetScheme.includes('NBFC') || targetScheme.includes('CGTMSE')
-              ? `₹${(bankTermLoanAmount / 100000).toFixed(2)}L`
-              : targetScheme.includes('MUDRA')
-              ? (totalProjectCost <= 50000 ? 'Shishu (≤₹50K)' : totalProjectCost <= 500000 ? 'Kishore (≤₹5L)' : 'Tarun (≤₹20L)')
-              : `${pmegpSubsidyPercent}% (₹${(pmegpSubsidyAmount / 100000).toFixed(2)}L)`}
+            ₹{(bankTermLoanAmount / 100000).toFixed(2)} Lakhs
           </div>
           <div style={{ fontSize: '0.76rem', color: '#16A34A', marginTop: '2px', fontWeight: '700' }}>
-            {targetScheme.includes('Bank') || targetScheme.includes('NBFC')
-              ? 'Per Bank Credit SOP & DSCR'
-              : targetScheme.includes('CGTMSE')
-              ? 'Collateral-Free Guarantee Cover'
-              : targetScheme.includes('MUDRA')
-              ? 'Zero Collateral Govt Loan'
-              : 'Non-Refundable Government Grant'}
+            Bank Credit Requirement
           </div>
         </div>
 
@@ -1541,50 +1525,61 @@ export const EligibilityScorecardModule = () => {
         {/* Right Column: Multi-Scheme Recommendation Matrix & Scorecard */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
           
-          {/* Top Recommendation: PMEGP Scheme */}
+          {/* Bank Credit & Eligibility Summary */}
           <div style={{
             background: 'linear-gradient(135deg, #002970 0%, #001845 100%)',
             color: '#FFFFFF',
             borderRadius: '16px',
-            padding: '24px',
+            padding: '22px',
             boxShadow: '0 8px 24px rgba(0,41,112,0.2)'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <span style={{ background: '#00BAF2', color: '#FFFFFF', padding: '4px 10px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: '800', textTransform: 'uppercase' }}>
-                Top Recommended Scheme
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span style={{ background: '#00BAF2', color: '#FFFFFF', padding: '4px 10px', borderRadius: '20px', fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase' }}>
+                Bank Credit &amp; Eligibility Summary
               </span>
-              <span style={{ fontSize: '0.85rem', color: '#93C5FD' }}>KVIC / MSME MoF</span>
+              <span style={{ fontSize: '0.82rem', color: '#93C5FD', fontWeight: 700 }}>{preferredBank}</span>
             </div>
 
-            <h3 style={{ fontSize: '1.3rem', fontWeight: '800', margin: '10px 0 4px 0' }}>
-              PMEGP — Prime Minister's Employment Generation
-            </h3>
-            <p style={{ fontSize: '0.84rem', color: '#BFDBFE', margin: '0 0 16px 0' }}>
-              Highest non-refundable capital subsidy scheme for MSME manufacturing &amp; processing.
-            </p>
+            <div style={{ margin: '12px 0 14px' }}>
+              <label style={{ display: 'block', fontSize: '0.74rem', color: '#93C5FD', marginBottom: '4px', fontWeight: 600 }}>
+                Target Loan / Scheme Category (Optional)
+              </label>
+              <select
+                value={targetScheme}
+                onChange={e => setTargetScheme(e.target.value)}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.12)', color: '#FFFFFF', fontSize: '0.85rem', fontWeight: 700 }}
+              >
+                <option value="Business Term Loan / CC-OD (Bank Appraisal)" style={{ color: '#0F172A' }}>Business Term Loan / CC-OD (Bank Appraisal)</option>
+                <option value="All Schemes (Multi-Scheme Assessment)" style={{ color: '#0F172A' }}>Multi-Scheme / Custom Bank Proposal</option>
+                <option value="PMEGP Subsidy Loan Scheme" style={{ color: '#0F172A' }}>PMEGP Subsidy Loan Scheme</option>
+                <option value="PMMY MUDRA Loan" style={{ color: '#0F172A' }}>PMMY MUDRA Loan</option>
+                <option value="CGTMSE Collateral-Free Credit" style={{ color: '#0F172A' }}>CGTMSE Collateral-Free Credit</option>
+                <option value="State Govt Enterprise / Nari Shakti Scheme" style={{ color: '#0F172A' }}>State Govt Enterprise / Nari Shakti Scheme</option>
+              </select>
+            </div>
 
             {/* Matrix details */}
             <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '14px', marginBottom: '16px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
               <div>
-                <div style={{ fontSize: '0.74rem', color: '#93C5FD' }}>Subsidy Grant (%)</div>
-                <div style={{ fontSize: '1.25rem', fontWeight: '800', color: '#86EFAC' }}>{pmegpSubsidyPercent}%</div>
+                <div style={{ fontSize: '0.74rem', color: '#93C5FD' }}>Total Project Cost</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: '800', color: '#FFFFFF' }}>₹{(totalProjectCost / 100000).toFixed(2)} Lakhs</div>
               </div>
 
               <div>
-                <div style={{ fontSize: '0.74rem', color: '#93C5FD' }}>Subsidy Amount (₹)</div>
-                <div style={{ fontSize: '1.25rem', fontWeight: '800', color: '#86EFAC' }}>
-                  ₹{(pmegpSubsidyAmount / 100000).toFixed(2)} Lakhs
+                <div style={{ fontSize: '0.74rem', color: '#93C5FD' }}>Proposed Bank Loan</div>
+                <div style={{ fontSize: '1.15rem', fontWeight: '800', color: '#86EFAC' }}>
+                  ₹{(bankTermLoanAmount / 100000).toFixed(2)} Lakhs
                 </div>
               </div>
 
               <div>
-                <div style={{ fontSize: '0.74rem', color: '#93C5FD' }}>Promoter Share</div>
-                <div style={{ fontSize: '1.1rem', fontWeight: '700' }}>{promoterContributionPercent}% (₹{(promoterContributionAmount / 100000).toFixed(2)}L)</div>
+                <div style={{ fontSize: '0.74rem', color: '#93C5FD' }}>Own Contribution</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: '700' }}>{promoterContributionPercent}% (₹{(promoterContributionAmount / 100000).toFixed(2)}L)</div>
               </div>
 
               <div>
-                <div style={{ fontSize: '0.74rem', color: '#93C5FD' }}>Bank Term Loan</div>
-                <div style={{ fontSize: '1.1rem', fontWeight: '700' }}>₹{(bankTermLoanAmount / 100000).toFixed(2)} Lakhs</div>
+                <div style={{ fontSize: '0.74rem', color: '#93C5FD' }}>Assessment Fee Slab</div>
+                <div style={{ fontSize: '1.05rem', fontWeight: '700', color: '#FDE68A' }}>₹{eligibilityFee.toLocaleString('en-IN')}</div>
               </div>
             </div>
 
