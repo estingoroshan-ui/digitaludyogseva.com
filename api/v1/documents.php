@@ -71,6 +71,15 @@ try {
         if (!in_array('status', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN status VARCHAR(50) DEFAULT 'Pending'");
         if (!in_array('verification_date', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN verification_date DATE NULL");
         if (!in_array('notes', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN notes TEXT NULL");
+
+        $fkStmt = $pdo->query("SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'documents' AND REFERENCED_TABLE_NAME IS NOT NULL");
+        $fks = $fkStmt ? $fkStmt->fetchAll(PDO::FETCH_COLUMN) : [];
+        foreach ($fks as $fk) { $pdo->exec("ALTER TABLE documents DROP FOREIGN KEY `{$fk}`"); }
+        if (in_array('customer_id', $cols)) $pdo->exec("ALTER TABLE documents MODIFY COLUMN customer_id INT NULL DEFAULT NULL");
+        if (in_array('case_id', $cols)) $pdo->exec("ALTER TABLE documents MODIFY COLUMN case_id INT NULL DEFAULT NULL");
+        if (in_array('document_type_id', $cols)) $pdo->exec("ALTER TABLE documents MODIFY COLUMN document_type_id INT NULL DEFAULT NULL");
+        if (in_array('uploaded_by', $cols)) $pdo->exec("ALTER TABLE documents MODIFY COLUMN uploaded_by VARCHAR(100) NULL DEFAULT NULL");
+        if (in_array('verified_by', $cols)) $pdo->exec("ALTER TABLE documents MODIFY COLUMN verified_by VARCHAR(100) NULL DEFAULT NULL");
     } catch (Throwable $e) {}
 
     if ($action === 'list') {
