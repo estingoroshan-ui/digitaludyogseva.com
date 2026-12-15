@@ -43,6 +43,14 @@ try {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
 
+    try {
+        $cols = $pdo->query("SHOW COLUMNS FROM support_tickets")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('ticket_code', $cols)) $pdo->exec("ALTER TABLE support_tickets ADD COLUMN ticket_code VARCHAR(50) NULL");
+        if (!in_array('customer_name', $cols)) $pdo->exec("ALTER TABLE support_tickets ADD COLUMN customer_name VARCHAR(255) NULL");
+        if (!in_array('message', $cols)) $pdo->exec("ALTER TABLE support_tickets ADD COLUMN message TEXT NULL");
+        if (!in_array('last_reply', $cols)) $pdo->exec("ALTER TABLE support_tickets ADD COLUMN last_reply TEXT NULL");
+    } catch (Throwable $e) {}
+
     if ($action === 'dashboard') {
         $customerId = (int)($_GET['customer_id'] ?? 0);
         $customerCode = trim($_GET['customer_code'] ?? '');

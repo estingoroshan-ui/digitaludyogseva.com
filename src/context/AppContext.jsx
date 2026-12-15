@@ -220,12 +220,31 @@ export const AppProvider = ({ children }) => {
     };
 
     setLeads(prev => [fullLead, ...prev]);
+    fetch('/api/v1/leads.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: fullLead.name,
+        business_name: fullLead.businessName || '',
+        phone: fullLead.phone || '',
+        email: fullLead.email || '',
+        lead_value: Number(fullLead.value || 0),
+        scheme: fullLead.service || '',
+        assigned_to: assignedExecutive,
+        source_detail: fullLead.source?.channel || 'CRM Desk'
+      })
+    }).catch(() => {});
     showToast(`🎉 Lead registered for ${fullLead.name}! Auto-assigned to ${assignedExecutive}.`);
     return fullLead;
   };
 
   // 2. Update Lead Stage with Full History
   const updateLeadStage = (leadId, newStage) => {
+    fetch('/api/v1/leads.php', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: leadId, stage: newStage })
+    }).catch(() => {});
     setLeads(prev => prev.map(lead => {
       if (lead.id === leadId) {
         if (newStage === 'Converted') {

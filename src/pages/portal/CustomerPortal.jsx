@@ -1564,7 +1564,40 @@ export const CustomerPortal = () => {
               Your verified legal credentials used for bank DPR generation and government scheme filings.
             </p>
 
-            <form onSubmit={(e) => { e.preventDefault(); showToast('Profile details updated successfully.', 'success'); }}>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (customerEntity?.id) {
+                  try {
+                    const res = await fetch(getApiUrl('api/v1/customers.php?action=update'), {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        id: customerEntity.id,
+                        name: profileData.contactPerson,
+                        company_name: profileData.businessName,
+                        mobile: profileData.mobile,
+                        email: profileData.email,
+                        city: profileData.city,
+                        state: profileData.state,
+                        business_type: profileData.constitution,
+                        gstin: profileData.gstin
+                      })
+                    });
+                    const d = await res.json();
+                    if (res.ok && d.status) {
+                      showToast('Profile saved to database!', 'success');
+                    } else {
+                      showToast(d.message || 'Failed to save profile.', 'error');
+                    }
+                  } catch {
+                    showToast('Network error saving profile.', 'error');
+                  }
+                } else {
+                  showToast('Profile details updated.', 'success');
+                }
+              }}
+            >
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>

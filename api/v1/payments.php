@@ -46,9 +46,12 @@ try {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
 
+    try { $pdo->exec("ALTER TABLE payments ADD COLUMN payment_code VARCHAR(50) NULL"); } catch (Throwable $e) {}
     try { $pdo->exec("ALTER TABLE payments ADD COLUMN customer_name VARCHAR(255) NULL"); } catch (Throwable $e) {}
     try { $pdo->exec("ALTER TABLE payments ADD COLUMN invoice_no VARCHAR(50) NULL"); } catch (Throwable $e) {}
     try { $pdo->exec("ALTER TABLE payments ADD COLUMN receiving_bank VARCHAR(120) NULL"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE payments MODIFY COLUMN payment_mode VARCHAR(80) DEFAULT 'UPI'"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE payments MODIFY COLUMN status VARCHAR(40) DEFAULT 'verified'"); } catch (Throwable $e) {}
     try {
         $fks = $pdo->query("SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'payments' AND COLUMN_NAME = 'customer_id' AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN);
         foreach ($fks as $fk) { $pdo->exec("ALTER TABLE payments DROP FOREIGN KEY `{$fk}`"); }
@@ -104,6 +107,14 @@ try {
     if ($action === 'record_payment' || $action === 'create') {
         $customerId = !empty($inputData['customer_id']) ? (int)$inputData['customer_id'] : null;
         $customerName = trim($inputData['customer_name'] ?? 'Customer');
+        if (!$customerId && $customerName !== '') {
+            try {
+                $cl = $pdo->prepare("SELECT id FROM customers WHERE company_name = ? OR name = ? LIMIT 1");
+                $cl->execute([$customerName, $customerName]);
+                $foundC = (int)($cl->fetchColumn() ?: 0);
+                if ($foundC > 0) $customerId = $foundC;
+            } catch (Throwable $e) {}
+        }
         $invoiceNo = trim($inputData['invoice_no'] ?? '');
         $amount = (float)($inputData['amount'] ?? 0);
         if ($amount <= 0) {

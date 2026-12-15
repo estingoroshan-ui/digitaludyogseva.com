@@ -509,6 +509,28 @@ const Customer360View = ({ customer, navigate, showToast }) => {
       })
       .catch(() => {});
     loadCustomerDocs();
+    fetch(getApiUrl('api/v1/payments.php?action=list'))
+      .then(r => r.json())
+      .then(res => {
+        if (!isMounted || !res.status || !Array.isArray(res.data)) return;
+        const n1 = (customer.company_name || '').toLowerCase();
+        const n2 = (customer.name || '').toLowerCase();
+        const mine = res.data.filter(p =>
+          String(p.customer_id) === String(customer.id) ||
+          (n1 && String(p.customer_name || '').toLowerCase() === n1) ||
+          (n2 && String(p.customer_name || '').toLowerCase() === n2)
+        );
+        setPaymentsList(mine.map(p => ({
+          id: p.receipt_no || `PAY-${p.id}`,
+          date: p.date || '-',
+          mode: p.payment_mode || 'UPI',
+          ref: p.reference_no || '-',
+          amount: Number(p.amount || 0),
+          status: p.status || 'Verified',
+          remarks: p.invoice_no ? `Against ${p.invoice_no}` : 'Consultancy Fee'
+        })));
+      })
+      .catch(() => {});
     return () => { isMounted = false; };
   }, [customer?.id]);
 
@@ -722,102 +744,48 @@ const Customer360View = ({ customer, navigate, showToast }) => {
       {/* Tab Content Display */}
       {activeTab === 'Overview' && (
         <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px' }}>
-          {/* Left Column: Active Projects matching Image 1 */}
           <div className="paytm-card">
             <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', margin: '0 0 16px 0' }}>
-              Active Projects
+              Active Projects ({customerProjects.length})
             </h3>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {/* Project 1: PMEGP */}
-              <div style={{ background: '#F8FAFC', padding: '16px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                  <div style={{ fontWeight: '700', color: '#002970', fontSize: '0.95rem' }}>
-                    PMEGP Business Loan
-                  </div>
-                  <span style={{ fontSize: '0.82rem', fontWeight: '700', color: '#008BCB' }}>65%</span>
-                </div>
-                <div style={{ fontSize: '0.78rem', color: '#64748B', marginBottom: '10px' }}>
-                  Documentation &amp; Verification
-                </div>
-                {/* Progress bar */}
-                <div style={{ width: '100%', height: '7px', background: '#E2E8F0', borderRadius: '999px', overflow: 'hidden' }}>
-                  <div style={{ width: '65%', height: '100%', background: '#00BAF2', borderRadius: '999px' }} />
-                </div>
+            {customerProjects.length === 0 ? (
+              <div style={{ padding: '20px', textAlign: 'center', color: '#64748B', fontSize: '0.88rem', background: '#F8FAFC', borderRadius: '8px' }}>
+                No projects linked to this customer yet.
               </div>
-
-              {/* Project 2: State Subsidy */}
-              <div style={{ background: '#F8FAFC', padding: '16px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                  <div style={{ fontWeight: '700', color: '#002970', fontSize: '0.95rem' }}>
-                    State Subsidy Application
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {customerProjects.map(pr => (
+                  <div key={pr.id} style={{ background: '#F8FAFC', padding: '14px 16px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                      <div style={{ fontWeight: '700', color: '#002970', fontSize: '0.95rem' }}>{pr.project_name}</div>
+                      <span style={{ fontSize: '0.82rem', fontWeight: '700', color: '#008BCB' }}>{pr.progress_percent || 0}%</span>
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: '#64748B', marginBottom: '10px' }}>{pr.current_stage || pr.status}</div>
+                    <div style={{ width: '100%', height: '7px', background: '#E2E8F0', borderRadius: '999px', overflow: 'hidden' }}>
+                      <div style={{ width: `${pr.progress_percent || 0}%`, height: '100%', background: '#00BAF2', borderRadius: '999px' }} />
+                    </div>
                   </div>
-                  <span style={{ fontSize: '0.82rem', fontWeight: '700', color: '#008BCB' }}>25%</span>
-                </div>
-                <div style={{ fontSize: '0.78rem', color: '#64748B', marginBottom: '10px' }}>
-                  Eligibility Assessment
-                </div>
-                {/* Progress bar */}
-                <div style={{ width: '100%', height: '7px', background: '#E2E8F0', borderRadius: '999px', overflow: 'hidden' }}>
-                  <div style={{ width: '25%', height: '100%', background: '#00BAF2', borderRadius: '999px' }} />
-                </div>
+                ))}
               </div>
-            </div>
+            )}
           </div>
 
-          {/* Right Column: Recent Activity matching Image 1 */}
           <div className="paytm-card">
             <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', margin: '0 0 16px 0' }}>
-              Recent Activity
+              Live Account Summary
             </h3>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#00BAF2', marginTop: '5px', flexShrink: 0 }} />
-                <div>
-                  <div style={{ fontWeight: '700', color: '#1E293B', fontSize: '0.88rem' }}>
-                    Payment received
-                  </div>
-                  <div style={{ fontSize: '0.8rem', color: '#64748B' }}>
-                    ₹15,000 • Today
-                  </div>
-                </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '0.86rem' }}>
+              <div style={{ padding: '10px 12px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+                <div style={{ fontWeight: '700', color: '#002970' }}>Invoices Generated: {customerInvoices.length}</div>
+                <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Total Billed: ₹{Number(detailSummary.total_billed || 0).toLocaleString('en-IN')}</div>
               </div>
-
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#00BAF2', marginTop: '5px', flexShrink: 0 }} />
-                <div>
-                  <div style={{ fontWeight: '700', color: '#1E293B', fontSize: '0.88rem' }}>
-                    Document uploaded
-                  </div>
-                  <div style={{ fontSize: '0.8rem', color: '#64748B' }}>
-                    Bank Statement
-                  </div>
-                </div>
+              <div style={{ padding: '10px 12px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+                <div style={{ fontWeight: '700', color: '#16A34A' }}>Payments Recorded: {paymentsList.length}</div>
+                <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Total Received: ₹{paymentsList.reduce((s, p) => s + Number(p.amount || 0), 0).toLocaleString('en-IN')}</div>
               </div>
-
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#00BAF2', marginTop: '5px', flexShrink: 0 }} />
-                <div>
-                  <div style={{ fontWeight: '700', color: '#1E293B', fontSize: '0.88rem' }}>
-                    Follow-up scheduled
-                  </div>
-                  <div style={{ fontSize: '0.8rem', color: '#64748B' }}>
-                    Tomorrow, 11:00 AM
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#00BAF2', marginTop: '5px', flexShrink: 0 }} />
-                <div>
-                  <div style={{ fontWeight: '700', color: '#1E293B', fontSize: '0.88rem' }}>
-                    Project stage updated
-                  </div>
-                  <div style={{ fontSize: '0.8rem', color: '#64748B' }}>
-                    Document Verification
-                  </div>
-                </div>
+              <div style={{ padding: '10px 12px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+                <div style={{ fontWeight: '700', color: '#008BCB' }}>Uploaded Documents: {customerDocs.length}</div>
+                <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Synced with Admin Vault &amp; Client Portal</div>
               </div>
             </div>
           </div>
@@ -834,37 +802,37 @@ const Customer360View = ({ customer, navigate, showToast }) => {
             <div>
               <span style={{ color: '#64748B', fontSize: '0.78rem' }}>Legal Entity Constitution</span>
               <div style={{ fontWeight: '700', color: '#002970', marginTop: '2px' }}>
-                {customer.business_type || 'Private Limited Company'}
+                {customer.business_type || 'Proprietorship'}
               </div>
             </div>
             <div>
               <span style={{ color: '#64748B', fontSize: '0.78rem' }}>GSTIN</span>
               <div style={{ fontWeight: '700', color: '#002970', marginTop: '2px', fontFamily: 'monospace' }}>
-                {customer.gstin || '08AAECS1234F1Z5'}
+                {customer.gstin || 'Not Provided'}
               </div>
             </div>
             <div>
-              <span style={{ color: '#64748B', fontSize: '0.78rem' }}>Company PAN</span>
-              <div style={{ fontWeight: '700', color: '#002970', marginTop: '2px', fontFamily: 'monospace' }}>
-                {customer.pan || 'AAECS1234F'}
+              <span style={{ color: '#64748B', fontSize: '0.78rem' }}>Contact Email</span>
+              <div style={{ fontWeight: '700', color: '#002970', marginTop: '2px' }}>
+                {customer.email || 'Not Provided'}
               </div>
             </div>
             <div>
-              <span style={{ color: '#64748B', fontSize: '0.78rem' }}>Registered Business Address</span>
+              <span style={{ color: '#64748B', fontSize: '0.78rem' }}>City &amp; State</span>
               <div style={{ fontWeight: '600', color: '#334155', marginTop: '2px' }}>
-                {customer.address || 'Plot 44, Agro Park Phase 2, Sitapura Industrial Area, Jaipur'}
+                {displayLocation}
               </div>
             </div>
             <div>
-              <span style={{ color: '#64748B', fontSize: '0.78rem' }}>Industry / Sector</span>
+              <span style={{ color: '#64748B', fontSize: '0.78rem' }}>Mobile Number</span>
               <div style={{ fontWeight: '600', color: '#334155', marginTop: '2px' }}>
-                {customer.industry || 'Agro & Food Processing Equipment'}
+                {customer.mobile || '-'}
               </div>
             </div>
             <div>
-              <span style={{ color: '#64748B', fontSize: '0.78rem' }}>Annual Turnover (Audited)</span>
-              <div style={{ fontWeight: '700', color: '#16A34A', marginTop: '2px' }}>
-                ₹1.45 Crore
+              <span style={{ color: '#64748B', fontSize: '0.78rem' }}>Customer Code</span>
+              <div style={{ fontWeight: '700', color: '#16A34A', marginTop: '2px', fontFamily: 'monospace' }}>
+                {displayCode}
               </div>
             </div>
           </div>
@@ -1136,16 +1104,17 @@ const Customer360View = ({ customer, navigate, showToast }) => {
             </button>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {[
-              { id: 1, code: 'PRJ-1024', title: 'PMEGP Business Loan & 35% Subsidy', stage: '3. Bank Underwriting & Sanction', sub: 'Bank Query Raised', pct: 65 },
-              { id: 2, code: 'PRJ-1026', title: 'State Industrial Subsidy (RIPS)', stage: '2. Government Department (DIC)', sub: 'Eligibility & Scrutiny', pct: 35 }
-            ].map(pr => (
+            {customerProjects.length === 0 ? (
+              <div style={{ padding: '24px', textAlign: 'center', color: '#64748B', fontSize: '0.88rem', background: '#F8FAFC', borderRadius: '8px' }}>
+                No projects created for this customer yet. Click &quot;+ New Project&quot; to start one.
+              </div>
+            ) : customerProjects.map(pr => (
               <div key={pr.id} style={{ padding: '14px 16px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
                 <div style={{ flex: 1, minWidth: '220px' }}>
-                  <div style={{ fontWeight: '800', color: '#002970', fontSize: '0.94rem' }}>{pr.title} ({pr.code})</div>
-                  <div style={{ fontSize: '0.78rem', color: '#007AA6', fontWeight: '700', marginTop: '2px' }}>{pr.stage} • {pr.sub}</div>
+                  <div style={{ fontWeight: '800', color: '#002970', fontSize: '0.94rem' }}>{pr.project_name} ({pr.case_code || `PRJ-${pr.id}`})</div>
+                  <div style={{ fontSize: '0.78rem', color: '#007AA6', fontWeight: '700', marginTop: '2px' }}>{pr.current_stage || 'Registered'} • {pr.status || 'In Progress'}</div>
                   <div style={{ height: '6px', background: '#E2E8F0', borderRadius: '4px', marginTop: '8px', maxWidth: '300px', overflow: 'hidden' }}>
-                    <div style={{ width: `${pr.pct}%`, height: '100%', background: '#00BAF2' }} />
+                    <div style={{ width: `${pr.progress_percent || 0}%`, height: '100%', background: '#00BAF2' }} />
                   </div>
                 </div>
                 <button type="button" onClick={() => navigate(`/admin/projects/${pr.id}`)} className="paytm-btn paytm-btn-outline paytm-btn-sm">
@@ -1274,36 +1243,34 @@ const Customer360View = ({ customer, navigate, showToast }) => {
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td>2026-11-12</td>
-                  <td>Invoice INV-2026-089 (Onboarding &amp; DPR)</td>
-                  <td style={{ color: '#DC2626', fontWeight: '700' }}>₹25,000</td>
-                  <td>—</td>
-                  <td style={{ fontWeight: '700' }}>₹25,000 Dr</td>
-                </tr>
-                <tr>
-                  <td>2026-11-12</td>
-                  <td>Receipt PAY-842 (NEFT Transfer)</td>
-                  <td>—</td>
-                  <td style={{ color: '#16A34A', fontWeight: '700' }}>₹20,000</td>
-                  <td style={{ fontWeight: '700' }}>₹5,000 Dr</td>
-                </tr>
-                <tr>
-                  <td>2026-11-20</td>
-                  <td>Invoice INV-2026-112 (Bank Liaison &amp; CMA)</td>
-                  <td style={{ color: '#DC2626', fontWeight: '700' }}>₹20,000</td>
-                  <td>—</td>
-                  <td style={{ fontWeight: '700' }}>₹25,000 Dr</td>
-                </tr>
-                {paymentsList.filter(p => p.id !== 'PAY-842').map(p => (
-                  <tr key={p.id}>
-                    <td>{p.date}</td>
-                    <td>Receipt {p.id} ({p.mode})</td>
-                    <td>—</td>
-                    <td style={{ color: '#16A34A', fontWeight: '700' }}>₹{Number(p.amount).toLocaleString('en-IN')}</td>
-                    <td style={{ fontWeight: '700' }}>Adjusted</td>
+                {customerInvoices.length === 0 && paymentsList.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={{ textAlign: 'center', padding: '20px', color: '#64748B' }}>
+                      No ledger transactions recorded for this customer yet.
+                    </td>
                   </tr>
-                ))}
+                ) : (
+                  <>
+                    {customerInvoices.map(inv => (
+                      <tr key={`led-inv-${inv.id || inv.invoice_no}`}>
+                        <td>{inv.date || '-'}</td>
+                        <td>Invoice {inv.invoice_no} ({inv.service || 'Consultancy'})</td>
+                        <td style={{ color: '#DC2626', fontWeight: '700' }}>₹{Number(inv.amount || 0).toLocaleString('en-IN')}</td>
+                        <td>—</td>
+                        <td style={{ fontWeight: '700' }}>{String(inv.status).toLowerCase() === 'paid' ? 'Settled' : 'Due'}</td>
+                      </tr>
+                    ))}
+                    {paymentsList.map(p => (
+                      <tr key={`led-pay-${p.id}`}>
+                        <td>{p.date}</td>
+                        <td>Receipt {p.id} ({p.mode})</td>
+                        <td>—</td>
+                        <td style={{ color: '#16A34A', fontWeight: '700' }}>₹{Number(p.amount).toLocaleString('en-IN')}</td>
+                        <td style={{ fontWeight: '700', color: '#16A34A' }}>Credited</td>
+                      </tr>
+                    ))}
+                  </>
+                )}
               </tbody>
             </table>
           </div>

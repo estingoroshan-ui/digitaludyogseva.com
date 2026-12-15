@@ -85,6 +85,9 @@ export const PaytmDashboard = () => {
             pendingDocs: m.total_documents ?? 0,
             funnel: d.funnel || prev.funnel,
             tasks: d.tasks || prev.tasks,
+            schemeDistribution: Array.isArray(d.scheme_distribution) && d.scheme_distribution.length > 0
+              ? d.scheme_distribution
+              : prev.schemeDistribution,
             recent_projects: Array.isArray(d.recent_projects)
               ? d.recent_projects.map(p => ({
                   id: p.id,

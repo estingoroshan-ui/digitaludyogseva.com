@@ -183,14 +183,25 @@ try {
                 'total_disbursed_loan_amount' => $disbLoan,
 
                 'consultancy_revenue' => $consultancyRevenue,
+                'total_revenue' => $consultancyRevenue,
                 'outstanding_payments' => $outstandingPayments,
                 'today_collections' => $todayCollections,
                 'monthly_collections' => $monthlyCollections,
                 'total_expenses' => 0,
 
                 'total_employees' => $totalEmployees,
-                'present_employees' => $totalEmployees,
-                'absent_employees' => 0,
+                'present_employees' => (function() use ($pdo, $totalEmployees) {
+                    try {
+                        $cnt = (int)$pdo->query("SELECT COUNT(DISTINCT emp_code) FROM staff_attendance WHERE attendance_date = CURDATE()")->fetchColumn();
+                        return min($totalEmployees, $cnt);
+                    } catch (Throwable $e) { return 0; }
+                })(),
+                'absent_employees' => (function() use ($pdo, $totalEmployees) {
+                    try {
+                        $cnt = (int)$pdo->query("SELECT COUNT(DISTINCT emp_code) FROM staff_attendance WHERE attendance_date = CURDATE()")->fetchColumn();
+                        return max(0, $totalEmployees - $cnt);
+                    } catch (Throwable $e) { return $totalEmployees; }
+                })(),
                 'total_schemes' => $totalSchemes,
                 'pending_salary_payments' => 0
             ],
@@ -198,6 +209,22 @@ try {
             'tasks' => $tasks,
             'recent_projects' => $recentProjects,
             'state_distribution' => $stateDist,
+            'scheme_distribution' => (function() use ($pdo) {
+                $colors = ['#002970', '#00BAF2', '#16A34A', '#F59E0B', '#7C3AED'];
+                try {
+                    $rows = $pdo->query("SELECT COALESCE(NULLIF(department,''), 'General MSME') AS name, COUNT(*) AS count FROM cases GROUP BY name ORDER BY count DESC LIMIT 5")->fetchAll(PDO::FETCH_ASSOC);
+                    if (empty($rows)) {
+                        $rows = $pdo->query("SELECT COALESCE(NULLIF(scheme,''), 'General Enquiry') AS name, COUNT(*) AS count FROM leads GROUP BY name ORDER BY count DESC LIMIT 5")->fetchAll(PDO::FETCH_ASSOC);
+                    }
+                    $tot = array_sum(array_map(function($r) { return (int)$r['count']; }, $rows)) ?: 1;
+                    $out = [];
+                    foreach ($rows as $i => $r) {
+                        $c = (int)$r['count'];
+                        $out[] = ['name' => $r['name'], 'count' => $c, 'percent' => (int)round(($c / $tot) * 100), 'color' => $colors[$i % count($colors)]];
+                    }
+                    return $out;
+                } catch (Throwable $e) { return []; }
+            })(),
             'revenue_history' => $revenueHistory
         ]
     ]);

@@ -144,6 +144,22 @@ export const EmployeePortal = () => {
         }
       })
       .catch(() => {});
+
+    fetch(getApiUrl('api/v1/projects.php?action=list_tasks'))
+      .then(r => r.json())
+      .then(res => {
+        if (res.status && Array.isArray(res.data)) {
+          setTasks(res.data.map(tk => ({
+            id: tk.id,
+            title: tk.title,
+            module: 'projects',
+            due: tk.due_date || 'Scheduled',
+            priority: tk.priority || 'Medium',
+            done: String(tk.status || '').toLowerCase() === 'completed'
+          })));
+        }
+      })
+      .catch(() => {});
   }, [linkedEntity, authUser]);
 
   // Role-Wise Permission Checker (supports dot & underscore keys + wildcard)
@@ -312,10 +328,19 @@ export const EmployeePortal = () => {
     }
   };
 
-  const handleToggleTask = (taskId) => {
+  const handleToggleTask = async (taskId) => {
+    const target = tasks.find(t => t.id === taskId);
+    const nextDone = target ? !target.done : true;
     setTasks(prev =>
-      prev.map(t => (t.id === taskId ? { ...t, done: !t.done } : t))
+      prev.map(t => (t.id === taskId ? { ...t, done: nextDone } : t))
     );
+    try {
+      await fetch(getApiUrl('api/v1/projects.php?action=toggle_task'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: taskId, status: nextDone ? 'Completed' : 'Pending' })
+      });
+    } catch {}
   };
 
   const handleLeaveSubmit = async (e) => {
