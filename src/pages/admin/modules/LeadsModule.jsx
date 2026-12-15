@@ -888,9 +888,9 @@ export const LeadsModule = () => {
         </div>
       )}
 
-      {/* Main Leads Table matching Image 2 */}
-      <div className="paytm-card" style={{ padding: 0, overflow: 'hidden' }}>
-        <div className="paytm-table-responsive">
+      {/* Main Leads Table */}
+      <div className="paytm-card" style={{ padding: 0, overflow: 'visible' }}>
+        <div className="paytm-table-responsive" style={{ overflow: 'visible' }}>
           <table className="paytm-table">
             <thead>
               <tr>
@@ -911,7 +911,8 @@ export const LeadsModule = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredLeads.map((lead) => {
+              {filteredLeads.map((lead, idx) => {
+                const openUpward = filteredLeads.length > 2 && idx >= filteredLeads.length - 2;
                 const isSelected = selectedLeadIds.includes(lead.id);
                 const schemeName = lead.scheme || '-';
                 const numericVal = Number(lead.value || 0);
@@ -980,67 +981,69 @@ export const LeadsModule = () => {
                           <button 
                             type="button"
                             onClick={() => setActiveActionDropdown(activeActionDropdown === lead.id ? null : lead.id)}
+                            title="More Lead Actions"
                             style={{ 
-                              background: '#F1F5F9', 
-                              border: '1px solid #CBD5E1', 
-                              borderRadius: '4px', 
-                              padding: '4px 8px', 
+                              background: activeActionDropdown === lead.id ? '#002970' : '#EFF6FF', 
+                              border: '1px solid #93C5FD', 
+                              borderRadius: '6px', 
+                              padding: '5px 10px', 
                               cursor: 'pointer',
                               display: 'flex',
                               alignItems: 'center'
                             }}
                           >
-                            <MoreHorizontal size={14} color="#475569" />
+                            <MoreHorizontal size={15} color={activeActionDropdown === lead.id ? '#FFFFFF' : '#002970'} />
                           </button>
 
                           {activeActionDropdown === lead.id && (
                             <div style={{
                               position: 'absolute',
                               right: 0,
-                              top: '100%',
-                              marginTop: '4px',
+                              top: openUpward ? 'auto' : 'calc(100% + 4px)',
+                              bottom: openUpward ? 'calc(100% + 4px)' : 'auto',
                               background: '#FFFFFF',
-                              border: '1px solid #E2E8F0',
-                              borderRadius: '8px',
-                              boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
-                              zIndex: 50,
-                              width: '180px',
+                              border: '1px solid #CBD5E1',
+                              borderRadius: '10px',
+                              boxShadow: '0 14px 32px rgba(15, 23, 42, 0.18)',
+                              zIndex: 999,
+                              width: '210px',
                               textAlign: 'left',
                               padding: '6px 0'
                             }}>
                               <div 
                                 onClick={() => { setActiveActionDropdown(null); navigate(`/admin/leads/${lead.id}`); }}
-                                style={{ padding: '8px 14px', fontSize: '0.82rem', cursor: 'pointer', color: '#002970', fontWeight: '600' }}
+                                style={{ padding: '9px 14px', fontSize: '0.83rem', cursor: 'pointer', color: '#002970', fontWeight: '700' }}
                               >
-                                View Dossier
+                                View Full Dossier
                               </div>
                               <div 
                                 onClick={() => { setActiveActionDropdown(null); navigate(`/admin/leads/${lead.id}/edit`); }}
-                                style={{ padding: '8px 14px', fontSize: '0.82rem', cursor: 'pointer', color: '#334155' }}
+                                style={{ padding: '9px 14px', fontSize: '0.83rem', cursor: 'pointer', color: '#334155', fontWeight: '600' }}
                               >
-                                Edit Lead
+                                Edit Lead Details
                               </div>
                               <div 
-                                onClick={() => { setActiveActionDropdown(null); showToast(`Dialing client at ${lead.mobile}...`, 'info'); }}
-                                style={{ padding: '8px 14px', fontSize: '0.82rem', cursor: 'pointer', color: '#334155' }}
+                                onClick={() => {
+                                  setActiveActionDropdown(null);
+                                  try {
+                                    localStorage.setItem('dus_eligibility_preselect', JSON.stringify({
+                                      name: lead.name || '',
+                                      firm: lead.business_name || '',
+                                      mobile: lead.phone || lead.mobile || '',
+                                      email: lead.email || '',
+                                      loan_amount: lead.value || 0,
+                                      scheme: lead.scheme || ''
+                                    }));
+                                  } catch {}
+                                  navigate('/admin/eligibility');
+                                }}
+                                style={{ padding: '9px 14px', fontSize: '0.83rem', cursor: 'pointer', color: '#008BCB', fontWeight: '700' }}
                               >
-                                Call Customer
-                              </div>
-                              <div 
-                                onClick={() => { setActiveActionDropdown(null); showToast('WhatsApp advisory link dispatched', 'success'); }}
-                                style={{ padding: '8px 14px', fontSize: '0.82rem', cursor: 'pointer', color: '#16A34A' }}
-                              >
-                                WhatsApp
-                              </div>
-                              <div 
-                                onClick={() => { setActiveActionDropdown(null); navigate('/admin/eligibility'); }}
-                                style={{ padding: '8px 14px', fontSize: '0.82rem', cursor: 'pointer', color: '#008BCB' }}
-                              >
-                                Check Eligibility
+                                Check Eligibility &amp; Brief
                               </div>
                               <div 
                                 onClick={() => { setActiveActionDropdown(null); openConvertModal(lead); }}
-                                style={{ padding: '8px 14px', fontSize: '0.82rem', cursor: 'pointer', color: '#16A34A', fontWeight: '700', borderTop: '1px solid #F1F5F9' }}
+                                style={{ padding: '9px 14px', fontSize: '0.83rem', cursor: 'pointer', color: '#16A34A', fontWeight: '700', borderTop: '1px solid #F1F5F9' }}
                               >
                                 Convert to Customer
                               </div>
@@ -1067,11 +1070,78 @@ export const LeadsModule = () => {
 // -------------------------------------------------------------
 const LeadDetailDossierView = ({ lead, navigate, showToast, onConvertLead }) => {
   const [activeTab, setActiveTab] = useState('Overview');
+  const [leadEstimates, setLeadEstimates] = useState([]);
+  const [estForm, setEstForm] = useState({
+    doc_type: 'Proposal',
+    service_name: 'PMEGP / MSME Loan DPR & Subsidy Consultancy',
+    subtotal: '15000',
+    notes: ''
+  });
+  const [savingEst, setSavingEst] = useState(false);
+  const [followupForm, setFollowupForm] = useState({
+    date: lead.next_followup_date || new Date().toISOString().split('T')[0],
+    note: lead.followup_note || ''
+  });
+
+  useEffect(() => {
+    if (!lead?.id) return;
+    fetch(getApiUrl(`api/v1/estimates.php?action=list&lead_id=${lead.id}`))
+      .then(r => r.json())
+      .then(res => {
+        if (res.status && Array.isArray(res.data)) setLeadEstimates(res.data);
+      })
+      .catch(() => {});
+  }, [lead?.id]);
+
+  const launchLeadEligibility = () => {
+    try {
+      localStorage.setItem('dus_eligibility_preselect', JSON.stringify({
+        name: lead.name || '',
+        firm: lead.business_name || '',
+        mobile: lead.phone || lead.mobile || '',
+        email: lead.email || '',
+        loan_amount: lead.value || 0,
+        scheme: lead.scheme || ''
+      }));
+    } catch {}
+    navigate('/admin/eligibility');
+  };
+
+  const handleSaveEstimate = async (e) => {
+    e.preventDefault();
+    setSavingEst(true);
+    try {
+      const res = await fetch(getApiUrl('api/v1/estimates.php?action=create'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lead_id: lead.id,
+          customer_name: lead.business_name || lead.name,
+          doc_type: activeTab === 'Quotations' ? 'Quotation' : activeTab === 'Estimates' ? 'Estimate' : estForm.doc_type,
+          service_name: estForm.service_name,
+          subtotal: Number(estForm.subtotal || 0),
+          notes: estForm.notes
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.status && data.data) {
+        setLeadEstimates(prev => [data.data, ...prev]);
+        setEstForm(prev => ({ ...prev, notes: '' }));
+        showToast(data.message || 'Saved to database!', 'success');
+      } else {
+        showToast(data.message || 'Failed to save.', 'error');
+      }
+    } catch {
+      showToast('Network error saving document.', 'error');
+    } finally {
+      setSavingEst(false);
+    }
+  };
 
   const tabs = [
-    'Overview', 'Applicant Details', 'Business Details', 'Loan Requirement', 
-    'Government Schemes', 'Eligibility Assessment', 'Scorecard', 'Documents', 
-    'Follow-ups', 'Appointments', 'Quotations', 'Billing', 'Communication', 'Notes', 'Activity History'
+    'Overview', 'Proposals', 'Quotations', 'Estimates',
+    'Eligibility Assessment', 'Business Details', 'Scorecard',
+    'Follow-ups', 'Notes'
   ];
 
   return (
@@ -1112,7 +1182,7 @@ const LeadDetailDossierView = ({ lead, navigate, showToast, onConvertLead }) => 
             </button>
             <button 
               type="button"
-              onClick={() => navigate('/admin/eligibility')}
+              onClick={launchLeadEligibility}
               className="paytm-btn paytm-btn-outline paytm-btn-sm"
               style={{ color: '#008BCB', borderColor: '#00BAF2' }}
             >
@@ -1253,8 +1323,161 @@ const LeadDetailDossierView = ({ lead, navigate, showToast, onConvertLead }) => 
         </div>
       )}
 
+      {/* Tabs: Proposals / Quotations / Estimates */}
+      {['Proposals', 'Quotations', 'Estimates'].includes(activeTab) && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="paytm-card">
+            <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginBottom: '14px' }}>
+              Create {activeTab.slice(0, -1)} for {lead.business_name || lead.name}
+            </h3>
+            <form onSubmit={handleSaveEstimate} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1.2fr auto', gap: '12px', alignItems: 'end' }}>
+              <div>
+                <label className="paytm-form-label">Service / Particulars *</label>
+                <input
+                  type="text"
+                  required
+                  value={estForm.service_name}
+                  onChange={e => setEstForm({ ...estForm, service_name: e.target.value })}
+                  className="paytm-form-control"
+                />
+              </div>
+              <div>
+                <label className="paytm-form-label">Amount Subtotal (₹) *</label>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  value={estForm.subtotal}
+                  onChange={e => setEstForm({ ...estForm, subtotal: e.target.value })}
+                  className="paytm-form-control"
+                />
+              </div>
+              <div>
+                <label className="paytm-form-label">Terms / Notes</label>
+                <input
+                  type="text"
+                  placeholder="Optional scope or validity"
+                  value={estForm.notes}
+                  onChange={e => setEstForm({ ...estForm, notes: e.target.value })}
+                  className="paytm-form-control"
+                />
+              </div>
+              <button type="submit" disabled={savingEst} className="paytm-btn paytm-btn-primary paytm-btn-sm" style={{ height: '40px' }}>
+                {savingEst ? 'Saving...' : `+ Create ${activeTab.slice(0, -1)}`}
+              </button>
+            </form>
+          </div>
+
+          <div className="paytm-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <table className="paytm-table">
+              <thead>
+                <tr>
+                  <th>Ref No</th>
+                  <th>Type</th>
+                  <th>Service / Particulars</th>
+                  <th>Subtotal</th>
+                  <th>Total (incl. 18% GST)</th>
+                  <th>Date</th>
+                  <th style={{ textAlign: 'right' }}>PDF</th>
+                </tr>
+              </thead>
+              <tbody>
+                {leadEstimates.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: '#64748B' }}>
+                      No Proposals, Quotations, or Estimates created for this lead yet.
+                    </td>
+                  </tr>
+                ) : leadEstimates.map(est => (
+                  <tr key={est.id || est.estimate_no}>
+                    <td style={{ fontWeight: '700', color: '#002970', fontFamily: 'monospace' }}>{est.estimate_no}</td>
+                    <td><span className="paytm-badge paytm-badge-sky">{est.doc_type}</span></td>
+                    <td>{est.service_name}</td>
+                    <td>₹{Number(est.subtotal || 0).toLocaleString('en-IN')}</td>
+                    <td style={{ fontWeight: '800', color: '#16A34A' }}>₹{Number(est.total_amount || 0).toLocaleString('en-IN')}</td>
+                    <td>{est.created_at ? String(est.created_at).split(' ')[0] : '-'}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <a
+                        href={getApiUrl(`api/v1/generate_pdf.php?type=quotation&id=${encodeURIComponent(est.estimate_no)}&mode=inline`)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="paytm-btn paytm-btn-outline paytm-btn-sm"
+                      >
+                        <Download size={13} />
+                        <span>PDF</span>
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Eligibility Assessment */}
+      {activeTab === 'Eligibility Assessment' && (
+        <div className="paytm-card">
+          <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginBottom: '12px' }}>
+            Lead Loan Eligibility &amp; Bank Presentation Brief
+          </h3>
+          <p style={{ color: '#475569', fontSize: '0.9rem', marginBottom: '16px' }}>
+            Launch the 100-Point Eligibility Engine pre-filled with <strong>{lead.business_name || lead.name}</strong> ({lead.phone || lead.mobile || 'No Phone'}) to generate the Official Scorecard, ₹2,100/₹5,100 PhonePe Invoice, and 11-Chapter Bank Brief PDF.
+          </p>
+          <button type="button" onClick={launchLeadEligibility} className="paytm-btn paytm-btn-primary">
+            Open Pre-Filled Eligibility &amp; Bank Brief Engine →
+          </button>
+        </div>
+      )}
+
+      {/* Tabs: Follow-ups & Notes */}
+      {['Follow-ups', 'Notes'].includes(activeTab) && (
+        <div className="paytm-card">
+          <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginBottom: '12px' }}>
+            Schedule Follow-up / Save Lead Note
+          </h3>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                const res = await fetch(getApiUrl('api/v1/leads.php'), {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    id: lead.id,
+                    next_followup_date: followupForm.date,
+                    followup_note: followupForm.note
+                  })
+                });
+                const d = await res.json();
+                if (res.ok && (d.status === 'success' || d.status === true)) {
+                  showToast('Follow-up & note saved to database!', 'success');
+                } else {
+                  showToast(d.message || 'Failed to save.', 'error');
+                }
+              } catch {
+                showToast('Network error saving note.', 'error');
+              }
+            }}
+            style={{ display: 'grid', gridTemplateColumns: '1fr 2fr auto', gap: '12px', alignItems: 'end' }}
+          >
+            <div>
+              <label className="paytm-form-label">Follow-up Date</label>
+              <input type="date" className="paytm-form-control" value={followupForm.date} onChange={e => setFollowupForm({ ...followupForm, date: e.target.value })} />
+            </div>
+            <div>
+              <label className="paytm-form-label">Note / Call Summary</label>
+              <input type="text" className="paytm-form-control" placeholder="Enter call notes or remarks..." value={followupForm.note} onChange={e => setFollowupForm({ ...followupForm, note: e.target.value })} />
+            </div>
+            <button type="submit" className="paytm-btn paytm-btn-primary paytm-btn-sm" style={{ height: '40px' }}>
+              Save Note
+            </button>
+          </form>
+        </div>
+      )}
+
       {/* Other tabs fallback */}
-      {!['Overview', 'Business Details', 'Scorecard'].includes(activeTab) && (
+      {!['Overview', 'Business Details', 'Scorecard', 'Proposals', 'Quotations', 'Estimates', 'Eligibility Assessment', 'Follow-ups', 'Notes'].includes(activeTab) && (
         <div className="paytm-card">
           <h3 style={{ fontSize: '1.05rem', fontWeight: '800', color: '#002970', marginBottom: '10px' }}>
             {activeTab} Management Workspace

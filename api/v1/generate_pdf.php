@@ -32,6 +32,11 @@ try {
                     $stmt = $pdo->prepare("SELECT * FROM invoices WHERE id = ? OR invoice_no = ? LIMIT 1");
                     $stmt->execute([$id, $id]);
                     $dbInv = $stmt->fetch(PDO::FETCH_ASSOC);
+                    if (!$dbInv && $isProforma) {
+                        $eStmt = $pdo->prepare("SELECT *, estimate_no AS invoice_no FROM estimates WHERE id = ? OR estimate_no = ? LIMIT 1");
+                        $eStmt->execute([$id, $id]);
+                        $dbInv = $eStmt->fetch(PDO::FETCH_ASSOC);
+                    }
                 } catch (Throwable $e) {}
             }
 

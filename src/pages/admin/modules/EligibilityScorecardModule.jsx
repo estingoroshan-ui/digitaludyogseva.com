@@ -66,10 +66,18 @@ export const EligibilityScorecardModule = () => {
       if (pre) {
         const parsed = JSON.parse(pre);
         if (parsed.name) setCustomerName(parsed.name);
+        if (parsed.firm) setFirmName(parsed.firm);
         if (parsed.code) setCustomerCode(parsed.code);
         if (parsed.mobile) setApplicantMobile(parsed.mobile);
+        if (parsed.email) setApplicantEmail(parsed.email);
         if (parsed.state) setApplicantState(parsed.state);
         if (parsed.city) setApplicantDistrict(parsed.city);
+        if (parsed.scheme) setTargetScheme(parsed.scheme);
+        if (Number(parsed.loan_amount || 0) > 0) {
+          setMachineryCost(Number(parsed.loan_amount));
+          setBuildingCost(0);
+          setWorkingCapital(0);
+        }
         localStorage.removeItem('dus_eligibility_preselect');
       }
     } catch (e) {}
@@ -644,10 +652,10 @@ export const EligibilityScorecardModule = () => {
       </div>
 
       {/* Main Assessment Layout: Split Screen (Parameters + Multi-Scheme Comparison & Scorecard) */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: '24px', alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.35fr) minmax(0, 0.9fr)', gap: '20px', alignItems: 'start', width: '100%' }}>
         
         {/* Left Column: Interactive Parameters Workspace */}
-        <div style={{ background: '#FFFFFF', borderRadius: '14px', border: '1px solid #E2E8F0', padding: '24px', boxShadow: '0 4px 14px rgba(0,0,0,0.02)' }}>
+        <div style={{ background: '#FFFFFF', borderRadius: '14px', border: '1px solid #E2E8F0', padding: '24px', boxShadow: '0 4px 14px rgba(0,0,0,0.02)', minWidth: 0, overflow: 'hidden' }}>
           
           {/* Stage Tab Buttons */}
           <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #E2E8F0', paddingBottom: '14px', marginBottom: '20px', overflowX: 'auto' }}>
@@ -1531,7 +1539,7 @@ export const EligibilityScorecardModule = () => {
         </div>
 
         {/* Right Column: Multi-Scheme Recommendation Matrix & Scorecard */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
           
           {/* Top Recommendation: PMEGP Scheme */}
           <div style={{
@@ -1893,6 +1901,7 @@ export const EligibilityScorecardModule = () => {
           familyOtherIncome,
           familyIncomeSource,
           consultantNotes,
+          targetScheme,
           totalScorecardPoints,
           riskBand
         }}
