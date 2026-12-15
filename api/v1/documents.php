@@ -54,7 +54,23 @@ try {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
 
-    try { $pdo->exec("ALTER TABLE documents ADD COLUMN file_path VARCHAR(500) NULL"); } catch (Throwable $e) {}
+    try {
+        $cols = $pdo->query("SHOW COLUMNS FROM documents")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('doc_code', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN doc_code VARCHAR(50) NULL");
+        if (!in_array('title', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN title VARCHAR(255) NULL");
+        if (!in_array('customer_name', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN customer_name VARCHAR(255) NULL");
+        if (!in_array('customer_code', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN customer_code VARCHAR(50) NULL");
+        if (!in_array('lead_name', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN lead_name VARCHAR(255) NULL");
+        if (!in_array('project_name', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN project_name VARCHAR(255) NULL");
+        if (!in_array('category', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN category VARCHAR(100) NULL");
+        if (!in_array('sub_category', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN sub_category VARCHAR(100) NULL");
+        if (!in_array('file_type', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN file_type VARCHAR(30) DEFAULT 'PDF'");
+        if (!in_array('file_path', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN file_path VARCHAR(500) NULL");
+        if (!in_array('upload_date', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN upload_date DATE NULL");
+        if (!in_array('status', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN status VARCHAR(50) DEFAULT 'Pending'");
+        if (!in_array('verification_date', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN verification_date DATE NULL");
+        if (!in_array('notes', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN notes TEXT NULL");
+    } catch (Throwable $e) {}
 
     if ($action === 'list') {
         $stmt = $pdo->query("SELECT * FROM documents ORDER BY id DESC");

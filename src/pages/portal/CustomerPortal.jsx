@@ -56,7 +56,8 @@ export const CustomerPortal = () => {
 
   // Modals & form state
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
-  const [uploadForm, setUploadForm] = useState({ category: 'KYC', docType: 'Aadhaar Card', fileName: '', fileNotes: '' });
+  const [uploadForm, setUploadForm] = useState({ category: 'KYC Documents', docType: 'Aadhaar Card', fileName: '', fileNotes: '' });
+  const [uploadFile, setUploadFile] = useState(null);
   const [uploading, setUploading] = useState(false);
 
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
@@ -252,24 +253,28 @@ export const CustomerPortal = () => {
     }
     setUploading(true);
     try {
+      const formData = new FormData();
+      formData.append('title', uploadForm.fileName.trim() || `${uploadForm.docType} Copy`);
+      formData.append('category', uploadForm.category);
+      formData.append('customer_name', companyName || displayName || 'Customer');
+      formData.append('customer_code', custCode || '');
+      formData.append('uploaded_by', displayName || 'Customer');
+      formData.append('notes', uploadForm.fileNotes || 'Uploaded from Customer Portal');
+      if (uploadFile) {
+        formData.append('file', uploadFile);
+      }
+
       const res = await fetch(getApiUrl('api/v1/documents.php?action=upload'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: `${uploadForm.docType} (${uploadForm.fileName || 'Uploaded Copy'})`,
-          category: uploadForm.category,
-          customer_name: companyName,
-          customer_code: custCode,
-          uploaded_by: displayName,
-          notes: uploadForm.fileNotes || 'Uploaded from Customer Portal'
-        })
+        body: formData
       });
       const data = await res.json();
       if (res.ok && data.success) {
         loadCustomerPortalData(customerEntity?.id, custCode, companyName);
         setUploadModalOpen(false);
-        setUploadForm({ category: 'KYC', docType: 'Aadhaar Card', fileName: '', fileNotes: '' });
-        showToast('Document securely saved to your vault.', 'success');
+        setUploadForm({ category: 'KYC Documents', docType: 'Aadhaar Card', fileName: '', fileNotes: '' });
+        setUploadFile(null);
+        showToast('Document securely uploaded & saved to your vault.', 'success');
       } else {
         showToast(data.message || 'Failed to upload document.', 'error');
       }
@@ -1789,13 +1794,36 @@ export const CustomerPortal = () => {
                 />
               </div>
 
-              <div style={{ border: '2px dashed #00BAF2', borderRadius: '12px', padding: '24px', textAlign: 'center', background: '#F0F9FF', marginBottom: '18px' }}>
+              <label
+                style={{
+                  display: 'block',
+                  border: '2px dashed #00BAF2',
+                  borderRadius: '12px',
+                  padding: '20px',
+                  textAlign: 'center',
+                  background: '#F0F9FF',
+                  marginBottom: '18px',
+                  cursor: 'pointer'
+                }}
+              >
                 <UploadCloud size={32} color="#00BAF2" style={{ margin: '0 auto 8px' }} />
-                <div style={{ fontSize: '0.85rem', fontWeight: '700', color: '#002970' }}>
-                  Choose PDF, JPG or PNG file
+                <div style={{ fontSize: '0.86rem', fontWeight: '700', color: '#002970', marginBottom: '6px' }}>
+                  {uploadFile ? `Selected: ${uploadFile.name}` : 'Choose PDF, JPG, PNG or DOC file'}
                 </div>
-                <div style={{ fontSize: '0.72rem', color: '#64748B' }}>Max size 15 MB per file</div>
-              </div>
+                <div style={{ fontSize: '0.72rem', color: '#64748B', marginBottom: '10px' }}>Max size 15 MB per file</div>
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] || null;
+                    setUploadFile(f);
+                    if (f && !uploadForm.fileName.trim()) {
+                      setUploadForm(prev => ({ ...prev, fileName: f.name.replace(/\.[^/.]+$/, '') }));
+                    }
+                  }}
+                  style={{ fontSize: '0.82rem', maxWidth: '100%' }}
+                />
+              </label>
 
               <button
                 type="submit"
