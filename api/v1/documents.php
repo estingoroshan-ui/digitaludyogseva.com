@@ -65,7 +65,8 @@ try {
         if (!in_array('category', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN category VARCHAR(100) NULL");
         if (!in_array('sub_category', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN sub_category VARCHAR(100) NULL");
         if (!in_array('file_type', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN file_type VARCHAR(30) DEFAULT 'PDF'");
-        if (!in_array('file_path', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN file_path VARCHAR(500) NULL");
+        if (!in_array('file_path', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN file_path VARCHAR(500) NULL DEFAULT ''");
+        else $pdo->exec("ALTER TABLE documents MODIFY COLUMN file_path VARCHAR(500) NULL DEFAULT ''");
         if (!in_array('upload_date', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN upload_date DATE NULL");
         if (!in_array('status', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN status VARCHAR(50) DEFAULT 'Pending'");
         if (!in_array('verification_date', $cols)) $pdo->exec("ALTER TABLE documents ADD COLUMN verification_date DATE NULL");
@@ -116,7 +117,7 @@ try {
         $fileName = trim($_POST['file_name'] ?? $inputData['file_name'] ?? (strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', $title)) . '.pdf'));
         $fileSize = trim($_POST['file_size'] ?? $inputData['file_size'] ?? '1.2 MB');
         $fileType = 'PDF';
-        $filePath = null;
+        $filePath = '';
 
         // Handle real multipart file upload if provided
         if (!empty($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
