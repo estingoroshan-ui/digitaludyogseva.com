@@ -591,50 +591,6 @@ export const EligibilityScorecardModule = () => {
         </div>
       </div>
 
-      {/* Top 4 KPI Banner */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(4, 1fr)',
-        gap: '16px',
-        marginBottom: '24px'
-      }}>
-        <div style={{ background: '#FFFFFF', borderRadius: '12px', padding: '18px 20px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: '600', color: '#64748B' }}>Total Project Outlay</div>
-          <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#002970', marginTop: '4px' }}>
-            ₹{(totalProjectCost / 100000).toFixed(2)} Lakhs
-          </div>
-          <div style={{ fontSize: '0.76rem', color: '#64748B', marginTop: '2px' }}>Machinery + Shed + WC</div>
-        </div>
-
-        <div style={{ background: '#FFFFFF', borderRadius: '12px', padding: '18px 20px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: '600', color: '#64748B' }}>Proposed Bank Loan</div>
-          <div style={{ fontSize: '1.65rem', fontWeight: '800', color: '#16A34A', marginTop: '4px' }}>
-            ₹{(bankTermLoanAmount / 100000).toFixed(2)} Lakhs
-          </div>
-          <div style={{ fontSize: '0.76rem', color: '#16A34A', marginTop: '2px', fontWeight: '700' }}>
-            Bank Credit Requirement
-          </div>
-        </div>
-
-        <div style={{ background: '#FFFFFF', borderRadius: '12px', padding: '18px 20px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: '600', color: '#64748B' }}>Promoter Margin Money</div>
-          <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#002970', marginTop: '4px' }}>
-            {promoterContributionPercent}% (₹{(promoterContributionAmount / 100000).toFixed(2)}L)
-          </div>
-          <div style={{ fontSize: '0.76rem', color: '#64748B', marginTop: '2px' }}>Borrower Equity Required</div>
-        </div>
-
-        <div style={{ background: '#FFFFFF', borderRadius: '12px', padding: '18px 20px', border: '1px solid #E2E8F0' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: '600', color: '#64748B' }}>Viability Underwriting Score</div>
-          <div style={{ fontSize: '1.75rem', fontWeight: '800', color: riskBadgeColor, marginTop: '4px' }}>
-            {totalScorecardPoints} / 100
-          </div>
-          <div style={{ fontSize: '0.76rem', color: riskBadgeColor, marginTop: '2px', fontWeight: '700' }}>
-            Grade A+ Prime Eligibility
-          </div>
-        </div>
-      </div>
-
       {/* Main Assessment Layout: Split Screen (Parameters + Multi-Scheme Comparison & Scorecard) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.35fr) minmax(0, 0.9fr)', gap: '20px', alignItems: 'start', width: '100%' }}>
         
