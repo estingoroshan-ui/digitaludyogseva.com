@@ -56,6 +56,10 @@ try {
         if (!in_array('total_amount', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN total_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00");
         if (!in_array('notes', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN notes TEXT NULL");
         if (!in_array('status', $cols)) $pdo->exec("ALTER TABLE estimates ADD COLUMN status VARCHAR(40) NOT NULL DEFAULT 'Sent'");
+        $fkStmt = $pdo->query("SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'estimates' AND COLUMN_NAME = 'customer_id' AND REFERENCED_TABLE_NAME IS NOT NULL");
+        $fks = $fkStmt ? $fkStmt->fetchAll(PDO::FETCH_COLUMN) : [];
+        foreach ($fks as $fk) { $pdo->exec("ALTER TABLE estimates DROP FOREIGN KEY `{$fk}`"); }
+        $pdo->exec("ALTER TABLE estimates MODIFY COLUMN customer_id INT NULL DEFAULT NULL");
     } catch (Throwable $e) {}
 
     if ($action === 'list') {
